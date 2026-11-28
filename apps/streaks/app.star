@@ -157,11 +157,13 @@ def fetch_teams(lg, path, season = None):
             v = s.get("value")
             if v == None:
                 continue
-            l10 = stat(e, "Last Ten Games").get("displayValue", "")
+            # NHL's comes as "8-1-1, 0 PTS": keep the record only
+            l10 = stat(e, "Last Ten Games").get("displayValue", "").split(",")[0].strip()
             out.append({
                 "lg": lg,
                 "conf": conf.get("abbreviation", conf.get("name", "")),
                 "abbr": e["team"]["abbreviation"],
+                "city": place(e["team"].get("location", "")),
                 "streak": int(v),
                 "rec": stat(e, "overall").get("displayValue", "").split(",")[0],
                 "l10": l10,
@@ -353,6 +355,19 @@ def chip(c, x, y, lg, abbr, font = "5x7"):
     c.rect(x, y, x + w - 1, y + h, fill = bg)
     c.text(abbr, x + 2, y, font = font, color = fg)
     return w
+
+def place(s):
+    # ESPN's location ("Montréal", "Golden State") in the panel font: upper case, plain letters
+    out = ""
+    for ch in s.upper().elems():
+        out += {"É": "E", "È": "E", "Á": "A", "Ó": "O", "Ñ": "N"}.get(ch, ch)
+    return out
+
+def team_place(data, lg, abbr):
+    for r in data["teams"].get(lg, []):
+        if r["abbr"] == abbr and r.get("city"):
+            return r["city"]
+    return ""
 
 def badge(c, x, y, n, txt = None):
     if txt == None:
@@ -591,7 +606,13 @@ def two_lists(c, title, color, right, left_rows, right_rows, left_txt, right_txt
             y = 9 + i * 8
             w = badge(c, x, y, n, txt(r))
             cw = chip(c, x + w + 2, y, r["lg"], r["abbr"])
-            c.text((r["lg"] + " " + r["rec"]) if show_lg else r["rec"], x + w + cw + 5, y + 1, font = "4x5", color = GRAY)
+            # stay inside this column: drop the league tag, then the record, before crossing the divider
+            tx = x + w + cw + 5
+            room = (94 if col == 0 else 191) - tx
+            for t in ([r["lg"] + " " + r["rec"], r["rec"]] if show_lg else [r["rec"]]):
+                if c.text_width(t, "4x5") <= room:
+                    c.text(t, tx, y + 1, font = "4x5", color = GRAY)
+                    break
     c.line(95, 9, 95, 31, "#222222")
 
 def extra_page(c, ctx, i):
@@ -613,11 +634,16 @@ def extra_page(c, ctx, i):
             note = record_note(r["lg"], "lose", r["streak"])
             tx = x + w + cw + 5
             right = 94 if i < 3 else 190
-            c.text(r["lg"], tx, y + 1, font = "4x5", color = GRAY)
-            tx += c.text_width(r["lg"] + " ", "4x5")
-            if note and tx + c.text_width(note, "4x5") > right:
+            tail = note if note else r["rec"]
+            if note and tx + c.text_width(r["lg"] + " " + note, "4x5") > right:
                 note = short_note(note)
-            c.text(note if note else r["rec"], tx, y + 1, font = "4x5", color = GOLD if note else GRAY)
+                tail = note
+            # league tag only when it fits ahead of the record, so nothing crosses the divider
+            if tx + c.text_width(r["lg"] + " " + tail, "4x5") <= right:
+                c.text(r["lg"], tx, y + 1, font = "4x5", color = GRAY)
+                tx += c.text_width(r["lg"] + " ", "4x5")
+            if tx + c.text_width(tail, "4x5") <= right:
+                c.text(tail, tx, y + 1, font = "4x5", color = GOLD if note else GRAY)
         c.line(95, 9, 95, 31, "#222222")
     elif kind == "last10":
         rows = [r for r in all_rows(data) if r["l10w"] >= 0]
@@ -644,13 +670,25 @@ def extra_1(c, ctx):
 def extra_2(c, ctx):
     extra_page(c, ctx, 1)
 
-def spot_half(c, x, label, color, r, kind):
+def spot_half(c, x, label, color, r, kind, data):
     # One half of the spotlight: label, big streak number, team chip, what kind, record or record watch.
     c.text(label, x + 2, 1, font = "4x5", color = color)
     big = r.get("badge") if kind == "points" else (("W" if r["streak"] > 0 else "L") + str(abs(r["streak"])))
     c.text(big, x + 2, 10, font = "10x16", color = FIRE if color == FIRE else ICE)
     bx = x + 2 + c.text_width(big, "10x16") + 5
-    chip(c, bx, 9, r["lg"], r["abbr"])
+    # full city / state name on the team-color chip when it fits this half, else the abbreviation
+    name = team_place(data, r["lg"], r["abbr"])
+    bg, fg = TEAM_COLORS.get(r["lg"], {}).get(r["abbr"], ("#333333", "#FFFFFF"))
+    if name and bx + c.text_width(name, "5x7") + 4 <= x + 94:
+        w = c.text_width(name, "5x7") + 4
+        c.rect(bx, 9, bx + w - 1, 15, fill = bg)
+        c.text(name, bx + 2, 9, font = "5x7", color = fg)
+    elif name and bx + c.text_width(name, "4x5") + 4 <= x + 94:
+        w = c.text_width(name, "4x5") + 4
+        c.rect(bx, 10, bx + w - 1, 15, fill = bg)
+        c.text(name, bx + 2, 10, font = "4x5", color = fg)
+    else:
+        chip(c, bx, 9, r["lg"], r["abbr"])
     what = {"win": "WIN STREAK", "points": "POINT STREAK", "lose": "LOSING STREAK"}[kind]
     c.text(what, bx, 18, font = "4x5", color = SOFT)
     note = record_note(r["lg"], kind, r["streak"])
@@ -681,8 +719,8 @@ def spotlight(c, ctx):
             colds.append((-k[0]["streak"], -i, k[0]))
     if len(hots) > 0:
         top = sorted(hots, key = lambda t: (t[0], t[1], t[2]), reverse = True)[0]
-        spot_half(c, 0, "HOTTEST", FIRE, top[3], top[4])
+        spot_half(c, 0, "HOTTEST", FIRE, top[3], top[4], data)
     if len(colds) > 0:
         top = sorted(colds, key = lambda t: (t[0], t[1]), reverse = True)[0]
-        spot_half(c, 97, "COLDEST", ICE, top[2], "lose")
+        spot_half(c, 97, "COLDEST", ICE, top[2], "lose", data)
     c.line(95, 1, 95, 31, "#222222")
