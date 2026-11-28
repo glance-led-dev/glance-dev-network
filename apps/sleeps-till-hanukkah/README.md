@@ -1,5 +1,7 @@
 # Sleeps Till Hanukkah
 
+![Sleeps Till Hanukkah: six sleeps to go](preview/preview.png)
+
 A big menorah, the number of sleeps left, and a Star of David:
 
     6 SLEEPS
