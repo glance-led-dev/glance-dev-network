@@ -13,6 +13,8 @@ shamash always burning, and the middle of the panel reads `1ST NIGHT`,
 `2ND NIGHT`, `3RD NIGHT` and so on over `HAPPY HANUKKAH`. The star turns
 gold during the eight nights.
 
+![The fourth night: four candles and the shamash lit](preview/night4.png)
+
 ## Settings
 
 - **Count in**: `SLEEPS`, `DAYS` or `NIGHTS`. The word is singular at 1.
