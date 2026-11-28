@@ -112,7 +112,6 @@ def star(c, col, glint):
         c.line(ax, ay - s, bx + 1, by, col)
         c.line(ax, ay - s, qx - 1, qy, col)
         c.line(bx, by + (1 if s < 0 else -1), qx, qy + (1 if s < 0 else -1), col)
-    c.pixel(cx, cy - r, glint)
 
 # a few dim stars so the right zone feels like a night sky
 SKY = [(151, 4), (184 - 3, 6), (153, 26), (181, 24), (186 - 3, 14), (150, 15)]
