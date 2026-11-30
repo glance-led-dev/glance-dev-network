@@ -1,0 +1,32 @@
+gdn: 1
+id: bracketeer
+name: Bracketeer
+author: cfdmb
+description: One region's projected NCAA tournament first-round games, men's or women's, one game per page - both teams with seeds, records and NET, the site, and each team's chance to win with a tug-of-war bar; Opening Round slots show both teams. Or pick an Opening Round group (men's Dayton or Wichita, women's at-large or automatic bids) for those six games, which teams are likeliest to win twice, and who the waiting first-round teams would rather draw. The companion to Bracket Watch, from the same model rebuilt every hour.
+category: Sports
+entry: app.star
+width: 192
+height: 32
+refresh: 3600
+pages:
+  - g1
+  - g2
+  - g3
+  - g4
+  - g5
+  - g6
+  - g7
+  - g8
+inputs:
+  - key: gender
+    type: string
+    app_input_type: dropdown
+    label: Men or Women
+    choices: [Men, Women]
+    default: Men
+  - key: region
+    type: string
+    app_input_type: dropdown
+    label: Region (men / women)
+    choices: ["East / Region 1", "South / Region 2", "Midwest / Region 3", "West / Region 4", "Opening Round - Dayton / At-large", "Opening Round - Wichita / Auto bids"]
+    default: South / Region 2
