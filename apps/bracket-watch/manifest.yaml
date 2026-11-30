@@ -1,0 +1,32 @@
+gdn: 1
+id: bracket-watch
+name: Bracket Watch
+author: cfdmb
+description: The projected men's or women's NCAA tournament field of 76, rebuilt every hour from a model that simulates the rest of the season 5,000 times - the No. 1 seeds and their regions, Last Four Byes, Last Four In with Opening Round sites, First Four Out and Next Four Out with at-large odds and seed-line moves, and your team's projected seed, first-round opponent, odds and what its next game is worth.
+category: Sports
+entry: app.star
+width: 192
+height: 32
+refresh: 3600
+pages:
+  - intro
+  - seeds_a
+  - seeds_b
+  - byes
+  - last_in
+  - first_out
+  - next_out
+  - my_team
+inputs:
+  - key: gender
+    type: string
+    app_input_type: dropdown
+    label: Men or Women
+    choices: [Men, Women]
+    default: Men
+  - key: team
+    type: string
+    app_input_type: dropdown
+    label: Your team
+    choices: ["Abilene Chrstn", "Air Force", "Akron", "Alabama", "Alabama A&M", "Alabama St", "Alcorn St", "American", "App State", "AR-Pine Bluff", "Arizona", "Arizona St", "Arkansas", "Arkansas St", "Army", "Auburn", "Austin Peay", "Bakersfield", "Ball State", "Baylor", "Bellarmine", "Belmont", "Bethune", "Binghamton", "Boise St", "Boston College", "Boston U", "Bowling Green", "Bradley", "Brown", "Bryant", "Bucknell", "Buffalo", "Butler", "BYU", "C Arkansas", "C Connecticut", "C Michigan", "CA Baptist", "Cal Poly", "California", "Campbell", "Canisius", "Charleston", "Charleston So", "Charlotte", "Chattanooga", "Chicago St", "Cincinnati", "Clemson", "Cleveland St", "Coastal", "Colgate", "Colorado", "Colorado St", "Columbia", "Coppin St", "Cornell", "Creighton", "CSU Northridge", "Dartmouth", "Davidson", "Dayton", "Delaware", "Delaware St", "Denver", "DePaul", "Detroit Mercy", "Drake", "Drexel", "Duke", "Duquesne", "E Illinois", "E Kentucky", "E Michigan", "E Washington", "East Carolina", "East Texas A&M", "Elon", "ETSU", "Evansville", "Fairfield", "FAU", "FDU", "FGCU", "FIU", "Florida", "Florida A&M", "Florida St", "Fordham", "Fresno St", "Fullerton", "Furman", "G Washington", "GA Southern", "Gardner-Webb", "George Mason", "Georgetown", "Georgia", "Georgia St", "Georgia Tech", "Gonzaga", "Grambling", "Grand Canyon", "Green Bay", "Hampton", "Harvard", "Hawai'i", "High Point", "Hofstra", "Holy Cross", "Hou Christian", "Houston", "Howard", "Idaho", "Idaho St", "Illinois", "Illinois St", "Incarnate Word", "Indiana", "Indiana St", "Iona", "Iowa", "Iowa State", "IU Indy", "Jackson St", "Jacksonville", "James Madison", "Jax State", "Kansas", "Kansas City", "Kansas St", "Kennesaw St", "Kent State", "Kentucky", "La Salle", "Lafayette", "Lamar", "Le Moyne", "Lehigh", "Liberty", "Lindenwood", "Lipscomb", "Little Rock", "LMU", "Long Beach St", "Long Island", "Longwood", "Louisiana", "Louisiana Tech", "Louisville", "Loyola Chicago", "Loyola MD", "LSU", "LSU N Orleans", "Maine", "Manhattan", "Marist", "Marquette", "Marshall", "Maryland", "McNeese", "MD Eastern", "Memphis", "Mercer", "Mercyhurst", "Merrimack", "Miami", "Miami OH", "Michigan", "Michigan St", "Milwaukee", "Minnesota", "Miss Valley St", "Mississippi St", "Missouri", "Missouri St", "Monmouth", "Montana", "Montana St", "Morehead St", "Morgan St", "Mount St Marys", "MTSU", "Murray St", "N Arizona", "N Colorado", "N Dakota St", "N Illinois", "N Kentucky", "N'Western St", "Navy", "NC A&T", "NC Central", "NC State", "Nebraska", "Nevada", "New Hampshire", "New Haven", "New Mexico", "New Mexico St", "Niagara", "Nicholls", "NJIT", "Norfolk St", "North Alabama", "North Carolina", "North Dakota", "North Florida", "North Texas", "Northeastern", "Northern Iowa", "Northwestern", "Notre Dame", "Oakland", "Ohio", "Ohio State", "Oklahoma", "Oklahoma St", "Old Dominion", "Ole Miss", "Omaha", "Oral Roberts", "Oregon", "Oregon St", "Pacific", "Penn", "Penn State", "Pepperdine", "Pitt", "Portland", "Portland St", "Prairie View", "Presbyterian", "Princeton", "Providence", "Purdue", "Purdue FW", "Queens", "Quinnipiac", "Radford", "Rhode Island", "Rice", "Richmond", "Rider", "Robert Morris", "Rutgers", "S Dakota St", "S Illinois", "S Indiana", "Sacramento St", "Sacred Heart", "Saint Joseph's", "Saint Louis", "Saint Mary's", "Saint Peter's", "Sam Houston", "Samford", "San Diego", "San Diego St", "San Francisco", "San José St", "Santa Barbara", "Santa Clara", "SC State", "SC Upstate", "SE Louisiana", "SE Missouri", "Seattle U", "Seton Hall", "SF Austin", "Siena", "SIUE", "SMU", "South Alabama", "South Carolina", "South Dakota", "South Florida", "Southern", "Southern Miss", "Southern Utah", "St Bonaventure", "St John's", "St Thomas", "Stanford", "Stetson", "Stonehill", "Stony Brook", "Syracuse", "Tarleton St", "TCU", "Temple", "Tennessee", "Tennessee St", "Tennessee Tech", "Texas", "Texas A&M", "Texas A&M-CC", "Texas Southern", "Texas St", "Texas Tech", "The Citadel", "Toledo", "Towson", "Troy", "Tulane", "Tulsa", "UAB", "UAlbany", "UC Davis", "UC Irvine", "UC Riverside", "UC San Diego", "UCF", "UCLA", "UConn", "UIC", "UL Monroe", "UMass", "UMass Lowell", "UMBC", "UNC Asheville", "UNC Greensboro", "UNC Wilmington", "UNLV", "USC", "UT Arlington", "UT Martin", "UT Rio Grande", "Utah", "Utah State", "Utah Tech", "Utah Valley", "UTEP", "UTSA", "Valparaiso", "Vanderbilt", "VCU", "Vermont", "Villanova", "Virginia", "Virginia Tech", "VMI", "W Carolina", "W Illinois", "W Michigan", "Wagner", "Wake Forest", "Washington", "Washington St", "Weber St", "West Florida", "West Georgia", "West Virginia", "Western KY", "Wichita St", "William & Mary", "Winthrop", "Wisconsin", "Wofford", "Wright St", "Wyoming", "Xavier", "Yale", "Youngstown St"]
+    default: North Carolina
