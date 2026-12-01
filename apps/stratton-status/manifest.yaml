@@ -1,0 +1,32 @@
+gdn: 1
+id: stratton-status
+version: 0.1.0
+name: Stratton Mountain
+author: borch1
+description: Lift and trail status at Stratton Mountain — open, hold, and closed counts, plus trails open by difficulty.
+category: Sports
+entry: app.star
+
+width: 192
+height: 32
+# Live feed (http ttl 180s). Lift and OPEN trail-name pages step once per refresh.
+refresh: 300
+
+pages: [lifts, trails]
+
+inputs:
+  - key: mode
+    type: choice
+    app_input_type: dropdown
+    label: Data source
+    default: LIVE
+    choices: ["LIVE", "DEMO"]
+    help: LIVE reads Stratton's public snow report. DEMO shows labelled sample data so you can preview a mixed open/hold/closed day.
+
+  - key: show
+    type: choice
+    app_input_type: dropdown
+    label: Show
+    default: ALL
+    choices: ["ALL", "OPEN"]
+    help: ALL lists every lift and every difficulty row. OPEN lists only open lift names, and on the trails page also pages through the open trail names, colored by difficulty. When nothing is running, the panel shows a calm "NO LIFTS OPEN" or "NO TRAILS OPEN" screen — useful at night, when the mountain is often closed.
