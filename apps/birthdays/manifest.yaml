@@ -14,13 +14,12 @@ inputs:
   - key: entries
     type: string
     app_input_type: free-text
-    label: Birthday list
+    label: Birthdays (Name,MM/DD,Year)
     default: ""
     help: >-
-      One person per line, or separated by semicolons. First name only,
-      then date, then birth year: Alex,12/03,1996; Sam,01/15,2018.
-      Do not use colons (Glance cuts the value at a colon). Leave blank
-      to preview demo names.
+      Type each person as first name, birthday, birth year, with a
+      semicolon between people. Example - Alex,12/03,1996; Sam,01/15,2018.
+      Leave blank to see demo names.
   - key: timezone
     type: choice
     app_input_type: dropdown
