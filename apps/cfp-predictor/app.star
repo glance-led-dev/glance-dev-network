@@ -26,6 +26,7 @@ N_SIMS = 2000
 SEASON = 2026
 CFP_FIRST = (2026, 11, 3)    # first committee release
 TITLE_WEEK = 14              # ESPN week of the conference title games
+TITLE_BOARD = (2026, 11, 22)  # title matchups start appearing as the last regular week begins
 SELECTION_DAY = "2026-12-06"
 TITLE_DAY = (2027, 1, 25)    # national title game; offseason once it's final
 NEXT_KICKOFF = (2027, 8, 28) # next season's Week 0 Saturday
@@ -1589,7 +1590,7 @@ def load_fpi(b):
         # Only three of FPI's ~60 stats are used: find where each sits once
         # (every category that has it, in feed order; the first one a team
         # has wins) instead of walking every value of every team.
-        where = {"fpi": [], "numwins": [], "numlosses": []}
+        where = {"fpi": [], "numwins": [], "numlosses": [], "accomplishmentrank": []}
         for cat in d.get("categories", []):
             nm = cat.get("names") or []
             for i in range(len(nm)):
@@ -1615,6 +1616,7 @@ def load_fpi(b):
                 "team": str(info.get("shortDisplayName", "")).upper(),
                 "conf": CONF.get(tid, str((info.get("group") or {}).get("id", ""))),
                 "fpi": num(row.get("fpi"), None),
+                "sor": num(row.get("accomplishmentrank"), None),
                 "w": int(num(row.get("numwins"), 0.0)),
                 "l": int(num(row.get("numlosses"), 0.0)),
                 "color": colors[0],
@@ -1731,18 +1733,25 @@ def shift_day(y, mo, d, k):
                 mo, y = 1, y + 1
     return (y, mo, d)
 
+def day_before(iso, k):
+    """`iso` (YYYY-MM-DD) moved back k days."""
+    y, mo, d = shift_day(int(iso[:4]), int(iso[5:7]), int(iso[8:10]), -k)
+    return "%d-%s-%s" % (y, ("0" + str(mo))[-2:], ("0" + str(d))[-2:])
+
 def ymd(t):
     return str(t[0]) + ("0" if t[1] < 10 else "") + str(t[1]) + ("0" if t[2] < 10 else "") + str(t[2])
 
-def load_week(ctx, ttl, b):
-    """This week's Tue-Fri games (ESPN weeks run Tuesday-Monday), keyed like
-    load_scoreboard, from the compact header feed in one request. (Sat-Mon
-    is over the 1 MB cap here too; load_ncaa covers it.)"""
+def load_week(ctx, ttl, b, lo_hi = ((0, 3),)):
+    """This week's games (ESPN weeks run Tuesday-Monday), keyed like
+    load_scoreboard, from the compact header feed: Tue-Fri by default, or
+    the day spans in lo_hi (days after Tuesday). Sat-Mon carries video for
+    every finished game and can pass the 1 MB cap on a busy Saturday
+    evening; the request then fails and load_ncaa covers the results."""
     y, mo, d = ctx.now.year, ctx.now.month, ctx.now.day
     back = (day_number(y, mo, d) + 3) % 7          # days since Tuesday (2000-01-01 was a Saturday)
     tue = shift_day(y, mo, d, -back)
     out = {"week": None}
-    for lo, hi in ((0, 3),):
+    for lo, hi in lo_hi:
         span = ymd(shift_day(tue[0], tue[1], tue[2], lo)) + "-" + ymd(shift_day(tue[0], tue[1], tue[2], hi))
         resp = fetch(b, HEADER_URL, {"sport": "football", "league": "college-football", "groups": "80",
                                      "limit": "300", "dates": span}, ttl = ttl)
@@ -2035,7 +2044,7 @@ def set_probs(games, r, home):
         pre = r.get(pool(g["home"]), 0.0) - r.get(pool(g["away"]), 0.0) + (0.0 if g["neutral"] else home)
         g["p"] = game_prob(g, pre)
 
-def title_games(boards, r):
+def title_games(boards, r, home):
     """Conference title games ESPN has scheduled: conference -> game with
     its result or home win chance."""
     out = {}
@@ -2046,7 +2055,7 @@ def title_games(boards, r):
                 continue
             t = dict(g)
             t["hw"] = (g["margin"] > 0) if g["done"] else None
-            t["p"] = game_prob(g, r[h] - r[a])
+            t["p"] = game_prob(g, r[h] - r[a] + (0.0 if g.get("neutral") else home))
             out[CONF[h]] = t
     return out
 
@@ -2137,10 +2146,36 @@ def committee_offsets(scores, ranked):
             out[t] = CARRYOVER * (cut - scores[t])
     return out
 
-def select_field(order, champs):
+NEAR_TIE = 0.1               # average ranks this close are a coin flip in the sims
+
+def projected_order(avg_rank, official):
+    """Teams by average projected rank; where two neighbors are within
+    NEAR_TIE, the committee's current order (ranked before unranked) decides."""
+    order = sorted(CONF.keys(), key = lambda t: avg_rank.get(t, 99.0))
+    cfp = {t: i for i, t in enumerate(official)}
+    for _ in range(len(order)):
+        moved = False
+        for i in range(len(order) - 1):
+            a, b = order[i], order[i + 1]
+            if abs(avg_rank.get(a, 99.0) - avg_rank.get(b, 99.0)) < NEAR_TIE and cfp.get(b, 999) < cfp.get(a, 999):
+                order[i], order[i + 1] = b, a
+                moved = True
+        if not moved:
+            break
+    return order
+
+def g6_bid(make):
+    """The Group of Six team that holds the bid in the most simulated seasons."""
+    best = None
+    for t in CONF:
+        if CONF[t] in GROUP6 and make.get(t, 0.0) > 0.0 and (best == None or make[t] > make[best]):
+            best = t
+    return best
+
+def select_field(order, champs, g6_pick = None):
     """2026 rules: ACC/Big Ten/Big 12/SEC champions, the best-ranked team from
-    the other six conferences, Notre Dame if top 12, then at-large; straight
-    seeding by ranking."""
+    the other six conferences (or g6_pick), Notre Dame if top 12, then
+    at-large; straight seeding by ranking."""
     rank = {}
     for i, t in enumerate(order):
         rank[t] = i
@@ -2152,10 +2187,13 @@ def select_field(order, champs):
                 best = t
         if best != None:
             auto.append(best)
-    for t in order:
-        if CONF.get(t) in GROUP6:
-            auto.append(t)
-            break
+    if g6_pick != None:
+        auto.append(g6_pick)
+    else:
+        for t in order:
+            if CONF.get(t) in GROUP6:
+                auto.append(t)
+                break
     if rank.get(NOTRE_DAME, 999) < 12 and NOTRE_DAME not in auto:
         auto.append(NOTRE_DAME)
     field = list(auto)
@@ -2186,34 +2224,6 @@ def next_rand(seed):
     # stays under 2^31, so nothing is allocated per draw.
     seed = 16807 * (seed % 127773) - 2836 * (seed // 127773)
     return seed + 2147483647 if seed <= 0 else seed
-
-def ahead(i, j, w, l, rr):
-    """Team i ahead of j: better conference win percentage, then rating."""
-    a = w[i] * max(1, w[j] + l[j])
-    b = w[j] * max(1, w[i] + l[i])
-    return a > b or (a == b and rr[i] > rr[j])
-
-def same_pct(i, j, w, l):
-    return w[i] * max(1, w[j] + l[j]) == w[j] * max(1, w[i] + l[i])
-
-def top_two(group, w, l, rr, met_done, met_open, hw):
-    """Two leaders of a conference or division; a two-way tie on percentage
-    goes to the head-to-head winner."""
-    first, second = -1, -1
-    for i in group:
-        if first < 0 or ahead(i, first, w, l, rr):
-            first, second = i, first
-        elif second < 0 or ahead(i, second, w, l, rr):
-            second = i
-    if second >= 0 and same_pct(first, second, w, l):
-        key = first * 1000 + second
-        won = met_done.get(key)
-        if won == None and key in met_open:
-            k, home_i = met_open[key]
-            won = home_i if hw[k] else (second if home_i == first else first)
-        if won == second:
-            first, second = second, first
-    return first, second
 
 def pick_field(order, champs, champ_conf, g6, nd):
     """12-team field by 2026 rules, as indices (see select_field)."""
@@ -2251,7 +2261,279 @@ def swing(in_home, total, n_home, n_away):
     se = 100.0 * math.sqrt(ph * (1.0 - ph) / n_home + pa * (1.0 - pa) / n_away)
     return d, 100.0 * ph, 100.0 * pa, abs(d) >= MIN_SWING and abs(d) >= 2.0 * max(se, 0.25)
 
-def simulate(games, titles, r, home, offsets, watch = False):
+# ---------- conference title-game tiebreakers ----------
+# One recipe per league, from the published procedures (SEC 2024, Big Ten
+# 2026 page, Big 12 2024, ACC July 2026, C-USA 2024, MW/American/MAC 2025,
+# Sun Belt divisions). Stand-ins: SportSource rating / Team Success Ranking
+# -> model rating; computer composite -> average of ESPN SOR rank and
+# rating rank; SEC capped scoring margin -> rating (no box scores here).
+# A step scores the tied teams: one team alone on top takes a spot and the
+# rest start over; a top group that fits the open spots takes them all; a
+# bigger top group drops the others and starts over (Big Ten: three or
+# more left go on to the next step instead).
+
+TB_RECIPES = {
+    "8": ["h2h_lose", "common_all", "common_tiers", "opp_pct", "rating", "coin"],
+    "5": ["h2h", "common_all", "common_tiers", "opp_pct", "rating", "coin"],
+    "4": ["h2h", "common_all", "common_tiers", "opp_pct", "wins12", "rating", "coin"],
+    "1": ["h2h_lose", "rating", "coin"],
+    "12": ["h2h", "common_all", "common_tiers", "composite", "opp_pct", "coin"],
+    "17": ["h2h_lose", "cfp", "composite", "overall_fcs1", "common_tiers", "common_all", "coin"],
+    "151": ["h2h", "cfp", "composite", "common_all", "common_tiers", "opp_pct", "coin"],
+    "15": ["h2h", "common_all", "opp_pct", "rating", "coin"],
+    "37": ["h2h", "div_pct", "common_tiers", "common_all", "cfp", "composite", "overall_fbs", "coin"],
+}
+TB_DEFAULT = ["h2h", "common_all", "common_tiers", "opp_pct", "rating", "coin"]
+TB_CONTINUE = {"5": True}
+
+def tb_won(i, e, hw):
+    """Did team i win game e = (opponent, fixed winner or -1, open index, home team)?"""
+    if e[1] >= 0:
+        return e[1] == i
+    return (e[3] == i) == hw[e[2]]
+
+def tb_pct(i, st):
+    g = st["w"][i] + st["l"][i]
+    return float(st["w"][i]) / g if g else 0.0
+
+def tb_vs(i, opps, st):
+    """(wins, games) for i against the teams in dict `opps`."""
+    w, g = 0, 0
+    for e in st["tb"]["copp"][i]:
+        if e[0] in opps:
+            g += 1
+            if tb_won(i, e, st["hw"]):
+                w += 1
+    return w, g
+
+def tb_ratio(wg):
+    return float(wg[0]) / wg[1] if wg[1] else 0.0
+
+def tb_beat(i, j, st):
+    for e in st["tb"]["copp"][i]:
+        if e[0] == j and tb_won(i, e, st["hw"]):
+            return True
+    return False
+
+def tb_common(T, st):
+    copp = st["tb"]["copp"]
+    inT = {t: True for t in T}
+    cnt = {}
+    for t in T:
+        seen = {}
+        for e in copp[t]:
+            if e[0] not in inT and e[0] not in seen:
+                seen[e[0]] = True
+                cnt[e[0]] = cnt.get(e[0], 0) + 1
+    return {o: True for o in cnt if cnt[o] == len(T)}
+
+def tb_step(name, T, st, members):
+    tb = st["tb"]
+    if name == "h2h" or name == "h2h_lose":
+        if len(T) == 2:
+            a, b = T[0], T[1]
+            ab, ba = tb_beat(a, b, st), tb_beat(b, a, st)
+            if ab and not ba:
+                return [1.0, 0.0]
+            if ba and not ab:
+                return [0.0, 1.0]
+            return [0.0, 0.0]
+        inT = {t: True for t in T}
+        played = True
+        for t in T:
+            opp = {e[0]: True for e in tb["copp"][t]}
+            for o in T:
+                if o != t and o not in opp:
+                    played = False
+        if played:
+            out = []
+            for t in T:
+                others = {o: True for o in T if o != t}
+                out.append(tb_ratio(tb_vs(t, others, st)))
+            return out
+        out = []
+        for t in T:
+            all_w, all_l = True, True
+            for o in T:
+                if o == t:
+                    continue
+                if not tb_beat(t, o, st):
+                    all_w = False
+                if not tb_beat(o, t, st):
+                    all_l = False
+            if all_w:
+                out.append(2.0)
+            elif name == "h2h_lose" and all_l:
+                out.append(0.0)
+            else:
+                out.append(1.0)
+        return out
+    if name == "common_all":
+        com = tb_common(T, st)
+        return [tb_ratio(tb_vs(t, com, st)) for t in T]
+    if name == "common_tiers":
+        com = tb_common(T, st)
+        levels = sorted({tb_pct(o, st): True for o in com}.keys(), reverse = True)
+        for lv in levels:
+            grp = {o: True for o in com if tb_pct(o, st) == lv}
+            sc = [tb_ratio(tb_vs(t, grp, st)) for t in T]
+            if max(sc) != min(sc):
+                return sc
+        return [0.0 for t in T]
+    if name == "div_pct":
+        out = []
+        for t in T:
+            same = {o: True for o in members if tb["div"][o] == tb["div"][t]}
+            out.append(tb_ratio(tb_vs(t, same, st)))
+        return out
+    if name == "opp_pct":
+        out = []
+        for t in T:
+            w, g = 0, 0
+            for e in tb["copp"][t]:
+                w += st["w"][e[0]]
+                g += st["w"][e[0]] + st["l"][e[0]]
+            out.append(float(w) / g if g else 0.0)
+        return out
+    if name == "wins12" or name == "overall_fcs1" or name == "overall_fbs":
+        out = []
+        for t in T:
+            w, l, fcs_w = 0, 0, 0
+            for e in tb["allg"][t]:
+                is_fcs = e[0] < 0
+                if name == "overall_fbs" and is_fcs:
+                    continue
+                won = (e[1] == 1) if e[1] >= 0 else (e[3] == st["hw"][e[2]])
+                if won:
+                    if is_fcs:
+                        fcs_w += 1
+                        if fcs_w > 1:
+                            continue
+                    w += 1
+                else:
+                    l += 1
+            out.append(float(w) if name == "wins12" else (float(w) / (w + l) if w + l else 0.0))
+        return out
+    if name == "cfp":
+        out = []
+        for t in T:
+            rk = tb["cfp"][t]
+            e = tb["last"][t]
+            won = False
+            if e != None:
+                won = (e[1] == 1) if e[1] >= 0 else (e[3] == st["hw"][e[2]])
+            out.append(-float(rk) if rk and won else -999.0)
+        return out
+    if name == "composite":
+        return [-(tb["sor"][t] + tb["rrank"][t]) / 2.0 for t in T]
+    if name == "rating":
+        return [tb["rating"][t] for t in T]
+    if name == "coin":
+        out = []
+        for t in T:
+            st["seed"] = next_rand(st["seed"])
+            out.append(float(st["seed"]))
+        return out
+    return [0.0 for t in T]
+
+def tb_select_one(T, conf, st, members):
+    for name in TB_RECIPES.get(conf, TB_DEFAULT):
+        sc = tb_step(name, T, st, members)
+        best = max(sc)
+        top = [T[i] for i in range(len(T)) if sc[i] == best]
+        if len(top) == 1:
+            return top[0]
+    return T[0]
+
+def tb_seed(T, conf, st, members):
+    if len(T) == 2:
+        first = tb_select_one(T, conf, st, members)
+        return [first] + [t for t in T if t != first]
+    return sorted(T, key = lambda t: -st["tb"]["rating"][t])
+
+def tb_select(T, k, conf, st, members):
+    """Pick k of the tied teams T, best first."""
+    recipe = TB_RECIPES.get(conf, TB_DEFAULT)
+    out = []
+    i = 0
+    for _ in range(200):
+        if k <= 0:
+            return out
+        if len(T) <= k:
+            return out + tb_seed(T, conf, st, members)
+        if i >= len(recipe):
+            i = len(recipe) - 1
+        sc = tb_step(recipe[i], T, st, members)
+        best = max(sc)
+        top = [T[j] for j in range(len(T)) if sc[j] == best]
+        if len(top) == len(T):
+            i += 1
+            continue
+        if len(top) == 1:
+            out.append(top[0])
+            k -= 1
+            T = [t for t in T if t != top[0]]
+            i = 0
+            continue
+        if len(top) <= k:
+            out += tb_seed(top, conf, st, members)
+            k -= len(top)
+            T = [t for t in T if t not in top]
+            i = 0
+            continue
+        T = top
+        i = i + 1 if (conf in TB_CONTINUE and len(T) >= 3) else 0
+    return out + T[:k]
+
+def tb_groups(members, conf, st):
+    """Standings levels, best first. ACC: a team that played a different
+    number of conference games ties a level on equal wins or equal losses."""
+    by = {}
+    for t in members:
+        by.setdefault(tb_pct(t, st), []).append(t)
+    levels = sorted(by.keys(), reverse = True)
+    groups = [by[lv] for lv in levels]
+    if conf != "1":
+        return groups
+    w, l = st["w"], st["l"]
+    out, used = [], {}
+    for g in groups:
+        g = [t for t in g if t not in used]
+        if not g:
+            continue
+        n = {w[t] + l[t]: True for t in g}
+        ws = {w[t]: True for t in g}
+        ls = {l[t]: True for t in g}
+        extra = [t for t in members if t not in used and t not in g and (w[t] + l[t]) not in n and (w[t] in ws or l[t] in ls)]
+        g = g + extra
+        for t in g:
+            used[t] = True
+        out.append(g)
+    return out
+
+def tb_title_pair(conf, members, st):
+    """Title-game teams (higher seed first): the top two, or each division's winner."""
+    div = st["tb"]["div"]
+    divs = {}
+    for t in members:
+        if div[t]:
+            divs.setdefault(div[t], []).append(t)
+    if len(divs) >= 2:
+        heads = []
+        for d in sorted(divs.keys()):
+            top = tb_groups(divs[d], conf, st)[0]
+            heads.append(top[0] if len(top) == 1 else tb_select(top, 1, conf, st, members)[0])
+        return sorted(heads, key = lambda t: (-tb_pct(t, st), -st["tb"]["rating"][t]))[:2]
+    groups = tb_groups(members, conf, st)
+    if len(groups[0]) >= 2:
+        return tb_select(groups[0], 2, conf, st, members)
+    first = groups[0][0]
+    if len(groups) < 2:
+        return [first, first]
+    second = groups[1]
+    return [first, second[0] if len(second) == 1 else tb_select(second, 1, conf, st, members)[0]]
+
+def simulate(games, titles, r, home, offsets, watch = False, cfp_final = None, fpi = None):
     """Monte Carlo of the rest of the season, the conference title games
     and the committee's final order. Returns playoff %, average rank and
     title chances by team. Scores are integer thousandths and teams are
@@ -2265,8 +2547,10 @@ def simulate(games, titles, r, home, offsets, watch = False):
     l0 = [0] * n
     open_games = []
     watched = []                   # Games to Watch: ("o", open game index, game) or ("t", conference, title game)
-    met_done = {}
-    met_open = {}
+    copp = [[] for _ in range(n)]  # tiebreakers: conference games (opp, fixed winner, open index, home)
+    allg = [[] for _ in range(n)]  # every game (opp or -1, won 1/0 or -1, open index, is home)
+    last = [None] * n
+    last_date = [""] * n
     for g in games:
         d = {}
         for side in ("home", "away"):
@@ -2283,19 +2567,27 @@ def simulate(games, titles, r, home, offsets, watch = False):
                 d[side] = (toi(feature_score(True, ro, pref, top25, bottom)), toi(feature_score(False, ro, pref, top25, bottom)))
         hi, ai = ix.get(g["home"], -1), ix.get(g["away"], -1)
         conf = g["conf"] and hi >= 0 and ai >= 0
+        k_open = -1 if g["hw"] != None else len(open_games)
+        fixed = -1 if g["hw"] == None else (hi if g["hw"] else ai)
+        if conf:
+            copp[hi].append((ai, fixed, k_open, hi))
+            copp[ai].append((hi, fixed, k_open, hi))
+        for me, opp, is_home in ((hi, ai, True), (ai, hi, False)):
+            if me < 0:
+                continue
+            won = -1 if g["hw"] == None else (1 if g["hw"] == is_home else 0)
+            e = (opp, won, k_open, is_home)
+            allg[me].append(e)
+            if g["date"] >= last_date[me]:
+                last_date[me], last[me] = g["date"], e
         if g["hw"] != None:
             if conf:
                 wi, li = (hi, ai) if g["hw"] else (ai, hi)
                 w0[wi] += 1
                 l0[li] += 1
-                met_done[hi * 1000 + ai] = wi
-                met_done[ai * 1000 + hi] = wi
             continue
         dh = d.get("home", (0, 0))
         da = d.get("away", (0, 0))
-        if conf:
-            met_open[hi * 1000 + ai] = (len(open_games), hi)
-            met_open[ai * 1000 + hi] = (len(open_games), hi)
         if watch and g.get("watch"):
             watched.append(("o", len(open_games), g))
         open_games.append((hi, ai, int(g["p"] * P_SCALE), dh[0], dh[1], da[0], da[1], conf))
@@ -2305,18 +2597,20 @@ def simulate(games, titles, r, home, offsets, watch = False):
         if CONF[t] != INDEPENDENT:
             members.setdefault(CONF[t], []).append(ix[t])
     confs = sorted(members.keys())
-    divs = {}
-    for c in confs:
-        dv = {}
-        for i in members[c]:
-            if ids[i] in DIVISION:
-                dv.setdefault(DIVISION[ids[i]], []).append(i)
-        if len(dv) >= 2:
-            divs[c] = [dv[k] for k in sorted(dv.keys())]
     by_rating = sorted(range(n), key = lambda i: r[ids[i]])
     rr = [0] * n
     for pos, i in enumerate(by_rating):
         rr[i] = pos
+    cfp_final = cfp_final or {}
+    fpi = fpi or {}
+    tbd = {
+        "copp": copp, "allg": allg, "last": last,
+        "div": [DIVISION.get(t, "") for t in ids],
+        "cfp": [cfp_final.get(t, 0) for t in ids],
+        "sor": [((fpi.get(t) or {}).get("sor") or 999.0) for t in ids],
+        "rrank": [float(n - rr[i]) for i in range(n)],
+        "rating": [r[t] for t in ids],
+    }
     tdata = {}
     for c in titles:
         tg = titles[c]
@@ -2384,11 +2678,11 @@ def simulate(games, titles, r, home, offsets, watch = False):
             tg = tdata.get(c)
             if tg:
                 a, b = tg[0], tg[1]
-            elif c in divs:
-                a = top_two(divs[c][0], w, l, rr, met_done, met_open, hw)[0]
-                b = top_two(divs[c][1], w, l, rr, met_done, met_open, hw)[0]
             else:
-                a, b = top_two(members[c], w, l, rr, met_done, met_open, hw)
+                pr = tb_title_pair(c, members[c], {"w": w, "l": l, "hw": hw, "tb": tbd, "seed": seed})
+                a, b = pr[0], pr[1]
+                if a == b:
+                    continue
             p, a_win, a_lose, b_win, b_lose = title_pair(a, b)
             if tg and tg[2] >= 0:
                 a_won = tg[2] == a
@@ -2481,10 +2775,11 @@ def team_info(fpi, t):
 
 def model(ctx, watch = False):
     # Requests, must-haves first (GDN allows 8 uncached per render): FPI 1,
-    # this week's Tue-Fri 1, NCAA results 1-2, title week 1 (December),
-    # playoff games 1 (after Selection Day), CFP ranking 1, Sagarin 1 -
-    # at most 7. Fallbacks (FPI in two pages, the core-API ranking) only
-    # run when something failed, and the budget skips whatever is left.
+    # this week's Tue-Fri 1, NCAA results 1-2, title week 1 (from
+    # TITLE_BOARD), playoff games 1 (after Selection Day), CFP ranking 1,
+    # Sagarin 1, then this week's Sat-Mon lines 1 if any budget is left.
+    # Fallbacks (FPI in two pages, the core-API ranking) only run when
+    # something failed, and the budget skips whatever is left.
     b = {"n": 0}
     fpi = load_fpi(b)
     if not fpi:
@@ -2494,20 +2789,36 @@ def model(ctx, watch = False):
     selected = today >= (int(SELECTION_DAY[:4]), int(SELECTION_DAY[5:7]), int(SELECTION_DAY[8:10]))
     week = load_week(ctx, 600, b) if not selected else {}
     ncaa = load_ncaa(ctx, b)
-    title_week = load_scoreboard({"dates": str(SEASON), "seasontype": "2", "week": str(TITLE_WEEK)}, 600, b) if december else {}
+    title_week = load_scoreboard({"dates": str(SEASON), "seasontype": "2", "week": str(TITLE_WEEK)}, 600, b) if today >= TITLE_BOARD else {}
     playoff = load_scoreboard({"dates": str(SEASON), "seasontype": "3", "week": "999"}, 300, b) if selected else {}
     official, released = [], ""
     if today >= CFP_FIRST:
         wk = week.get("week") or 0
         official, released = load_cfp((TITLE_WEEK + 1,) if december and not selected else ((TITLE_WEEK + 1, TITLE_WEEK) if december else (wk + 1, wk)), b)
     sag, sag_home = load_sagarin(b)
+    if not selected:
+        # Sat-Mon lines (the NCAA board has scores but no odds), with whatever
+        # budget is left, so it never crowds out a request above.
+        for k, v in load_week(ctx, 600, b, ((4, 6),)).items():
+            if k != "week" and k not in week:
+                week[k] = v
     games = build_games(week, ncaa)
     # Results inferred from W-L need win chances first.
     r, home = blend_ratings(games, fpi, sag, sag_home)
     set_probs(games, r, home)
     infer_results(games, fpi)
     set_probs(games, r, home)
-    titles = title_games([title_week, week], r)
+    titles = title_games([title_week, week], r, home)
+    # Finished title games are real games: refit the ratings with them (as
+    # the web predictor does), then re-price any title game still to play.
+    done_titles = [titles[c] for c in titles if titles[c]["hw"] != None]
+    if done_titles:
+        r, home = blend_ratings(games + done_titles, fpi, sag, sag_home)
+        set_probs(games, r, home)
+        for c in titles:
+            t = titles[c]
+            if t["hw"] == None:
+                t["p"] = game_prob(t, r[t["home"]] - r[t["away"]] + (0.0 if t.get("neutral") else home))
     ref, top25, bottom = cutoffs(r)
     final =len(official) > 0 and released[:10] >= SELECTION_DAY
     by_id = {t: team_info(fpi, t) for t in CONF}
@@ -2532,14 +2843,26 @@ def model(ctx, watch = False):
             by_id[t]["playoff"] = 100.0 if t in field else 0.0
     else:
         offsets = {}
+        cfp_final = {}
         if official:
-            offsets = committee_offsets(current_scores(games, titles, r, home, ref, top25, bottom), official)
+            # Each team's resume as the committee saw it (games before the
+            # release), as calibrated: today's resume would hand back most of
+            # every result since the release.
+            seen = [g for g in games if g["date"] < released[:10]]
+            offsets = committee_offsets(current_scores(seen, {}, r, home, ref, top25, bottom), official)
+            # MW / American / Sun Belt tiebreaks use the release entering the final week.
+            conf_dates = [g["date"] for g in games if g["conf"]]
+            if conf_dates:
+                last_day = max(conf_dates)
+                start = min([d for d in conf_dates if d > day_before(last_day, 7)])
+                if released[:10] <= start:
+                    cfp_final = {t: i + 1 for i, t in enumerate(official)}
         if watch:
             mark_watch(ctx, games + [titles[k] for k in titles], r, official)
-        sim = simulate(games, titles, r, home, offsets, watch)
+        sim = simulate(games, titles, r, home, offsets, watch, cfp_final, fpi)
         for t in by_id:
             by_id[t]["playoff"] = sim["make"].get(t, 0.0)
-        order = sorted(CONF.keys(), key = lambda t: sim["avg_rank"].get(t, 99.0))
+        order = projected_order(sim["avg_rank"], official)
         champs = {}
         for c in sim["members"]:
             best = None
@@ -2547,7 +2870,7 @@ def model(ctx, watch = False):
                 if best == None or sim["champ"].get(t, 0.0) > sim["champ"].get(best, 0.0):
                     best = t
             champs[best] = c
-        field = select_field(order, list(champs.keys()))
+        field = select_field(order, list(champs.keys()), g6_bid(sim["make"]))
     rank = {t: i + 1 for i, t in enumerate(order)}
     in_field = {t: True for t in field}
     return {
@@ -2762,7 +3085,7 @@ def games_to_watch(c, ctx):
         c.text(pct(100.0 * pf), 9 + c.text_width(nf, "4x5"), y, font = "4x5", color = GREEN)
         c.text("V", 63, y, font = "4x5", color = DIM)
         chip(c, 69, y, td, 3, 5)
-        c.text(fit_name(c, td, "4x5", 34), 74, y, font = "4x5", color = "#B8C0CC")
+        c.text(fit_name(c, td, "4x5", 31), 74, y, font = "4x5", color = "#B8C0CC")   # ends by x=105, clear of the PLAYOFF column
         # Team whose playoff odds swing most: odds if the favorite wins,
         # then if the underdog wins (each behind that winner's color).
         _, tid, ph, pa = x["moves"][0]
