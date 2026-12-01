@@ -21,6 +21,8 @@ A window onto a national park, live. **Eighteen public webcams** from Acadia to 
 - [Why it follows the sun](#why-it-follows-the-sun)
 - [How it works](#how-it-works)
 - [Screens for every situation](#screens-for-every-situation)
+- [What's new in 1.2.0](#whats-new-in-120)
+- [What's new in 1.1.1](#whats-new-in-111)
 - [Limitations](#limitations)
 - [Credits](#credits)
 - [For developers](#for-developers)
@@ -98,6 +100,8 @@ For about seven hours a night there is genuinely nothing in the United States to
 
 Both are drawn from arithmetic alone, so they work with the network down.
 
+There is a narrower version of the same thing. Kīlauea holds the sun for roughly an hour and a half after the last mainland camera has lost it, so there is a stretch each evening when **exactly one window is lit** — the volcano on page 1, and nothing legitimate left for page 2. Page 2 shows the same `NEXT LIGHT` board then, rather than claiming a camera failed.
+
 ---
 
 ## Settings
@@ -151,11 +155,28 @@ So every frame is checked on arrival against where the sun actually is, and agai
 |---|---|
 | The sun is below the horizon at all eighteen | `EVERY WINDOW IS DARK` · the next park to catch the sun, and the countdown |
 | The same, on page 2 | `NEXT LIGHT` · the three windows closest to sunrise |
+| Only one window is lit — Kīlauea after mainland dusk | Page 1 shows the volcano; page 2 shows `NEXT LIGHT` |
 | A pinned camera does not answer | `NO PICTURE` · `<PARK> DID NOT ANSWER` |
 | A pinned camera's frame fails the checks | `NOT LIVE` · `THE <PARK> FEED HAS STOPPED` |
 | No camera answers with a live frame | `NO PICTURE` · `NO CAMERA ANSWERED WITH A LIVE FRAME` |
 
 **There is no demo mode.** A window that invents a view is not a window.
+
+---
+
+## What's new in 1.2.0
+
+**Fixed: the picture could be days old.** Every request for a frame went to the same URL with the same parameters, so weserv was free to hand back a copy it had processed once and cached. Kīlauea had been showing the same bank of cloud for over two days while the camera itself was serving a live sunset; Acadia and Kolb Studio were stuck the same way. Requests now carry the clock rounded down to the refresh period, so each refresh asks for a frame weserv has not already got, and the panel moves again.
+
+This was invisible to every check in the app. A stale copy is a real photograph, correctly exposed, and at the hour when the cached frame and the live one are both daylit there is nothing in it to catch.
+
+**Changed: Kīlauea looks at the horizon.** Its focal point drops from 56 to 74. The camera sits above low scrub with a long fog bank behind it, and at 56 the band was all sky — which is what made the staleness so hard to see. The horizon and the lone tree now sit in the lower third.
+
+---
+
+## What's new in 1.1.1
+
+**Fixed: page 2 said `NO PICTURE` during the Hawaii-only hour.** Each page asks whether there is still daylight somewhere before it goes looking for a frame, but both pages were asking about the *best* lit camera rather than the one that page starts from. Page 2 starts one down the list, so on an evening when Kīlauea was the only window left in the sun it saw daylight at the top of the list, went hunting for a second lit camera, tried three dark ones and gave up with an error card. It now asks about its own camera and shows the `NEXT LIGHT` board instead — which is what the board was always for.
 
 ---
 
@@ -196,6 +217,8 @@ All imagery is from US federal sources or a park partner, in the public domain o
 **Getting a photograph onto a panel.** `http.get` carries text, not bytes. `images.weserv.nl` fetches any public image, crops it about a focal point, resizes to exactly 192×32 and re-encodes it as a PNG with **stored** deflate blocks (`l=0`), returned as base64. With nothing to inflate, the decoder is about forty lines. The technique is cfdmb's, from `rain-watch`.
 
 **The crop matters.** A manual crop in weserv is applied *after* the resize, so it clamps a finished 192-pixel image rather than trimming the source. `fit=cover` with `a=crop-50-NN` crops about a focal point *first*, which is what this uses — each camera carrying its own NN, which also keeps the caption bars several NPS cameras burn into the bottom of frame off the panel.
+
+**Keeping the frame fresh.** A proxy caches on the request URL, and until 1.2.0 that URL never varied, so weserv could serve one processed copy indefinitely. Requests now carry `cb`, the clock floored to the refresh period — a parameter weserv ignores but caches on. One value per refresh, so the two pages of a single render still share a fetch through `http.get`'s per-render memo and the eight-request budget does not move; the next render asks a question weserv has not been asked before, and gets a new picture.
 
 **The quantiser** is the same one `cloud-cover` uses: fixed arithmetic buckets, each coloured by the mean of the pixels that landed in it, then capped to the twenty most populous per page because every colour costs one bitmap per chunk.
 

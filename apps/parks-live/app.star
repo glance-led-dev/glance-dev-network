@@ -80,12 +80,16 @@ CAMS = [
     ["NORTH CASCADES", "WA", ARD + "noca.jpg", 48.68, -121.30, 50, -8, True],
     ["OLYMPIC", "WA", ARD + "olym.jpg", 47.80, -123.40, 50, -8, True],
     ["DENALI", "AK", ARD + "dena.jpg", 63.33, -150.50, 50, -9, True],
-    ["KILAUEA", "HI", HVO + "KPcam/images/M.jpg", 19.45, -155.60, 56, -10, False],
+    # 74 rather than the 56 the rest of the set uses: this camera looks out
+    # over low scrub with a long fog bank behind it, and at 56 the band was all
+    # sky. Dropping it puts the horizon and the lone tree in the lower third.
+    ["KILAUEA", "HI", HVO + "KPcam/images/M.jpg", 19.45, -155.60, 74, -10, False],
 ]
 
 AUTO = "FOLLOW THE SUN"
 NEXT = "THE NEXT BEST LIT"
 TRIES = 3                   # how many cameras to try before giving up
+REFRESH = 300               # the manifest's refresh, in seconds. Keep in step.
 DAY = 0.09                  # sin(altitude) above this is proper daylight
 DUSK = -0.10                # below this the sun is past civil twilight
 DARK_FLOOR = 14             # a daylit frame this dim is a dead camera
@@ -477,11 +481,24 @@ def paint(c, got, x0, y0, chunk):
 
 # ---------- the cameras ----------
 
-def shot(cam):
+def shot(cam, stamp):
+    # `stamp` is the clock rounded down to the refresh period, sent as a param
+    # weserv ignores. Without it the request URL never varies, and weserv hands
+    # back a copy it processed once and cached -- for Kilauea that was the same
+    # bank of cloud for over two days, while the camera itself was serving a
+    # live sunset. Checked across the set: Acadia and Kolb Studio were stuck
+    # the same way, Grand Canyon happened to be current. The stale copy is not
+    # a frozen camera, so nothing in honest() can catch it: the frame is real,
+    # it is just old, and at the hour when the stale frame and the live one are
+    # both daylit it passes every check there is.
+    #
+    # One value per refresh, so the two pages of a single render still share
+    # one fetch through the per-render memo and the request budget does not
+    # move. The next render gets a new value and therefore a new picture.
     resp = http.get(WESERV, headers = {"User-Agent": UA}, ttl_seconds = 240,
                     params = {"url": cam[2], "w": "192", "h": "32",
                               "fit": "cover", "a": "crop-50-" + str(cam[5]),
-                              "sharp": SHARP,
+                              "sharp": SHARP, "cb": str(stamp),
                               "output": "png", "l": "0", "encoding": "base64"})
     if resp["status_code"] != 200:
         return None
@@ -515,13 +532,13 @@ def honest(got, alt):
         return False        # long past dusk and still sunlit: a stale frame
     return True
 
-def best(order, start):
+def best(order, start, stamp):
     """The first camera from `start` that answers with a believable frame."""
     for k in range(TRIES):
         i = start + k
         if i >= len(order):
             break
-        got = shot(order[i][0])
+        got = shot(order[i][0], stamp)
         if got != None and honest(got, order[i][1][0]):
             return [order[i][0], order[i][1], got]
     return None
@@ -589,7 +606,7 @@ def named(ctx, key, fallback):
 def pinned(c, ctx, cam, h24):
     """A camera the viewer asked for by name, shown whatever the light."""
     s = sun(cam[3], cam[4], ctx.now.unix)
-    got = shot(cam)
+    got = shot(cam, ctx.now.unix // REFRESH)
     if got == None:
         nodata(c, "NO PICTURE", cam[0] + " DID NOT ANSWER")
         return
@@ -616,14 +633,23 @@ def show(c, ctx, slot):
         order = [r for r in order if r[0][0] != other[0]]
         start = 0
 
-    if order[0][1][0] < DUSK:
+    # Is there anything left for *this* page to show? The second page starts
+    # one camera down the list, so the question is whether the sun is up over
+    # order[start], not over order[0]. Checking order[0] for both pages meant
+    # that in the hour or two when Kilauea is the only window still in
+    # daylight -- the whole mainland dark, Hawaii alone in the sun -- page one
+    # showed the volcano and page two went hunting for a frame that could not
+    # exist, tried three dark cameras, and ended on NO PICTURE. There is
+    # nothing wrong in that case: the sun has simply run out, which is what
+    # the sunrise board is for.
+    if order[min(start, len(order) - 1)][1][0] < DUSK:
         if slot == 0:
             night_card(c, ctx, h24)
         else:
             sunrise_board(c, ctx, h24)
         return
 
-    found = best(order, start)
+    found = best(order, start, ctx.now.unix // REFRESH)
     if found == None:
         nodata(c, "NO PICTURE", "NO CAMERA ANSWERED WITH A LIVE FRAME")
         return
