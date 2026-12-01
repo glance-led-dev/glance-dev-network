@@ -877,7 +877,7 @@ def draw_open_trail_names(c, ctx, data, sl, sr):
     frame = 0
     mark = ""
     if pages > 1:
-        frame = int(ctx.now.unix // 60) % pages
+        frame = int(ctx.now.unix // 300) % pages
         mark = str(frame + 1) + "/" + str(pages)
     header(c, data, "TRAILS", mark)
 

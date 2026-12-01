@@ -4,14 +4,13 @@ version: 0.1.0
 name: Stratton Mountain
 author: borch1
 description: Lift and trail status at Stratton Mountain — open, hold, and closed counts, plus trails open by difficulty.
-category: Weather
+category: Sports
 entry: app.star
 
 width: 192
 height: 32
-# 60s so OPEN trail-name frames can advance; http ttl stays 180s.
-# Lift name pages still step every 300s, so ALL-mode lifts do not change pace.
-refresh: 60
+# Live feed (http ttl 180s). Lift and OPEN trail-name pages step once per refresh.
+refresh: 300
 
 pages: [lifts, trails]
 
