@@ -42,12 +42,12 @@ MARKETS = {
 }
 
 def _selected(ctx, key, rows, fields):
-    # A selection arrives as "GOLD, S&P 500" (or a list); unknown names drop out.
+    # Accept comma-separated text and previously saved selection lists.
     raw = ctx.inputs.get(key, "")
     parts = raw if type(raw) == "list" else str(raw or "").split(",")
     requested = [str(value).strip().upper() for value in parts if str(value).strip()]
     requested = [MARKETS.get(name, name) for name in requested]
-    if not requested:
+    if not requested or "ALL" in requested:
         return rows
     by_name = {}
     for i, row in enumerate(rows):
