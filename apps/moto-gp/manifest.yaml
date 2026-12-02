@@ -1,0 +1,59 @@
+# GDN app manifest (v2).
+gdn: 1
+id: moto-gp
+version: 0.1.0
+name: MotoGP Paddock
+author: reyos86
+description: MotoGP, Moto2 and Moto3 on a wide panel. Page one answers when the next session starts, converted into your own time zone and counted down - the thing a MotoGP fan outside Europe actually needs, because a 14:00 CET race start is 08:00 in New York and 05:00 in Los Angeles. Page two is the rider championship, leader in white with the points gap to the chasers in amber. Page three is the last podium with the winner's race time, the gaps behind and the fastest lap; once a session weekend starts it switches to live timing and shows the top three on track with their gap to the leader. Riders are identified by a racing number board, so a clipped surname is never ambiguous. Data comes from motogp.com's own public feed - no account, no API key.
+category: Sports
+entry: app.star
+
+# Panel geometry. Height is 32 (fixed); 192 is the Studio scroll width.
+width: 192
+height: 32
+
+# 5 minutes. Each feed keeps its own cache - 12 h for the season list, 3 h for
+# the calendar, 15 min for sessions, standings and results, 60 s for live
+# timing - so a refresh only re-fetches what has actually gone stale. Time
+# zones need no call at all; offsets are computed on the panel.
+refresh: 300
+
+pages: [round, title, result]
+
+inputs:
+  - key: timezone
+    type: choice
+    app_input_type: dropdown
+    label: Time zone
+    default: "America/New_York"
+    choices:
+      - "America/New_York"
+      - "America/Chicago"
+      - "America/Denver"
+      - "America/Phoenix"
+      - "America/Los_Angeles"
+      - "America/Anchorage"
+      - "Pacific/Honolulu"
+      - "America/Sao_Paulo"
+      - "America/Mexico_City"
+      - "Europe/London"
+      - "Europe/Madrid"
+      - "Europe/Paris"
+      - "Europe/Rome"
+      - "Africa/Johannesburg"
+      - "Asia/Dubai"
+      - "Asia/Kolkata"
+      - "Asia/Bangkok"
+      - "Asia/Shanghai"
+      - "Asia/Tokyo"
+      - "Australia/Sydney"
+      - "Pacific/Auckland"
+    help: Session start times are converted into this zone, including a lap-by-lap LIVE readout while a session is running. The MotoGP calendar spans every region, so this is the setting that decides whether the panel is useful - a 14:00 CET race start is 08:00 in New York and 05:00 in Los Angeles.
+
+  - key: category
+    type: choice
+    app_input_type: dropdown
+    label: Class
+    default: "MotoGP"
+    choices: ["MotoGP", "Moto2", "Moto3"]
+    help: Which championship class to follow. Changes the session times, the standings and the results on every page.
