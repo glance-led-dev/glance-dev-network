@@ -1,0 +1,33 @@
+# GDN app manifest (v2).
+gdn: 1
+id: moto-america
+version: 0.1.0
+name: MotoAmerica Standings
+author: reyos86
+description: The MotoAmerica championship on a wide panel - Superbike, Supersport, Twins Cup, Mission King of the Baggers or Mission Super Hooligans. Two pages walk the top twelve, six at a time, each rider shown with their racing number on a number board, their surname and their points. The leader is picked out in white with everyone else a step quieter. MotoAmerica publishes its championship tables as PDFs, so this reads the official points document for the most recent round that has run.
+category: Sports
+entry: app.star
+
+width: 192
+height: 32
+
+# 30 minutes. A championship table only changes on a race Sunday, and the
+# document behind it is fetched through a third-party text extractor, so
+# there is no reason to ask for it often. The fetch itself caches for 6 h.
+refresh: 1800
+
+pages: [splash, title, chase]
+
+inputs:
+  - key: class
+    type: choice
+    app_input_type: dropdown
+    label: Class
+    default: "Superbike"
+    choices:
+      - "Superbike"
+      - "Supersport"
+      - "Twins Cup"
+      - "Baggers"
+      - "Super Hooligans"
+    help: Which MotoAmerica championship to follow. Both pages show the class you pick.
