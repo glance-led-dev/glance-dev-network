@@ -1,0 +1,23 @@
+id: state-extremes-sm
+name: State Extremes (Small)
+author: cfdmb
+description: The hottest and coldest spots in your state so far today, with the time each was measured, from every airport weather station and river, rain and fire-weather gauge (glitches filtered out). Maps of the day's highs and last night's lows with the coolest high and warmest low, top wind gust, biggest temperature swing, driest air, today's rain totals and NWS snow reports. All 50 states; updated every 15 minutes. 64x32 edition.
+category: Weather
+width: 64
+height: 32
+refresh: 1800
+pages:
+  - intro
+  - high
+  - low
+  - hi_map
+  - lo_map
+  - rain
+  - snow
+inputs:
+  - key: state
+    type: string
+    app_input_type: dropdown
+    label: State
+    choices: [Alabama, Alaska, Arizona, Arkansas, California, Colorado, Connecticut, Delaware, Florida, Georgia, Hawaii, Idaho, Illinois, Indiana, Iowa, Kansas, Kentucky, Louisiana, Maine, Maryland, Massachusetts, Michigan, Minnesota, Mississippi, Missouri, Montana, Nebraska, Nevada, "New Hampshire", "New Jersey", "New Mexico", "New York", "North Carolina", "North Dakota", Ohio, Oklahoma, Oregon, Pennsylvania, "Rhode Island", "South Carolina", "South Dakota", Tennessee, Texas, Utah, Vermont, Virginia, Washington, "West Virginia", Wisconsin, Wyoming]
+    default: North Carolina
