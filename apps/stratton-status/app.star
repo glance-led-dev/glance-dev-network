@@ -3,9 +3,11 @@
 # plus a small peak glyph in icy blue, so the app is recognizable when it
 # rotates in after a neighbor. Each page has one
 # hero: open lifts, or trails open over the mountain total. Status color is
-# catalog semantics — green open, amber hold, dim slate closed — so a normal
-# night close does not shout in alarm red. Trails break down by the familiar
-# difficulty glyphs. Content stays inside the scroll safe zone (x 10..182).
+# catalog semantics — green open, amber hold, pale slate closed — so a normal
+# night close does not shout in alarm red, but the closed-day hero (0/14,
+# 0/123) and MTN CLOSED flag stay bright enough to read on the panel. Trails
+# break down by the familiar difficulty glyphs. Content stays inside the
+# scroll safe zone (x 10..182).
 
 SAFE_L = 10
 SAFE_R = 182
@@ -16,8 +18,12 @@ DIM = "#6E7A94"
 ICE = "#7EC8E3"
 OPEN_C = "#00DC46"
 HOLD_C = "#FFB020"
-CLOSED_C = "#6E7A94"
+CLOSED_C = "#B4BCC8"
 UNKNOWN_C = "#C5CAD6"
+# 0-open heroes and totals. DIM (#6E7A94) on BG (#05070E) is almost
+# unreadable on a physical Scroll when the mountain is closed (the
+# default LIVE+ALL winter view: a dim "0" and slate names).
+ZERO_C = "#C5CAD6"
 AMBER = "#E8B04A"
 OFFLINE = "#3C4043"
 
@@ -282,7 +288,8 @@ def calm_empty(c, data, page, title, sub):
     sl = safe_l(c)
     sr = safe_r(c)
     if c.width >= 128:
-        c.rect(0, 0, 1, 31, fill=OFFLINE)
+        rail = AMBER if data["operating"] == "CLOSED" or data["n_open"] == 0 else OFFLINE
+        c.rect(0, 0, 1, 31, fill=rail)
     header(c, data, page)
     maxw = sr - sl + 1
     # Header occupies y 1-7. Title starts at y 10; sub sits 2px under it.
@@ -591,7 +598,10 @@ def parse_feed(j):
             pair = counts.get(key, [0, 0])
             pair = [pair[0] + (1 if st == "open" else 0), pair[1] + 1]
             counts[key] = pair
-            if name != "":
+            # Only keep OPEN trail names. ALL-mode trails draws difficulty
+            # counts, not the 123-name roster, so storing every closed row
+            # is wasted Starlark work on every render.
+            if st == "open" and name != "":
                 trails.append({
                     "name": name.upper(),
                     "status": st,
@@ -629,7 +639,8 @@ def rail_color(data):
         return HOLD_C
     if data["n_open"] > 0:
         return OPEN_C
-    return OFFLINE
+    # Closed or not-yet-open: amber, not OFFLINE, which disappears into BG.
+    return AMBER
 
 
 def page_label(c, data, page):
@@ -663,7 +674,7 @@ def header(c, data, page, mark=""):
     if data["operating"] == "CLOSED":
         tag = "MTN CLOSED"
         tw = c.text_width(tag, "4x5")
-        c.text(tag, rx, 2, font="4x5", color=DIM, align="right")
+        c.text(tag, rx, 2, font="4x5", color=AMBER, align="right")
         rx = rx - tw - 3
     if mark != "":
         mw = c.text_width(mark, "4x5")
@@ -755,9 +766,20 @@ def lifts(c, ctx):
         # measured first; the name grid takes whatever remains to SAFE_R.
         hero = str(data["n_open"])
         hx = SAFE_L
-        c.text(hero, hx, 8, font="16x20", color=OPEN_C if data["n_open"] > 0 else DIM)
-        col_x = hx + c.text_width(hero, "16x20") + 4
-        c.text("OPEN", col_x, 10, font="5x7", color=OPEN_C if data["n_open"] > 0 else DIM)
+        hcol = OPEN_C if data["n_open"] > 0 else ZERO_C
+        # Closed / zero-open day: 10x16 "0" plus "/14", same anatomy as
+        # the trails 0/123 hero, so the name grid is not squeezed by a
+        # 16x20 zero plus a trailing total.
+        if data["n_open"] == 0 and data["n_lifts"] > 0:
+            total = "/" + str(data["n_lifts"])
+            c.text(hero, hx, 8, font="10x16", color=hcol)
+            tx = hx + c.text_width(hero, "10x16") + 1
+            c.text(total, tx, 15, font="6x8", color=ZERO_C)
+            col_x = tx + c.text_width(total, "6x8") + 4
+        else:
+            c.text(hero, hx, 8, font="16x20", color=hcol)
+            col_x = hx + c.text_width(hero, "16x20") + 4
+        c.text("OPEN", col_x, 10, font="5x7", color=hcol)
         # "14 CLOSED" at 4x5 is 38px; that is the worst-case stacked label.
         draw_count_pair(c, col_x, 19, data["n_hold"], "HOLD", HOLD_C if data["n_hold"] > 0 else DIM)
         draw_count_pair(c, col_x, 25, data["n_closed"], "CLOSED", CLOSED_C)
@@ -782,10 +804,13 @@ def lifts(c, ctx):
         # 64px: counts only. Names will not fit next to a readable hero.
         header(c, data, "LIFTS")
         hero = str(data["n_open"])
+        if data["n_open"] == 0 and data["n_lifts"] > 0:
+            hero = hero + "/" + str(data["n_lifts"])
+        hcol = OPEN_C if data["n_open"] > 0 else ZERO_C
         h = fit_clip(c, hero, ["10x16", "6x8"], c.width - 20)
-        c.text(h[1], 2, 8, font=h[0], color=OPEN_C if data["n_open"] > 0 else DIM)
+        c.text(h[1], 2, 8, font=h[0], color=hcol)
         c.text("OPEN", 2 + c.text_width(h[1], h[0]) + 2, 16, font="4x5",
-               color=OPEN_C if data["n_open"] > 0 else DIM)
+               color=hcol)
         draw_count_pair(c, 2, 26, data["n_hold"], "HOLD", HOLD_C if data["n_hold"] > 0 else DIM)
         # CLOSED is right-aligned so the two 4x5 pairs do not collide when
         # both values are two digits ("14 HOLD" is 30px, "14 CLOSED" is 38px,
@@ -886,10 +911,11 @@ def draw_open_trail_names(c, ctx, data, sl, sr):
     # only ~8 glyphs per name: 'CHURCHI', 'DOWNTOW').
     hero = str(data["trails_open"])
     total = "/" + str(data["trails_total"])
-    hcol = OPEN_C if data["trails_open"] > 0 else DIM
+    hcol = OPEN_C if data["trails_open"] > 0 else ZERO_C
+    tcol = DIM if data["trails_open"] > 0 else ZERO_C
     c.text(hero, sl, 8, font="10x16", color=hcol)
     tx = sl + c.text_width(hero, "10x16") + 1
-    c.text(total, tx, 15, font="6x8", color=DIM)
+    c.text(total, tx, 15, font="6x8", color=tcol)
     c.text("OPEN", sl, 25, font="5x7", color=hcol)
     pair_w = c.text_width(hero, "10x16") + 1 + c.text_width(total, "6x8")
     open_w = c.text_width("OPEN", "5x7")
@@ -933,7 +959,7 @@ def trails(c, ctx):
     sl = safe_l(c)
     sr = safe_r(c)
     if c.width >= 128:
-        trail_rail = OPEN_C if data["trails_open"] > 0 else OFFLINE
+        trail_rail = OPEN_C if data["trails_open"] > 0 else AMBER
         c.rect(0, 0, 1, 31, fill=trail_rail)
         if data.get("open_only", False):
             draw_open_trail_names(c, ctx, data, sl, sr)
@@ -946,12 +972,13 @@ def trails(c, ctx):
         # y 25, so the hero is 10x16 (y 8-23) and the glyphs sit at y 25-30.
         hero = str(data["trails_open"])
         total = "/" + str(data["trails_total"])
-        c.text(hero, sl, 8, font="10x16",
-               color=OPEN_C if data["trails_open"] > 0 else DIM)
+        hcol = OPEN_C if data["trails_open"] > 0 else ZERO_C
+        tcol = DIM if data["trails_open"] > 0 else ZERO_C
+        c.text(hero, sl, 8, font="10x16", color=hcol)
         tx = sl + c.text_width(hero, "10x16") + 1
-        c.text(total, tx, 15, font="6x8", color=DIM)
+        c.text(total, tx, 15, font="6x8", color=tcol)
         c.text("OPEN", tx + c.text_width(total, "6x8") + 3, 16, font="5x7",
-               color=OPEN_C if data["trails_open"] > 0 else DIM)
+               color=hcol)
 
         # Five difficulty cells share the safe-zone width equally. Each cell
         # is a 5x5 glyph + "28/41" at 4x5. "28/41" is 20px; glyph+gap is 6;
@@ -972,12 +999,11 @@ def trails(c, ctx):
                 c.sprite(diff_sprite(d["key"]), x, 25, color=d["color"])
                 frac = str(d["open"]) + "/" + str(d["total"])
                 c.text(clip(c, frac, "4x5", cw - 7), x + 6, 26, font="4x5",
-                       color=d["color"] if d["open"] > 0 else DIM)
+                       color=d["color"] if d["open"] > 0 else ZERO_C)
     else:
         header(c, data, "TRLS")
         hero = str(data["trails_open"]) + "/" + str(data["trails_total"])
+        hcol = OPEN_C if data["trails_open"] > 0 else ZERO_C
         h = fit_clip(c, hero, ["10x16", "6x8", "5x7"], c.width - 6)
-        c.text(h[1], 2, 8, font=h[0],
-               color=OPEN_C if data["trails_open"] > 0 else DIM)
-        c.text("OPEN", 2, 26, font="4x5",
-               color=OPEN_C if data["trails_open"] > 0 else DIM)
+        c.text(h[1], 2, 8, font=h[0], color=hcol)
+        c.text("OPEN", 2, 26, font="4x5", color=hcol)
