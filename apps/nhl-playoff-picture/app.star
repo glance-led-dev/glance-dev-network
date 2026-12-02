@@ -1,22 +1,23 @@
 # NHL Playoff Picture (192x32)
 #
 # One conference per app instance (input: East or West) - add the app twice
-# for both. Two modes, picked from the NHL's season calendar:
+# for both - plus a Your Team input. The eight pages change with the season:
 #
-#   page      race (regular season)                postseason
-#   intro     if season ended today                playoffs / champion
-#   div1      Metro / Central first round          that side's first round
-#   div2      Atlantic / Pacific first round       that side's first round
-#   leaders   No. 1 seed + both division leaders   second round
-#   race1     Metro / Central top 3                conference final
-#   race2     Atlantic / Pacific top 3             Stanley Cup Final
-#   wildcard  both wild cards + first team out     finished series
-#   chasers   next three teams chasing a spot      finished series, page 2
+#   slot      Oct (standings)   Nov-Feb (odds)    Mar 1 on (clinch)   playoffs
+#   intro     if season ended   odds movers       odds movers         playoffs / champion
+#   div1      Metro first round division odds     division odds       first round
+#   div2      Atl. first round  Metro first round wild card odds      first round
+#   leaders   Metro top 3       Atl. first round  chasers odds        second round
+#   race1     Atlantic top 3    wild card odds    biggest game        conference final
+#   race2     wild card         chasers odds      clinch watch        Stanley Cup Final
+#   wildcard  chasers           biggest game      elimination watch   finished series
+#   chasers   your team         your team         your team           finished series, 2
 #
-# Standings come from the NHL, so seeding and the x/y/z/p/e marks follow the
-# league's own tiebreakers. Magic numbers are in points: points this team
-# earns plus points its rival fails to earn. They show from March 1; before
-# that the race pages show streak and last 10, and Leaders the points leads.
+# Standings and the x/y/z/p/e marks come from the NHL. Playoff, division and
+# No. 1 seed odds come from 10,000 simulated seasons, and tonight's clinch and
+# elimination scenarios from an exact tiebreak engine, both in a small feed
+# rebuilt every 15 minutes while games are on (github.com/cdav23/nhl-playoff-picture-data).
+# Without the feed the app falls back to the standings pages.
 #
 # Data from the NHL's public API (api-web.nhle.com) - no key required.
 
@@ -922,7 +923,7 @@ def post_board(c, ctx, m, chip_word, chip_color, title, letter, done_title, br):
 
 # ---------- page dispatch ----------
 
-def intro(c, ctx):
+def intro_impl(c, ctx):
     c.clear()
     conf = conference(ctx)
     m = load_mode(ctx)
@@ -976,23 +977,516 @@ def page(c, ctx, slot):
         return race_wildcard(c, sh, conf, m)
     race_chasers(c, sh, conf, m)
 
+# ---------- odds feed ----------
+
+FEED_URL = "https://raw.githubusercontent.com/cdav23/nhl-playoff-picture-data/feed/feed.json"
+FEED_MIRROR = "https://cdn.jsdelivr.net/gh/cdav23/nhl-playoff-picture-data@feed/feed.json"
+FEED_TTL = 300
+
+def load_feed():
+    # GitHub raw first; jsDelivr's copy (can lag) if GitHub is unreachable
+    for url in (FEED_URL, FEED_MIRROR):
+        resp = http.get(url, ttl_seconds = FEED_TTL)
+        if resp["status_code"] == 200 and type(resp["json"]) == "dict" and resp["json"].get("v") == 1:
+            return resp["json"]
+    return None
+
+GOLD = "#F5C542"
+CHECK = ["......g", ".....g.", "g...g..", ".g.g...", "..g...."]
+
+# The LED fonts have no < or >, so those are drawn.
+LT_GLYPH = {"4x5": ["..g", ".g.", "g..", ".g.", "..g"], "5x7": ["...g", "..g.", ".g..", "g...", ".g..", "..g.", "...g"], "10x16": [".....gg", "....gg.", "...gg..", "..gg...", "..gg...", ".gg....", "gg.....", ".gg....", "..gg...", "..gg...", "...gg..", "....gg.", ".....gg"]}
+GT_GLYPH = {"4x5": ["g..", ".g.", "..g", ".g.", "g.."], "5x7": ["g...", ".g..", "..g.", "...g", "..g.", ".g..", "g..."], "10x16": ["gg.....", ".gg....", "..gg...", "...gg..", "...gg..", "....gg.", ".....gg", "....gg.", "...gg..", "...gg..", "..gg...", ".gg....", "gg....."]}
+GLYPH_Y = {"4x5": 0, "5x7": 0, "10x16": 1}
+
+def ptext_width(c, s, font):
+    if s[:1] in ("<", ">"):
+        return len(LT_GLYPH[font][0]) + 1 + c.text_width(s[1:], font)
+    return c.text_width(s, font)
+
+def ptext(c, s, x, y, font, color, align = "left"):
+    if s[:1] not in ("<", ">"):
+        c.text(s, x, y, font = font, color = color, align = align)
+        return
+    w = ptext_width(c, s, font)
+    left = x - w if align == "right" else (x - w // 2 if align == "center" else x)
+    g = (LT_GLYPH if s[0] == "<" else GT_GLYPH)[font]
+    c.sprite(g, left, y + GLYPH_Y[font], legend = {"g": color})
+    c.text(s[1:], left + len(g[0]) + 1, y, font = font, color = color)
+
+def whole(p):
+    return str(int(p + 0.5))
+
+def pct_text(p, marks = []):
+    # whole numbers; OUT once proven, and never a flat 0 or 100 while open
+    if p == None:
+        return "-"
+    if "e" in marks:
+        return "OUT"
+    if p >= 99.5:
+        return ">99%"
+    if p < 0.5:
+        return "<1%"
+    return whole(p) + "%"
+
+def pct_color(p):
+    if p == None:
+        return DIM
+    if p >= 75:
+        return GREEN
+    if p >= 25:
+        return AMBER
+    return RED
+
+def is_in(ft):
+    return len([k for k in ft.get("marks", []) if k in ("x", "y", "z", "p")]) > 0
+
+def make_text(ft):
+    if is_in(ft):
+        return "IN"
+    return pct_text(ft["mk"], ft.get("marks", []))
+
+def make_color(ft):
+    if is_in(ft):
+        return GREEN
+    if "e" in ft.get("marks", []):
+        return RED
+    return pct_color(ft["mk"])
+
+def div_won(ft):
+    return len([k for k in ft.get("marks", []) if k in ("y", "z", "p")]) > 0
+
+def div_text(ft):
+    if div_won(ft):
+        return "WON"
+    return pct_text(ft["dv"])
+
+def team_word(f, a):
+    return f["teams"][a]["nick"]
+
+# ---------- stages ----------
+
+def stage(m, f):
+    # early: first month, or no feed; odds: November through February;
+    # clinch: March 1 to the end of the regular season
+    if f == None or m["today"] < str(m["year"] - 1) + "-11-01":
+        return "early"
+    if m["today"] < str(m["year"]) + "-03-01":
+        return "odds"
+    return "clinch"
+
+def my_team(ctx):
+    return str(ctx.inputs.get("team", "CAR")).upper()
+
+def when_label(m, start, live):
+    if live:
+        return "LIVE"
+    p = et_parts(start)
+    return ("TONIGHT " if p[0] == m["today"] else p[1] + " ") + p[2]
+
+# ---------- odds pages ----------
+
+def intro_odds(c, m, conf, f):
+    up = None
+    dn = None
+    for a, t in f["teams"].items():
+        if t["conf"] != conf:
+            continue
+        dl = t["mk"] - t["pm"]
+        if up == None or dl > up[0]:
+            up = (dl, a, t)
+        if dn == None or dl < dn[0]:
+            dn = (dl, a, t)
+    hero = "PLAYOFF PICTURE"
+    hw = c.text_width(hero, "10x16")
+    x0 = max(PAD, (c.width - (PUCK_W + 6 + hw)) // 2)
+    hx = x0 + PUCK_W + 6
+    c.sprite(PUCK, x0, 9, legend = PUCK_LEGEND)
+    c.text(season_label(m) + "  " + CONF_CHIP[conf], hx, 0, font = "4x5", color = DIM)
+    c.text(hero, hx, 6, font = "10x16", color = INK)
+    if up != None and up[0] >= 1 and dn[0] <= -1:
+        a1 = ""
+        a2 = ""
+        for k in range(3):
+            if k == 0:
+                a1 = "UP " + up[1] + " " + whole(up[2]["pm"]) + " TO " + whole(up[2]["mk"]) + "%"
+                a2 = "DOWN " + dn[1] + " " + whole(dn[2]["pm"]) + " TO " + whole(dn[2]["mk"]) + "%"
+            elif k == 1:
+                a1 = up[1] + " UP " + whole(up[0]) + " TO " + whole(up[2]["mk"]) + "%"
+                a2 = dn[1] + " DOWN " + whole(-dn[0]) + " TO " + whole(dn[2]["mk"]) + "%"
+            else:
+                a1 = up[1] + " UP " + whole(up[0])
+                a2 = dn[1] + " DOWN " + whole(-dn[0])
+            if c.text_width(a1 + a2, "4x5") + 10 <= c.width - 4:
+                break
+        w1 = c.text_width(a1, "4x5")
+        sx = (c.width - (w1 + 10 + c.text_width(a2, "4x5"))) // 2
+        c.text(a1, sx, 26, font = "4x5", color = GREEN)
+        c.text(a2, sx + w1 + 10, 26, font = "4x5", color = RED)
+    else:
+        c.text("PLAYOFF ODDS FROM 10,000 SEASONS", c.width // 2, 26, font = "4x5", color = DIM, align = "center")
+
+def division_odds(c, conf, f):
+    # Both divisions: division-title chance for each team still alive, top 3.
+    # Division names replace the conference chip on this page.
+    c.text("DIV TITLE %", c.width - PAD, 1, font = "4x5", color = DIM, align = "right")
+    for k in range(2):
+        d = CONF_DIVS[conf][k]
+        x0 = [PAD, 94][k]
+        right = [PAD + 80, c.width - PAD][k]
+        c.text("METRO" if d == "M" else DIVISIONS[d][1], x0, 1, font = "4x5", color = AMBER)
+        alive = [a for a, t in f["teams"].items() if t["div"] == d and t.get("div_alive", True)]
+        alive = sorted(alive, key = lambda a: -f["teams"][a]["dv"])[:3]
+        for i in range(len(alive)):
+            a = alive[i]
+            t = f["teams"][a]
+            y = SMALL_Y[i]
+            tile(c, x0, y, 7, a, "")
+            c.text(a, x0 + TILE_W + NAME_GAP, y, font = "5x7", color = INK if i == 0 else DIM)
+            dt = div_text(t)
+            ptext(c, dt, right, y, font = "5x7", color = GREEN if div_won(t) else pct_color(t["dv"]), align = "right")
+            pr = min(x0 + 50, right - ptext_width(c, dt, "5x7") - 4)
+            if pr - c.text_width(str(t["pts"]), "5x7") >= x0 + TILE_W + NAME_GAP + c.text_width(a, "5x7") + 3:
+                c.text(str(t["pts"]), pr, y, font = "5x7", color = DIM, align = "right")
+    c.line(90, 0, 90, 31, STRUCT)
+
+def odds_header(c, conf, title):
+    header(c, conf, title)
+    c.text("GP", COL_GP, 1, font = "4x5", color = DIM, align = "right")
+    c.text("PTS", COL_PTS, 1, font = "4x5", color = DIM, align = "right")
+    c.text("PLAYOFF", c.width - PAD, 1, font = "4x5", color = DIM, align = "right")
+
+def odds_rows(c, f, rows):
+    names = [fit_name(c, nick(r[1]), 66) for r in rows]
+    font = page_font(c, names, 66)
+    for i in range(len(rows)):
+        lab, t = rows[i]
+        y = SMALL_Y[i]
+        a = abbr(t)
+        tile(c, PAD, y, 7, a, "")
+        if lab != "":
+            c.text(lab, PAD + TILE_W // 2, y + 1, font = "4x5", color = ink_on(team_color(a)), align = "center")
+        c.text(clip(c, names[i], font, 66), PAD + TILE_W + NAME_GAP, y, font = font, color = INK)
+        c.text(str(t.get("gamesPlayed", 0)), COL_GP, y, font = "5x7", color = DIM, align = "right")
+        c.text(str(t.get("points", 0)), COL_PTS, y, font = "5x7", color = INK, align = "right")
+        ft = f["teams"].get(a)
+        if ft != None:
+            ptext(c, make_text(ft), c.width - PAD, y, font = "5x7", color = make_color(ft), align = "right")
+
+def alive_pool(f, sh, conf):
+    pool = wild_pool(sh, conf)
+    return pool, [t for t in pool[2:] if "e" not in f["teams"].get(abbr(t), {}).get("marks", [])]
+
+def wildcard_odds(c, conf, f, sh):
+    pool, alive = alive_pool(f, sh, conf)
+    odds_header(c, conf, "WILD CARD")
+    if len(pool) < 2:
+        return not_yet(c)
+    odds_rows(c, f, [["1", pool[0]], ["2", pool[1]]] + [["", t] for t in alive[:1]])
+
+def chasers_odds(c, conf, f, sh):
+    pool, alive = alive_pool(f, sh, conf)
+    odds_header(c, conf, "CHASERS")
+    odds_rows(c, f, [["", t] for t in alive[1:4]])
+
+def big_game(c, m, conf, f):
+    # Tonight's game that moves the conference's playoff odds most.
+    best = None
+    for g in f["games"]:
+        if f["teams"][g["home"]]["conf"] != conf and f["teams"][g["away"]]["conf"] != conf:
+            continue
+        w = 0.0
+        for mv in g["moves"]:
+            if mv["solid"] and f["teams"][mv["t"]]["conf"] == conf:
+                w += abs(mv["if_h"] - mv["if_a"])
+        if w > 0 and (best == None or w > best[0]):
+            best = (w, g)
+    if best == None:
+        header(c, conf, "BIGGEST GAME")
+        return message(c, "NO " + CONF_CHIP[conf] + " GAMES LEFT TONIGHT", "BACK WITH THE NEXT GAME DAY", INK)
+    g = best[1]
+    header(c, conf, "BIGGEST GAME")
+    lab = when_label(m, g["start"], g["live"])
+    c.text(lab, c.width - PAD, 1, font = "4x5", color = GREEN if g["live"] else AMBER, align = "right")
+    a, h = g["away"], g["home"]
+    an = fit_name(c, team_word(f, a), 60)
+    hn = fit_name(c, team_word(f, h), 60)
+    tile(c, PAD, 8, 7, a, "")
+    c.text(an, PAD + TILE_W + NAME_GAP, 8, font = "5x7", color = INK)
+    ax = PAD + TILE_W + NAME_GAP + c.text_width(an, "5x7")
+    hx = c.width - PAD - c.text_width(hn, "5x7")
+    c.text(hn, hx, 8, font = "5x7", color = INK)
+    tx = hx - TILE_W - NAME_GAP
+    tile(c, tx, 8, 7, h, "")
+    draw_at(c, (ax + tx) // 2, 9, DIM)
+    movers = [mv for mv in g["moves"] if mv["solid"] and f["teams"][mv["t"]]["conf"] == conf][:3]
+    for i in range(2):
+        lab, key, team = [["IF " + a + " WIN", "if_a", a], ["IF " + h + " WIN", "if_h", h]][i]
+        y = 18 + i * 7
+        col = team_color(team)
+        c.text(lab, PAD, y, font = "4x5", color = col if brightness(col) > 90 else lighten(col, 45))
+        for k in range(len(movers)):
+            mv = movers[k]
+            x = 58 + k * 45
+            c.text(mv["t"], x, y, font = "4x5", color = DIM)
+            ptext(c, pct_text(mv[key]), x + 42, y, font = "4x5", color = pct_color(mv[key]), align = "right")
+
+LIST_Y = [8, 14, 20, 26]
+VERBS = {"pres": "PRES", "one": "NO.1", "division": "DIV", "playoffs": "IN", "eliminated": "OUT"}
+
+def scenario_rows(c, conf, f, out):
+    rows = [s for s in f["clinch"] if f["teams"][s["team"]]["conf"] == conf and (s["target"] == "eliminated") == out]
+    rank = {"done": 0, "live": 1, "failed": 2}
+    rows = sorted(rows, key = lambda s: (rank.get(s["status"], 1), -s["chance"]))
+    title = "ELIMINATION WATCH" if out else "CLINCH WATCH"
+    if len(rows) == 0:
+        return watch_fallback(c, conf, f, out, title)
+    more = len(rows) - len(LIST_Y)
+    header(c, conf, title, ("+" + str(more) + " MORE") if more > 0 else "TONIGHT")
+    hit = RED if out else GREEN
+    for i in range(min(len(rows), len(LIST_Y))):
+        s = rows[i]
+        y = LIST_Y[i]
+        t = s["team"]
+        st = s["status"]
+        dead = st == "failed"
+        tile(c, PAD, y, 5, t, "")
+        c.text(t, PAD + TILE_W + 2, y, font = "4x5", color = DIM if dead else INK)
+        vcol = RED if out else (GOLD if s["target"] in ("pres", "one") else GREEN)
+        c.text(VERBS.get(s["target"], "IN"), 34, y, font = "4x5", color = DIM if dead else vcol)
+        if st == "done":
+            c.text("ELIMINATED" if out else "CLINCHED", 54, y, font = "4x5", color = hit)
+            c.sprite(CHECK, c.width - PAD - 7, y, legend = {"g": hit})
+        elif dead:
+            c.text("NOT TONIGHT", 54, y, font = "4x5", color = DIM)
+            c.text("-", c.width - PAD, y, font = "4x5", color = DIM, align = "right")
+        else:
+            x = 54
+            for seg in s["segs"]:
+                txt, state = seg[0], seg[1]
+                if x + c.text_width(txt, "4x5") > 160:
+                    break
+                c.text(txt, x, y, font = "4x5", color = GREEN if state == "met" else (DIM if state == "fail" else INK))
+                x += c.text_width(txt, "4x5")
+            if s["n_ways"] > 1 and x + 12 <= 160:
+                c.text(" +" + str(s["n_ways"] - 1), x, y, font = "4x5", color = DIM)
+            ptext(c, pct_text(s["chance"]), c.width - PAD, y, font = "4x5", color = DIM, align = "right")
+    if len(rows) < len(LIST_Y):
+        done = sorted([a for a, t in f["teams"].items() if t["conf"] == conf and (("e" in t["marks"]) if out else is_in(t))])
+        if len(done) > 0:
+            lab = "ALREADY OUT" if out else "ALREADY IN"
+            c.text(lab, PAD, LIST_Y[-1], font = "4x5", color = RED if out else GREEN)
+            x = PAD + c.text_width(lab, "4x5") + 6
+            c.text(clip(c, " ".join(done), "4x5", c.width - PAD - x), x, LIST_Y[-1], font = "4x5", color = DIM)
+
+def watch_fallback(c, conf, f, out, title):
+    pool = []
+    for a, t in f["teams"].items():
+        if t["conf"] != conf:
+            continue
+        if out and "e" not in t["marks"] and t["mk"] < 25:
+            pool.append((t["mk"], a, t))
+        if not out and not is_in(t) and t["mk"] >= 50:
+            pool.append((-t["mk"], a, t))
+    pool = sorted(pool)[:3]
+    header(c, conf, title, "NONE TONIGHT")
+    c.text("LONGEST SHOTS STILL ALIVE" if out else "CLOSEST TO CLINCHING", PAD, 8, font = "4x5", color = AMBER)
+    c.text("PLAYOFF", c.width - PAD, 8, font = "4x5", color = DIM, align = "right")
+    for i in range(len(pool)):
+        a = pool[i][1]
+        t = pool[i][2]
+        y = 14 + i * 6
+        tile(c, PAD, y, 5, a, "")
+        c.text(t["nick"], PAD + TILE_W + 2, y, font = "4x5", color = INK)
+        c.text(str(t["pts"]) + " PTS  " + str(t["gp"]) + " GP", 100, y, font = "4x5", color = DIM)
+        ptext(c, pct_text(t["mk"]), c.width - PAD, y, font = "4x5", color = pct_color(t["mk"]), align = "right")
+
+POS_WORDS = {"1": "1ST", "2": "2ND", "3": "3RD", "WC1": "WC1", "WC2": "WC2"}
+
+def your_team(c, m, f, a):
+    t = f["teams"].get(a)
+    if t == None:
+        return message(c, "TEAM NOT FOUND", a, AMBER)
+    x = chip(c, CONF_CHIP[t["conf"]], CHIP[t["conf"]], PAD)
+    c.text("YOUR TEAM", x + 3, 1, font = "4x5", color = INK)
+    c.text("PLAYOFF %", c.width - PAD, 1, font = "4x5", color = DIM, align = "right")
+    tile(c, PAD, 9, 9, a, "")
+    nm = fit_name(c, t["nick"], 80)
+    c.text(nm, PAD + TILE_W + NAME_GAP, 10, font = "5x7", color = INK)
+    nx = PAD + TILE_W + NAME_GAP + c.text_width(nm, "5x7") + 4
+    c.text(t["rec"], nx, 11, font = "4x5", color = DIM)
+    ptxt = make_text(t)
+    ptext(c, ptxt, c.width - PAD, 9, font = "10x16", color = make_color(t), align = "right")
+    dlt = int(t["mk"] + 0.5) - int(t["pm"] + 0.5)
+    if dlt != 0 and not is_in(t):
+        c.text(("UP " if dlt > 0 else "DOWN ") + str(abs(dlt)), nx + c.text_width(t["rec"], "4x5") + 5, 11, font = "4x5", color = GREEN if dlt > 0 else RED)
+    likely = ""
+    best = -1.0
+    for k, v in t["pos"].items():
+        if v > best:
+            likely, best = k, v
+    dname = "METRO" if t["div"] == "M" else DIVISIONS[t["div"]][1]
+    room = c.width - PAD - ptext_width(c, ptxt, "10x16") - 4 - PAD
+    where = POS_WORDS[likely] + ((" " + dname) if likely in ("1", "2", "3") else "")
+    dv = "DIV " + div_text(t)
+    one = "NO.1 " + pct_text(t["one"])
+    line = dv
+    for cand in [dv + "   " + one + "   IF IN: " + where, dv + "  " + one + "  IF IN: " + where,
+                 dv + "  IF IN: " + where, dv + "  " + one]:
+        if c.text_width(cand, "4x5") <= room:
+            line = cand
+            break
+    c.text(line, PAD, 19, font = "4x5", color = DIM)
+    n = t.get("nx")
+    if n == None:
+        return
+    first = "LIVE" if n["live"] else when_label(m, n["start"], False).split(" ")[0]
+    lab = first + (" VS " if n["home"] else " AT ") + f["teams"][n["opp"]]["nick"]
+    if is_in(t) or (n["if_w"] != None and n["if_w"] >= 99.5 and n["if_l"] >= 99.5):
+        n = dict(n)
+        n["if_w"] = None
+    if n["if_w"] != None:
+        tail = "IF WIN " + pct_text(n["if_w"]) + "  IF LOSS " + pct_text(n["if_l"])
+        if c.text_width(lab + "  " + tail, "4x5") > c.width - 2 * PAD:
+            lab = first + (" VS " if n["home"] else " AT ") + n["opp"]
+    c.text(lab, PAD, 26, font = "4x5", color = GREEN if n["live"] else INK)
+    if n["if_w"] != None:
+        lx = PAD + c.text_width(lab, "4x5") + 6
+        for word, val, col in [["IF WIN", n["if_w"], GREEN], ["IF LOSS", n["if_l"], RED]]:
+            c.text(word, lx, 26, font = "4x5", color = col)
+            lx = lx + c.text_width(word, "4x5") + 3
+            ptext(c, pct_text(val), lx, 26, font = "4x5", color = INK)
+            lx = lx + ptext_width(c, pct_text(val), "4x5") + 6
+
+def place_word(n):
+    return ["1ST", "2ND", "3RD"][n - 1] if n >= 1 and n <= 3 else str(n) + "TH"
+
+def your_team_plain(c, m, sh, a):
+    # First month: record, today's spot, and the next game.
+    t = None
+    for x in sh["conf"]["E"] + sh["conf"]["W"]:
+        if abbr(x) == a:
+            t = x
+    if t == None:
+        return message(c, "TEAM NOT FOUND", a, AMBER)
+    conf = t.get("conferenceAbbrev", "E")
+    x = chip(c, CONF_CHIP[conf], CHIP[conf], PAD)
+    c.text("YOUR TEAM", x + 3, 1, font = "4x5", color = INK)
+    c.text("IF SEASON ENDED TODAY", c.width - PAD, 1, font = "4x5", color = DIM, align = "right")
+    tile(c, PAD, 9, 9, a, "")
+    nm = fit_name(c, nick(t), 80)
+    c.text(nm, PAD + TILE_W + NAME_GAP, 10, font = "5x7", color = INK)
+    rec = str(t.get("wins", 0)) + "-" + str(t.get("losses", 0)) + "-" + str(t.get("otLosses", 0))
+    nx = PAD + TILE_W + NAME_GAP + c.text_width(nm, "5x7") + 4
+    c.text(rec + "  " + str(t.get("points", 0)) + " PTS", nx, 11, font = "4x5", color = DIM)
+    d = t.get("divisionAbbrev", "")
+    rows = sh["div"].get(d, [])
+    place = 0
+    for i in range(len(rows)):
+        if abbr(rows[i]) == a:
+            place = i + 1
+    pool = wild_pool(sh, conf)
+    wc = 0
+    for i in range(len(pool)):
+        if abbr(pool[i]) == a:
+            wc = i + 1
+    dname = "METRO" if d == "M" else DIVISIONS[d][1]
+    sub = ""
+    if place <= 3:
+        big, col = place_word(place), GOLD if place == 1 else GREEN
+    elif wc <= 2:
+        big, col, sub = "WC" + str(wc), GREEN, "WILD CARD " + str(wc)
+    else:
+        big, col = "OUT", RED
+        back = pool[1].get("points", 0) - t.get("points", 0) if len(pool) > 1 else 0
+        sub = (str(back) + " PTS OUT OF WC2") if back > 0 else "OUT ON TIEBREAK"
+    c.text(big, c.width - PAD, 9, font = "10x16", color = col, align = "right")
+    lead = rows[0].get("points", 0) - t.get("points", 0) if len(rows) > 0 else 0
+    dl = place_word(place) + " IN " + dname + ("  " + str(lead) + " PTS BACK" if lead > 0 else "")
+    c.text(dl + ("   " + sub if sub != "" else ""), PAD, 19, font = "4x5", color = DIM)
+    nxt = None
+    for g in m["games"]:
+        hm = (g.get("homeTeam") or {}).get("abbrev", "")
+        aw = (g.get("awayTeam") or {}).get("abbrev", "")
+        live_now = g.get("gameState", "") in ("LIVE", "CRIT")
+        if a in (hm, aw) and g.get("gameType") == 2 and (live_now or iso_unix(g.get("startTimeUTC", "2000-01-01T00:00")) > m["now"]):
+            if nxt == None or g.get("startTimeUTC", "") < nxt.get("startTimeUTC", ""):
+                nxt = g
+    if nxt != None:
+        hm = (nxt.get("homeTeam") or {}).get("abbrev", "")
+        live = nxt.get("gameState", "") in ("LIVE", "CRIT")
+        opp = (nxt.get("awayTeam") or {}).get("abbrev", "") if hm == a else hm
+        lab = "NEXT  " + when_label(m, nxt.get("startTimeUTC", ""), live) + (" VS " if hm == a else " AT ") + opp
+        c.text(lab, PAD, 26, font = "4x5", color = GREEN if live else INK)
+
+# ---------- page dispatch by stage ----------
+
+SLOTS = {
+    "early": ["intro", "div1", "div2", "race1", "race2", "wildcard", "chasers", "your_team"],
+    "odds": ["intro", "divisions", "div1", "div2", "wildcard", "chasers", "big_game", "your_team"],
+    "clinch": ["intro", "divisions", "wildcard", "chasers", "big_game", "clinch", "elim", "your_team"],
+}
+CLASSIC = ["intro", "div1", "div2", "leaders", "race1", "race2", "wildcard", "chasers"]
+
+def show(c, ctx, slot):
+    c.clear()
+    conf = conference(ctx)
+    m = load_mode(ctx)
+    if m == None or m["mode"] != "race":
+        if slot == 0:
+            return intro_impl(c, ctx)
+        return page(c, ctx, slot - 1)
+    m["now"] = ctx.now.unix
+    f = load_feed()
+    st = stage(m, f)
+    name = SLOTS[st][slot]
+    if name == "intro":
+        if st == "early":
+            return intro_impl(c, ctx)
+        return intro_odds(c, m, conf, f)
+    if name == "big_game":
+        return big_game(c, m, conf, f)
+    if name == "clinch":
+        return scenario_rows(c, conf, f, False)
+    if name == "elim":
+        return scenario_rows(c, conf, f, True)
+    if name == "divisions":
+        return division_odds(c, conf, f)
+    rows = standings(m["today"])
+    if rows == None:
+        header(c, conf, "PLAYOFFS")
+        return offline(c)
+    sh = shape(rows)
+    if name == "your_team":
+        if st == "early":
+            return your_team_plain(c, m, sh, my_team(ctx))
+        return your_team(c, m, f, my_team(ctx))
+    if name == "wildcard" and st != "early":
+        return wildcard_odds(c, conf, f, sh)
+    if name == "chasers" and st != "early":
+        return chasers_odds(c, conf, f, sh)
+    return page(c, ctx, CLASSIC.index(name) - 1)
+
+def intro(c, ctx):
+    show(c, ctx, 0)
+
 def div1(c, ctx):
-    page(c, ctx, 0)
+    show(c, ctx, 1)
 
 def div2(c, ctx):
-    page(c, ctx, 1)
+    show(c, ctx, 2)
 
 def leaders(c, ctx):
-    page(c, ctx, 2)
+    show(c, ctx, 3)
 
 def race1(c, ctx):
-    page(c, ctx, 3)
+    show(c, ctx, 4)
 
 def race2(c, ctx):
-    page(c, ctx, 4)
+    show(c, ctx, 5)
 
 def wildcard(c, ctx):
-    page(c, ctx, 5)
+    show(c, ctx, 6)
 
 def chasers(c, ctx):
-    page(c, ctx, 6)
+    show(c, ctx, 7)
