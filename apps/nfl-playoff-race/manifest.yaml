@@ -1,11 +1,11 @@
 id: nfl-playoff-race
 name: NFL Playoff Race
 author: cfdmb
-description: The NFL playoff picture for one conference - seeds if the season ended today, Wild Card Round matchups, the hunt for the last spot, the No. 1 seed race and division standings, then live playoff results through the Super Bowl.
+description: The NFL playoff race for one conference. Early weeks show seeds if the season ended today; from Week 4, playoff and division odds from 10,000 simulated seasons, the week's biggest game and your team; from Week 11, clinch and elimination scenarios checked off live on game days. Then live playoff results through the Super Bowl.
 category: Sports
 width: 192
 height: 32
-refresh: 3600
+refresh: 1800
 pages:
   - intro
   - leaders
@@ -22,3 +22,9 @@ inputs:
     label: Conference
     choices: [AFC, NFC]
     default: AFC
+  - key: team
+    type: string
+    app_input_type: dropdown
+    label: Your team
+    choices: [ARI, ATL, BAL, BUF, CAR, CHI, CIN, CLE, DAL, DEN, DET, GB, HOU, IND, JAX, KC, LAC, LAR, LV, MIA, MIN, NE, NO, NYG, NYJ, PHI, PIT, SEA, SF, TB, TEN, WSH]
+    default: WSH
