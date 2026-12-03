@@ -2,13 +2,10 @@ id: tropical-update
 name: Tropical Update
 author: cfdmb
 category: Weather
-description: Tropical storms and hurricanes from the National Hurricane Center - forecast track and cone on a real map with the forecast landfall, intensity forecast, warnings, the 7-day outlook, the season so far and storms from this date in history, plus how close a storm comes to your zip code.
+description: Tropical storms and hurricanes from the National Hurricane Center - forecast track and cone on a real map with the forecast landfall, the forecast models and where each brings the storm ashore, how NHC's forecast has shifted, a rapid-intensification alert, intensity forecast, warnings, the 7-day outlook, season energy vs normal with every track, and storms from this date in history, plus how close a storm comes to your zip code.
 width: 192
 height: 32
-# Note for the GDN crew: NHC posts advisories every 3-6 hours and hourly
-# Tropical Cyclone Updates near landfall; 600 catches each update within
-# ten minutes, and every NHC product is cached until a newer one is listed.
-refresh: 3600
+refresh: 1800
 pages:
   - intro
   - advisory

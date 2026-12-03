@@ -7,6 +7,13 @@
 # yet, the season so far, and on quiet days a storm from this date in
 # history (NOAA HURDAT2).
 #
+# A small feed built from NHC's ATCF files (github.com/cdav23/tropical-
+# update-data) adds the forecast models' tracks and where each brings the
+# storm ashore, how NHC's forecast landfall and peak have moved, a rapid-
+# intensification flag, the season's energy (ACE) against normal, and the
+# season's tracks for quiet days and winter. Without it those pages fall
+# back to the plain ones.
+#
 # With a location set (zip, street address, city, county or lat/long) the
 # featured storm is the one closest to you, and a page shows how far away
 # it is, whether you're inside the forecast cone and from which day, its
@@ -15,7 +22,7 @@
 #
 # Sources (no keys): NHC CurrentStorms.json, the forecast and public
 # advisories it links to, NHC's Tropical Weather Outlook feeds, NWS
-# alerts by point, Wikipedia's season summary for the counts, and
+# alerts by point, Wikipedia's season summary for the counts, the feed, and
 # zippopotam.us / OpenStreetMap to place a location. The map
 # is Natural Earth land (public domain) baked in as a 0.2 degree mask.
 
@@ -3298,9 +3305,11 @@ def world(ctx):
             for s in mine:
                 if s["kt"] > featured["kt"]:
                     featured = s
-    w = {"basins": basins, "loc_text": loc_text, "loc": loc, "storms": storms, "mine": mine, "featured": featured}
+    w = {"basins": basins, "loc_text": loc_text, "loc": loc, "storms": storms, "mine": mine, "featured": featured, "ctx": ctx}
     if featured != None and needs_update(featured) and budget_used(w) < REQUEST_LIMIT:
         featured["tcu_ok"] = True
+    # The feed comes after NHC's own update when requests are tight.
+    w["feed_ok"] = budget_used(w) < REQUEST_LIMIT
     return w
 
 def season_basin(ctx, w):
@@ -3683,7 +3692,7 @@ def storm(c, ctx):
         loc = w["loc"]
         d = dist_nm(loc["lat"], loc["lon"], f["lat"], f["lon"]) * 1.15078
         far = commas(int(d / 50.0 + 0.5) * 50) + " MI " + compass(bearing(loc["lat"], loc["lon"], f["lat"], f["lon"]))
-    draw_storm_card(c, f, fetch_public(f), fetch_track(f), far)
+    draw_storm_card(c, f, fetch_public(f), fetch_track(f), far, ri_text(c, feed_storm(w), 145))
 
 def row_width(c, r):
     # Width of a storm-card line: text with 6-px gaps, the marker, and room
@@ -3706,7 +3715,7 @@ def coord_text(f):
         return str(n // 10) + "." + str(n % 10) + (pos if v >= 0 else neg)
     return one(f["lat"], "N", "S") + " " + one(f["lon"], "E", "W")
 
-def draw_storm_card(c, f, pub, tr, far = None):
+def draw_storm_card(c, f, pub, tr, far = None, ri = ""):
     # The wind speed big on the left in its category color; on the right
     # the name and three lines: movement and pressure, surge and rain, and
     # how far the winds reach (gusts fill in when a line is missing).
@@ -3753,9 +3762,13 @@ def draw_storm_card(c, f, pub, tr, far = None):
         rows.append(seg)
     if tr != None and tr["gust"] and len(rows) < 3:
         rows.append([("GUSTS " + str(kt_to_mph(tr["gust"])) + " MPH", "#C8C8C8")])
+    if ri != "":
+        # Rapid strengthening outranks the wind-reach line.
+        rows = rows[:2] + [[(ri, RI_COL)]]
     if far != None:
-        # The viewer is far from this storm: say so on the last line.
-        rows = rows[:2] + [[("*", YOU), (far, YOU), ("OUTSIDE CONE", "#3DDC84")]]
+        # The viewer is far from this storm: say so on the last line (the
+        # strengthening line moves up a row).
+        rows = rows[:1] + ([[(ri, RI_COL)]] if ri != "" else rows[1:2]) + [[("*", YOU), (far, YOU), ("OUTSIDE CONE", "#3DDC84")]]
     y = 11
     for r in rows[:3]:
         # The whole line spelled out when it fits.
@@ -4050,8 +4063,9 @@ def intensity_page(c, ctx, w):
     tr = fetch_track(f) if f != None else None
     if f == None or tr == None or len(tr["pts"]) < 2:
         sb = season_basin(ctx, w)
-        data = fetch_season(sb, civil(ctx.now.unix // 86400)[0]) or {}
-        header(c, "STRONGEST THIS SEASON", basin_name(sb))
+        year, over = season_year(ctx, w, sb)
+        data = fetch_season(sb, year) or {}
+        header(c, "STRONGEST THIS SEASON" if not over else "STRONGEST OF " + str(year), basin_name(sb))
         name = data.get("Strongest storm name", "")
         # 10x16 bold: GDN's 8x12 draws I and - as solid blocks.
         c.text(name if name else "NONE YET", 96, 11, font = "10x16_bold" if name else "6x8", color = GOLD if name else DIM, align = "center")
@@ -4531,10 +4545,13 @@ def outlook_page(c, ctx, w):
 def season_page(c, ctx, w):
     c.fill("#000000")
     sb = season_basin(ctx, w)
-    year = civil(ctx.now.unix // 86400)[0]
+    year, over = season_year(ctx, w, sb)
     data = fetch_season(sb, year) or {}
     names = (ATL_NAMES if sb == "al" else EP_NAMES).get(year, [])
     active = [s["name"] for s in (w["storms"] or []) if s["basin"] == sb]
+    fs = feed_season(w, sb)
+    if fs != None and int(fs["year"]) != year:
+        fs = None
     upper = [n.upper() for n in names]
     named = 0
     for i in range(len(names)):
@@ -4543,16 +4560,41 @@ def season_page(c, ctx, w):
     if data.get("next") in upper:
         named = max(named, upper.index(data["next"]))
     nxt = names[named].upper() if named < len(names) else "SUPPLEMENTAL LIST"
-    header(c, str(year) + " " + basin_name(sb), "NEXT: " + nxt)
+    header(c, str(year) + " " + basin_name(sb), "SEASON OVER" if over else "NEXT: " + nxt)
     stats = [("NAMED", data.get("Total storms"), "#00FAF4"), ("HURRICANES", data.get("Total hurricanes"), "#FFE775"),
              ("MAJOR", data.get("Total intense"), "#FF8F20")]
+    # With the feed, a fourth number: accumulated cyclone energy, and how it
+    # compares with a normal season to date (blue below, gold near, red above).
+    gap = 10 if fs == None or fs.get("pct") == None else 4
     x = 2
     for label, n, col in stats:
         num = str(n) if n != None else "-"
         c.text(num, x, 9, font = "8x12", color = col)
-        nx = x + c.text_width(num, "8x12") + 3
+        nx = x + c.text_width(num, "8x12") + (3 if gap == 10 else 2)
         c.text(label, nx, 15, font = "4x5", color = DIM)
-        x = nx + c.text_width(label, "4x5") + 10
+        x = nx + c.text_width(label, "4x5") + gap
+    if gap == 4:
+        pct = fs["pct"]
+        col = "#5EBAFF" if pct < 75 else ("#FFC140" if pct <= 125 else "#FF6060")
+        num = str(int(fs["ace"] + 0.5))
+        lab = str(pct) + "%"
+        lw = max(c.text_width("ACE", "4x5"), c.text_width(lab, "4x5"))
+        # Big number when it fits after the counts, else a smaller one.
+        for nf, ny in [("8x12", 9), ("6x8", 12)]:
+            nw = c.text_width(num, nf)
+            ax = 191 - lw - 2 - nw
+            if ax >= x - 3:
+                c.text(num, ax, ny, font = nf, color = col)
+                c.text("ACE", ax + nw + 2, 9, font = "4x5", color = DIM)
+                c.text(lab, ax + nw + 2, 15, font = "4x5", color = col)
+                num = ""
+                break
+        if num != "" and over:
+            # A busy season's counts leave no room: once it's over, the
+            # energy takes the header's right side.
+            right = first_fit(c, ["ACE " + num + ", " + lab + " OF NORMAL", "ACE " + num + " " + lab],
+                              "4x5", 191 - c.text_width(str(year) + " " + basin_name(sb), "6x8") - 8)
+            header(c, str(year) + " " + basin_name(sb), right)
     # The season's names by initial: used, active, next, still to come.
     if names:
         step = 186 // len(names)
@@ -4564,6 +4606,8 @@ def season_page(c, ctx, w):
                 col = GOLD
             elif i < named:
                 col = "#C8C8C8"
+            elif over:
+                col = "#3A3F4A"
             elif i == named:
                 c.rect(x - 1, 23, x + 5, 31, fill = "#0A2A5A")
                 col = SKY
@@ -4581,7 +4625,9 @@ def history_today(ctx, basins):
     def evs(d):
         y, m, dd = civil(d)
         key = ("0" if m < 10 else "") + str(m) + ("0" if dd < 10 else "") + str(dd)
-        return [e for e in HISTORY.get(key, []) if e[0] in basins], m, dd
+        # West of the date line only: storms that peaked over the West
+        # Pacific are off this map.
+        return [e for e in HISTORY.get(key, []) if e[0] in basins and e[7] < 0], m, dd
     found, m, dd = evs(day)
     if found:
         return found, "ON THIS DATE", m, dd
@@ -4590,8 +4636,10 @@ def history_today(ctx, basins):
             found, m, dd = evs(d)
             if found:
                 return found, "THIS WEEK", m, dd
-    key = HISTORY_ARCHIVE[day % len(HISTORY_ARCHIVE)]
-    found = HISTORY[key]
+    # Only archive dates with a storm from the chosen basins.
+    keys = [k for k in HISTORY_ARCHIVE if [e for e in HISTORY[k] if e[0] in basins and e[7] < 0]]
+    key = keys[day % len(keys)]
+    found = [e for e in HISTORY[key] if e[0] in basins and e[7] < 0]
     return found, "FROM THE ARCHIVES", int(key[:2]), int(key[2:])
 
 def draw_history(c, ctx, w):
@@ -4644,8 +4692,11 @@ def slot_plan(c, w):
     f = w["featured"]
     plan = [("local", None, 0)]
     if f == None:
-        # Quiet tropics: season's strongest, the outlook, the scoreboard.
-        return plan + [("intensity", None, 0), ("outlook", None, 0), ("season", None, 0)]
+        # Quiet tropics: the season's strongest, the outlook (in winter,
+        # the season's tracks), the scoreboard.
+        tracks = season_tracks(w["ctx"], w) != None
+        third = "season_map" if tracks and off_season(w["ctx"]) else "outlook"
+        return plan + [("strongest", None, 0), (third, None, 0), ("season", None, 0)]
     pub = fetch_public(f)
     rows = pub["warnings"] if pub != None else []
     if rows:
@@ -4653,6 +4704,12 @@ def slot_plan(c, w):
         first = 0 if loc_matters(w) else 1
         for k in range(first, len(pages)):
             plan.append(("warn", pages[k], k))
+    # From the feed: the model tracks, then how NHC's forecast has moved.
+    fs = feed_storm(w)
+    if fs != None and len(fs["models"]) >= 2:
+        plan.append(("models", None, 0))
+    if len(trend_rows(fs)) >= 2:
+        plan.append(("trend", None, 0))
     plan = plan + [("intensity", None, 0), ("outlook", None, 0)]
     if len(plan) < 4:
         # Only looked up when page 8 has room for it.
@@ -4670,6 +4727,14 @@ def draw_slot(c, ctx, n):
         intensity_page(c, ctx, w)
     elif kind == "season":
         season_page(c, ctx, w)
+    elif kind == "models":
+        models_page(c, ctx, w)
+    elif kind == "trend":
+        trend_page(c, ctx, w)
+    elif kind == "strongest":
+        strongest_page(c, ctx, w)
+    elif kind == "season_map":
+        season_map_page(c, ctx, w)
     elif kind == "summary":
         summary_page(c, w)
     elif kind == "surge":
@@ -4711,6 +4776,8 @@ def budget_used(w):
     if w["loc_text"] != "":
         n += 1
     if w["loc"] != None:
+        n += 1
+    if w.get("feed_ok"):
         n += 1
     if f == None:
         return n + 1
@@ -4857,3 +4924,264 @@ def storm_history_page(c, w):
     days = (pts[-1][0] - start) // 86400
     if days >= 1:
         c.text(str(days) + (" DAY" if days == 1 else " DAYS") + " OLD", 2, 26, font = "4x5", color = DIM)
+
+# ---------- the feed: model tracks, forecast trend, season energy ----------
+# A small JSON file rebuilt from NHC's ATCF files on GitHub whenever the
+# storm data changes, plus each morning (github.com/cdav23/tropical-update-data).
+# Every page that uses it falls back to the plain version without it.
+
+FEED_URL = "https://raw.githubusercontent.com/cdav23/tropical-update-data/feed/feed.json"
+FEED_MIRROR = "https://cdn.jsdelivr.net/gh/cdav23/tropical-update-data@feed/feed.json"
+MODEL_COLORS = ["#FFFFFF", "#FFC140", "#5EBAFF", "#3DDC84", "#FF6060", "#C77DFF", "#FF8FD0",
+                "#00FAF4", "#FFE775", "#FF8F20", "#9FD3FF"]
+RI_COL = "#FF4FD8"
+RI_KT = 30  # NHC's rapid-intensification threshold: 30 knots in 24 hours
+
+def feed_json(url):
+    r = get(url, 300)
+    if r["status_code"] != 200 or type(r["json"]) != "dict" or r["json"].get("v") != 1:
+        return None
+    return r["json"]
+
+def load_feed(w):
+    if not w.get("feed_ok"):
+        return None
+    fd = feed_json(FEED_URL)
+    if fd == None and REQUEST_LIMIT - budget_used(w) - other_tracks(w) >= 3:
+        fd = feed_json(FEED_MIRROR)
+    return fd
+
+def feed_storm(w):
+    f = w["featured"]
+    fd = load_feed(w)
+    if fd == None or f == None:
+        return None
+    return (fd.get("storms") or {}).get(f["id"].upper())
+
+def feed_season(w, sb):
+    fd = load_feed(w)
+    if fd == None:
+        return None
+    return (fd.get("season") or {}).get(sb.upper())
+
+def cycle_unix(cy):
+    return days_from_civil(int(cy[:4]), int(cy[4:6]), int(cy[6:8])) * 86400 + int(cy[8:10]) * 3600
+
+def season_year(ctx, w, sb):
+    # The season the season pages describe, and whether it's over: before
+    # this year's first storm it's still last season.
+    y, m, d = civil(ctx.now.unix // 86400)
+    fs = feed_season(w, sb)
+    if fs != None:
+        year = int(fs["year"])
+    else:
+        start = days_from_civil(y, 6 if sb == "al" else 5, 1 if sb == "al" else 15)
+        year = y if ctx.now.unix // 86400 >= start else y - 1
+    return year, year < y or m == 12
+
+def ri_text(c, fs, room):
+    # "RAPIDLY INTENSIFYING  +35 MPH IN 24 HRS", or "" below the threshold.
+    ri = fs["ri"] if fs != None else None
+    if ri == None or ri.get("kt24") == None or ri["kt24"] < RI_KT:
+        return ""
+    up = str(kt_to_mph(ri["kt"]) - kt_to_mph(ri["from_kt"]))
+    return first_fit(c, ["RAPIDLY INTENSIFYING  +" + up + " MPH IN 24 HRS", "RAPIDLY INTENSIFYING  +" + up + " MPH",
+                         "RAPIDLY INTENSIFYING"], "4x5", room)
+
+def town_options(t):
+    # "DAUPHIN ISLAND AL" -> shorter spellings to try.
+    parts = t.split(" ")
+    name = " ".join(parts[:-1])
+    return [t, name.replace("ISLAND", "IS.") + " " + parts[-1], name.replace("ISLAND", "IS."), name]
+
+# ---------- models ----------
+
+def models_page(c, ctx, w):
+    f = w["featured"]
+    fs = feed_storm(w)
+    c.fill("#000000")
+    ms = fs["models"]
+    # Framed on the run to the coast: now through each model's landfall
+    # (or its first 36 hours when it stays at sea).
+    pts = [(f["lat"], f["lon"])]
+    for m in ms:
+        lf = m.get("landfall")
+        if lf != None:
+            pts.append((lf["lat"] + 0.4, lf["lon"]))
+            pts.append((lf["lat"], lf["lon"]))
+        else:
+            for p in m["pts"]:
+                if p[0] <= 36:
+                    pts.append((p[1], p[2]))
+    v = fit_view(0, 121, pts, 0.25)
+    draw_map(c, v)
+    # Every model's track to 48 hours; NHC's last, on top.
+    for k in list(range(1, len(ms))) + [0]:
+        col = MODEL_COLORS[k % len(MODEL_COLORS)]
+        prev = None
+        for p in ms[k]["pts"]:
+            if p[0] > 48:
+                break
+            q = px(v, p[1], p[2])
+            if prev != None:
+                c.line(prev[0], prev[1], q[0], q[1], col)
+            prev = q
+    sx, sy = px(v, f["lat"], f["lon"])
+    c.fill_circle(sx, sy, 2, CAT_COLORS[cat_index(f["kt"])])
+    c.pixel(sx, sy, "#000000")
+    c.rect(122, 0, 122, 31, fill = "#3A4A66")
+    x = 126
+    room = 191 - x
+    c.text("MODELS", x, 1, font = "5x7", color = GOLD)
+    c.text(str(len(ms)), 191, 1, font = "5x7", color = TITLE, align = "right")
+    sp = fs.get("spread")
+    if sp == None:
+        c.text("ALL STAY", x, 11, font = "4x5", color = DIM)
+        c.text("AT SEA", x, 17, font = "4x5", color = DIM)
+        return
+    c.text("ASHORE FROM", x, 9, font = "4x5", color = DIM)
+    c.text(first_fit(c, town_options(sp["west"]), "4x5", room), x, 15, font = "4x5", color = TITLE)
+    c.text(first_fit(c, ["TO " + o for o in town_options(sp["east"])], "4x5", room), x, 21, font = "4x5", color = TITLE)
+    if sp["hits"] < sp["of"]:
+        tail = [str(sp["hits"]) + " OF " + str(sp["of"]) + " HIT LAND"]
+    else:
+        tail = [commas(sp["miles"]) + " MI APART", commas(sp["miles"]) + " MI"]
+    c.text(first_fit(c, tail, "4x5", room), x, 27, font = "4x5", color = SKY)
+
+# ---------- forecast trend ----------
+
+def trend_rows(fs):
+    return [r for r in (fs["trend"] if fs != None else []) if r.get("landfall") != None]
+
+def trend_page(c, ctx, w):
+    f = w["featured"]
+    fs = feed_storm(w)
+    c.fill("#000000")
+    rows = trend_rows(fs)
+    first = rows[0]["landfall"]
+    last = rows[-1]["landfall"]
+    v = fit_view(0, 71, [(r["landfall"]["lat"], r["landfall"]["lon"]) for r in rows], 0.22)
+    draw_map(c, v)
+    # Older forecast landfall spots fade; the newest is the bright one.
+    n = len(rows)
+    prev = None
+    for r in rows:
+        q = px(v, r["landfall"]["lat"], r["landfall"]["lon"])
+        if prev != None:
+            c.line(prev[0], prev[1], q[0], q[1], "#5A6478")
+        prev = q
+    for i in range(n):
+        q = px(v, rows[i]["landfall"]["lat"], rows[i]["landfall"]["lon"])
+        if i == n - 1:
+            c.fill_circle(q[0], q[1], 2, LANDFALL_COL)
+            c.pixel(q[0], q[1], "#FFFFFF")
+        else:
+            c.fill_circle(q[0], q[1], 1, mix("#4A5266", LANDFALL_COL, (i + 1) / float(n)))
+    c.rect(72, 0, 72, 31, fill = "#3A4A66")
+    x = 76
+    room = 191 - x
+    c.text("FORECAST TREND", x, 1, font = "5x7", color = GOLD)
+    # NHC issues each forecast about three hours after its model cycle.
+    since = local_label(cycle_unix(rows[0]["cycle"]) + 3 * 3600, zone(w, f))
+    c.text(first_fit(c, ["LAST " + str(n) + " ADVISORIES, SINCE " + since, "SINCE " + since], "4x5", room), x, 9, font = "4x5", color = DIM)
+    mi = int(dist_nm(first["lat"], first["lon"], last["lat"], last["lon"]) * 1.15078 / 5.0 + 0.5) * 5
+    d = compass(bearing(first["lat"], first["lon"], last["lat"], last["lon"]))
+    if mi >= 10:
+        move = first_fit(c, ["LANDFALL " + str(mi) + " MI " + spell_out(d), "LANDFALL " + str(mi) + " MI " + d], "4x5", room)
+        where = first_fit(c, [first["town"] + " " + first["st"] + " TO " + last["town"] + " " + last["st"],
+                              first["town"] + " TO " + last["town"], "TO " + last["town"] + " " + last["st"],
+                              "TO " + last["town"]], "4x5", room)
+    else:
+        move = "LANDFALL HOLDING STEADY"
+        where = first_fit(c, ["NEAR " + last["town"] + " " + last["st"], "NEAR " + last["town"]], "4x5", room)
+    c.text(move, x, 15, font = "4x5", color = LANDFALL_COL)
+    c.text(where, x, 21, font = "4x5", color = TITLE)
+    p0 = kt_to_mph(rows[0]["peak_kt"])
+    p1 = kt_to_mph(rows[-1]["peak_kt"])
+    if p1 == p0:
+        c.text("PEAK STEADY AT " + str(p1) + " MPH", x, 27, font = "4x5", color = DIM)
+    else:
+        c.text("PEAK " + str(p0) + " TO " + str(p1) + " MPH", x, 27, font = "4x5", color = "#FF6060" if p1 > p0 else "#3DDC84")
+
+# ---------- quiet days: the season's strongest and its tracks ----------
+
+def md_text(d):
+    # "20261007" -> "OCT 7"
+    return MON[int(d[4:6]) - 1] + " " + str(int(d[6:8]))
+
+def season_tracks(ctx, w):
+    sb = season_basin(ctx, w)
+    fs = feed_season(w, sb)
+    if fs == None or not fs["tracks"]:
+        return None
+    return fs
+
+def strongest_page(c, ctx, w):
+    # The season's strongest storm: its whole track, colored by strength,
+    # with its peak, category and dates.
+    fs = season_tracks(ctx, w)
+    if fs == None:
+        intensity_page(c, ctx, w)
+        return
+    c.fill("#000000")
+    best = fs["tracks"][0]
+    for t in fs["tracks"]:
+        if t["peak"] > best["peak"]:
+            best = t
+    v = fit_view(96, 191, [(p[0], p[1]) for p in best["pts"]], 1.2)
+    draw_map(c, v)
+    prev = None
+    for p in best["pts"]:
+        q = px(v, p[0], p[1])
+        col = CAT_COLORS[cat_index(p[2])]
+        if prev != None:
+            c.line(prev[0], prev[1], q[0], q[1], col)
+        c.fill_circle(q[0], q[1], 1, col)
+        prev = q
+    ci = cat_index(best["peak"])
+    col = CAT_COLORS[ci]
+    c.rect(95, 0, 95, 31, fill = "#3A4A66")
+    year, over = season_year(ctx, w, season_basin(ctx, w))
+    c.text("STRONGEST OF " + str(year) if over else "STRONGEST SO FAR", 2, 1, font = "4x5", color = DIM)
+    font, name = fit_font(c, best["name"] or "UNNAMED", ["6x8", "5x7", "4x5"], 90)
+    c.text(name, 2, 8, font = font, color = TITLE)
+    mph = str(kt_to_mph(best["peak"])) + " MPH"
+    c.text(mph, 2, 18, font = "5x7", color = col)
+    chip(c, 2 + c.text_width(mph, "5x7") + 4, 18, CAT_SHORT[ci], col)
+    c.text(md_text(best["start"]) + " - " + md_text(best["end"]), 2, 27, font = "4x5", color = SKY)
+
+def season_map_page(c, ctx, w):
+    # Every storm of the season on one map, colored by strength, with the
+    # three strongest alongside.
+    fs = season_tracks(ctx, w)
+    c.fill("#000000")
+    pts = []
+    for t in fs["tracks"]:
+        for p in t["pts"]:
+            pts.append((p[0], p[1]))
+    v = fit_view(0, 105, pts, 1.0)
+    draw_map(c, v)
+    # Weakest first so the strongest tracks sit on top.
+    for t in sorted(fs["tracks"], key = lambda t: t["peak"]):
+        prev = None
+        for p in t["pts"]:
+            q = px(v, p[0], p[1])
+            col = CAT_COLORS[cat_index(p[2])]
+            if prev != None:
+                c.line(prev[0], prev[1], q[0], q[1], col)
+            else:
+                c.pixel(q[0], q[1], col)
+            prev = q
+    c.rect(106, 0, 106, 31, fill = "#3A4A66")
+    x = 110
+    c.text(str(fs["year"]) + " TRACKS", x, 1, font = "5x7", color = GOLD)
+    y = 10
+    for t in sorted(fs["tracks"], key = lambda t: -t["peak"])[:3]:
+        c.text(first_fit(c, [t["name"] or "UNNAMED"], "4x5", 60), x, y, font = "4x5", color = TITLE)
+        c.text(str(kt_to_mph(t["peak"])), 191, y, font = "4x5", color = CAT_COLORS[cat_index(t["peak"])], align = "right")
+        y += 7
+
+def off_season(ctx):
+    # December through April: the outlook has nothing worth a page.
+    m = civil(ctx.now.unix // 86400)[1]
+    return m == 12 or m <= 4
