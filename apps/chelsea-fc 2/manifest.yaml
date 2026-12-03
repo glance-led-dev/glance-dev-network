@@ -1,0 +1,27 @@
+gdn: 1
+id: chelsea-fc
+version: 1.0.1
+name: Chelsea FC
+author: Chelsea Fan Project
+description: "Chelsea Men's live score, next kickoff, latest result and Premier League table position, in blue and white."
+category: Sports
+entry: app.star
+width: 64
+height: 32
+refresh: 300
+pages: [match, result, table]
+assets:
+  - cfc.png
+inputs:
+  - key: timezone
+    type: choice
+    app_input_type: dropdown
+    label: Kickoff time zone
+    default: "US MOUNTAIN"
+    choices: ["UK", "US EASTERN", "US CENTRAL", "US MOUNTAIN", "US PACIFIC", "CENTRAL EUROPE"]
+    help: "Match times and day labels use this zone, including daylight saving. US Mountain follows Denver."
+  - key: apikey
+    type: string
+    app_input_type: api-key
+    label: Football-data.org API key (optional)
+    help: "Leave blank for ESPN. Add a football-data.org key to also check its finished Chelsea matches."
