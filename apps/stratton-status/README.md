@@ -6,8 +6,8 @@ On the panel the identity is **STRATTON MOUNTAIN** when it fits the scroll safe 
 
 ## Pages
 
-- **Lifts** — open / hold / closed counts, then lift names in status colors (hold, then open, then closed). Names page every 5 minutes when more than 8 are listed.
-- **Trails** — open / total, then open counts by difficulty (easy, blue, black, extreme, park). In `OPEN` mode the page also lists open trail names, colored by difficulty, paging through the roster the same way lifts do (the GDN panel draws still frames and cannot animate a marquee).
+- **Lifts** — open / hold / closed counts, then lift names in status colors (hold, then open, then closed). Names page every 5 minutes when more than 8 are listed. When nothing is open (typical after hours or off-season), the hero is a readable **0/14** and the header carries an amber **MTN CLOSED** flag, rather than a dim nearly-black "0".
+- **Trails** — open / total (**0/123** in the same readable ink when the mountain is closed), then open counts by difficulty (easy, blue, black, extreme, park). In `OPEN` mode the page also lists open trail names, colored by difficulty, paging through the roster the same way lifts do (the GDN panel draws still frames and cannot animate a marquee).
 
 ## Inputs
 
