@@ -48,6 +48,15 @@ R = 183        # right content edge, 8 px of padding to the panel edge
 
 API = "https://api.motogp.pulselive.com/motogp/v1/"
 
+# The championship path, and only that path, has moved. On 2026-12-03 v1's
+# results/standings began answering 410 Gone with
+#   {"error":"deprecated","message":"Use /motogp/v2/results/world-standings"}
+# while every sibling path under v1 - seasons, categories, events, sessions,
+# classification - carried on answering 200. So the base is kept and the one
+# call is pointed at v2 rather than moving the whole app over a single
+# endpoint's deprecation.
+API2 = "https://api.motogp.pulselive.com/motogp/v2/"
+
 # Zone -> [standard offset seconds, DST rule]. The catalog's usual answer is
 # a call to timeapi.io, but that service returned a 502 on one of three tries
 # while this was being built and takes ~7 s when it does answer - and the
@@ -473,8 +482,8 @@ def card(c, head, sub, accent = OFFLINE, head_color = "#E8B04A"):
 
 
 # --------------------------------------------------------------- the feeds
-def jget(path, params, ttl):
-    r = http.get(API + path, params = params, ttl_seconds = ttl)
+def jget(path, params, ttl, base = API):
+    r = http.get(base + path, params = params, ttl_seconds = ttl)
     if r["status_code"] != 200:
         return None
     return r["json"]
@@ -617,12 +626,19 @@ def get_standings(suuid, cat):
 
     See get_events. SEASON HAS NOT STARTED is a claim about the sport, and
     it must not be what the panel says when the standings path is the thing
-    that cannot be reached."""
-    j = jget("results/standings", {"seasonUuid": suuid, "categoryUuid": cat},
-             900)
+    that cannot be reached.
+
+    v2 differs from the v1 path it replaces in three ways, and all three have
+    to change together or the page draws an empty table rather than erroring:
+    the parameters are `season` and `category` rather than `seasonUuid` and
+    `categoryUuid`, a `type` is required (RIDER here; TEAM and CONSTRUCTOR
+    are the other two it accepts), and the rows arrive under
+    classification.rider rather than as classification itself."""
+    j = jget("results/world-standings",
+             {"season": suuid, "category": cat, "type": "RIDER"}, 900, API2)
     if j == None:
         return None
-    cl = dget(j, "classification", [])
+    cl = dget(dget(j, "classification", {}), "rider", [])
     return cl if type(cl) == "list" else []
 
 
@@ -797,7 +813,54 @@ def races_of(evs):
     return [e for e in evs if not dget(e, "test", False)]
 
 
-# ------------------------------------------------------- page 1: next thing
+# ---------------------------------------------------------- page 1: splash
+# One ground per class, so the break page answers both "which of the two moto
+# apps is this" and "which class is it set to" from across the room.
+# [ground top, ground bottom, class accent, type shadow]
+SPLASH_SKINS = {
+    "MOTOGP": ["#D4001F", "#4E000E", "#FF4D66", "#3A000B"],
+    "MOTO2": ["#0E6E8C", "#042430", "#78DCFF", "#03202B"],
+    "MOTO3": ["#A85400", "#301700", "#FF8C00", "#2A1400"],
+}
+
+
+def splash(c, ctx):
+    """The break page, and the only page here that makes no request at all.
+
+    It exists to be told apart from moto-america's splash on a scroll that
+    carries both. That one is a flat navy ground with a stacked two-line
+    wordmark, a colour bike sprite at the left and a chequered flag at the
+    right; this one shares none of those - a class-coloured gradient, a
+    single line of 19x28, and a speed trail. The bike sprite page two uses is
+    drawn mostly in MGP_RED and would sink into this ground, which is the
+    second reason it is not here.
+
+    The wordmark carries the class rather than the brand, so a panel set to
+    Moto2 reads MOTO2. That costs nothing - Moto2 and Moto3 are MotoGP
+    classes, so naming the class names the championship either way - and it
+    saves a chip. MOTOGP measures 119 px in 19x28_bold and MOTO2/MOTO3 99, so
+    the trail is right-aligned to R rather than chased off the end of the
+    text, which would leave the short names looking unfinished."""
+    c.clear()
+    name = want_category(ctx)
+    skin = SPLASH_SKINS.get(name, SPLASH_SKINS["MOTOGP"])
+    c.gradient_rect(0, 0, 191, 31, skin[0], skin[1], horizontal = False)
+
+    # Drawn twice, shadow down-right: one pixel is enough to lift the letters
+    # off a ground this saturated and makes the line read as a mark.
+    c.text(name, L + 1, 2, font = "19x28_bold", color = skin[3])
+    c.text(name, L, 1, font = "19x28_bold", color = INK)
+
+    # Three leaning strokes, darkest at the back: the ground's own top tone,
+    # then the class accent, then white at the front.
+    trail = [skin[0], skin[2], INK]
+    for i in range(3):
+        x = R - 28 + i * 9
+        for t in range(3):
+            c.line(x + t, 26, x + t + 8, 5, trail[i])
+
+
+# ----------------------------------------------------- page 2: next thing
 def round(c, ctx):
     c.clear()
     want = want_category(ctx)
@@ -907,7 +970,7 @@ def round(c, ctx):
            color = hero_col, align = "center")
 
 
-# -------------------------------------------------------- page 2: the title
+# --------------------------------------------------------- page 3: the title
 def title(c, ctx):
     c.clear()
     want = want_category(ctx)
@@ -965,7 +1028,10 @@ def title(c, ctx):
         r = rows[i]
         rider = dget(r, "rider", {})
         pts = pts_str(dget(r, "points", 0))
-        pc = team_plate(dget(dget(r, "team", {}), "name", ""),
+        # v2 gives the team as a plain string. Page 3 still reads the v1
+        # classification feed, where it is a nested object - the two are not
+        # interchangeable, so they are not shared.
+        pc = team_plate(str(dget(r, "team_name", "")),
                         dget(dget(r, "constructor", {}), "name", ""))
         x = COLS[i // 3]
         y = 9 + (i % 3) * 8
@@ -978,7 +1044,7 @@ def title(c, ctx):
               pts, INK if i == 0 else SOFT)
 
 
-# ------------------------------------------------------ page 3: what happened
+# ----------------------------------------------------- page 4: what happened
 def result(c, ctx):
     c.clear()
     want = want_category(ctx)
