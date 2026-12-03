@@ -768,6 +768,31 @@ def season_plan(ctx, want):
     return {"seasons": ss, "year": yr, "sid": sid, "cat": cat_id(sid, want)}
 
 
+def day_of(iso):
+    """'2026-11-29...' -> days since the epoch, or -1."""
+    k = ymd_key(iso)
+    if k <= 0:
+        return -1
+    return days_from_civil(k // 10000, (k // 100) % 100, k % 100)
+
+
+def today_days(ctx):
+    return days_from_civil(ctx.now.year, ctx.now.month, ctx.now.day)
+
+
+def weekend_on(evs, ctx):
+    """True from an event's first day to the day after its last. Outside that
+    window the live feed cannot be fresh enough to draw, so it is not asked:
+    the three pages share one render's budget of 8 uncached requests."""
+    t = today_days(ctx)
+    for e in evs:
+        a = day_of(dget(e, "date_start", ""))
+        b = day_of(dget(e, "date_end", ""))
+        if a >= 0 and b >= 0 and a <= t and t <= b + 1:
+            return True
+    return False
+
+
 def races_of(evs):
     return [e for e in evs if not dget(e, "test", False)]
 
@@ -809,7 +834,14 @@ def round(c, ctx):
 
     # Session times only exist once an event is imminent; an event six weeks
     # out returns an empty list, which is the signal to drop to day level.
-    sess = get_sessions(str(dget(ev, "id", "")), plan["cat"])
+    # Only asked for within three days of a race weekend: before that the
+    # feed has no times to give, and the request would come out of the
+    # render's budget of 8 that the other pages need.
+    sess = []
+    ds = day_of(dget(ev, "date_start", ""))
+    if not dget(ev, "test", False) and ds >= 0 and \
+       ds - today_days(ctx) <= 3:
+        sess = get_sessions(str(dget(ev, "id", "")), plan["cat"])
     for s in sess:
         u = iso_to_unix(dget(s, "date", ""))
         done = str(dget(s, "status", "")).upper() == "FINISHED"
@@ -884,7 +916,14 @@ def title(c, ctx):
         card(c, "NO MOTOGP DATA", "CHECK THE PANEL CONNECTION")
         return
 
-    rows = get_standings(plan["sid"], plan["cat"]) if plan["cat"] != "" else []
+    # Before the season's first race the table is empty, so skip asking for
+    # it (the calendar is already cached by page one).
+    evs = get_events(plan["sid"])
+    raced = evs == None or len([
+        e for e in races_of(evs)
+        if str(dget(e, "status", "")).upper() == "FINISHED"]) > 0
+    rows = get_standings(plan["sid"], plan["cat"]) \
+        if plan["cat"] != "" and raced else []
     year = plan["year"]
     failed = rows == None
     if failed:
@@ -944,11 +983,6 @@ def result(c, ctx):
     c.clear()
     want = want_category(ctx)
 
-    live = get_live(want)
-    if live != None and live_days_old(dget(live, "head", {}), ctx) <= 1:
-        draw_live(c, live, cat_chip(want)[0])
-        return
-
     plan = season_plan(ctx, want)
     if plan == None:
         card(c, "NO MOTOGP DATA", "CHECK THE PANEL CONNECTION")
@@ -959,6 +993,12 @@ def result(c, ctx):
     if evs == None:
         card(c, "NO MOTOGP DATA", "CHECK THE PANEL CONNECTION")
         return
+
+    if weekend_on(evs, ctx):
+        live = get_live(want)
+        if live != None and live_days_old(dget(live, "head", {}), ctx) <= 1:
+            draw_live(c, live, cat_chip(want)[0])
+            return
     done = [e for e in races_of(evs)
             if str(dget(e, "status", "")).upper() == "FINISHED"]
     if len(done) == 0:
