@@ -4,9 +4,9 @@ A 128×32 ticker for Glance Scroll with TOMS market prices, strategy returns, ti
 
 ## Setup
 
-Add **Stryke Markets Live** in Glance Setup. The app uses Stryke Markets’ public TOMS feed and starts automatically. Leave both lists empty to cycle through the available instruments and strategies.
+Add **Stryke Markets Live** in Glance Setup. The app uses Stryke Markets’ public TOMS feed and starts automatically. Both fields default to `ALL` and cycle through everything available in the public feed.
 
-- **Markets to show**: tick the markets you want (EUR/USD, Gold, S&P 500, Nvidia and more). The same picks filter Market Pulse and Tick Volume.
-- **Strategies to show**: tick the Marketplace strategies you want in Strategy Spotlight.
+- **Markets to show** accepts comma-separated market names or exact TOMS symbols. For example, enter `EUR/USD, GOLD, S&P 500`. This also filters Tick Volume.
+- **Strategies to show** accepts comma-separated strategy names or IDs. For example, enter `BITTOOMUCH, COINCRUSHER`.
 
 The ticker refreshes every five minutes. Tick volume counts market-data updates. Strategy returns are shown for the available trailing periods. HALO displays only active ideas, so its page may be empty between publications.
