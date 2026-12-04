@@ -1,0 +1,61 @@
+# GDN app manifest (v2).
+gdn: 1
+id: rugby-touchline
+version: 0.1.0
+name: Rugby Touchline
+author: reyos86
+description: Rugby union on a wide panel, across seven competitions - Six Nations, Gallagher Prem, the United Rugby Championship, French Top 14, Super Rugby Pacific, Major League Rugby and URBA Top 14. Page one is a pitch splash naming the competition, so a scroll carrying several sports apps never leaves you guessing. Page two is the match that matters - the live score while it is on, with the panel turning green; the kickoff in your own time zone, filling the panel, with a countdown under it; and the full-time score with the try count after. Page three is the top of the table and page four the rows either side of that competition's play-off line, which is fourth in the Prem and eighth in the URC. Both carry PD and BP, because a rugby table is not simply won and lost. Where a competition publishes no table those pages become recent results and upcoming fixtures. Data comes from ESPN's public rugby feed - no account, no API key.
+category: Sports
+entry: app.star
+
+# Panel geometry. Height is 32 (fixed); 192 is the Studio scroll width.
+width: 192
+height: 32
+
+# 5 minutes. The current round caches for 2 minutes so a live score stays as
+# close to current as the refresh allows, the table for 15, a month of
+# fixtures for 15, and the club list and season dates for a day - they change
+# once a season. The splash needs no network at all.
+refresh: 300
+
+pages: [splash, match, table, chase]
+
+inputs:
+  - key: competition
+    type: choice
+    app_input_type: dropdown
+    label: Competition
+    default: "United Rugby Championship"
+    choices:
+      - "Six Nations"
+      - "Gallagher Prem"
+      - "United Rugby Championship"
+      - "French Top 14"
+      - "Super Rugby Pacific"
+      - "Major League Rugby"
+      - "URBA Top 14"
+    help: Which competition every page follows. Five of the seven publish a league table; ESPN stopped filling Major League Rugby's after 2024 and has never filled URBA's, so for those two the table pages show recent results and upcoming fixtures instead. Page four follows each competition's own play-off line - top four in the Prem, top six in the Top 14 and Super Rugby, top eight in the URC - and the Six Nations, which has no play-offs, simply gets the bottom half of its table.
+  - key: timezone
+    type: choice
+    app_input_type: dropdown
+    label: Time zone
+    default: "Europe/London"
+    choices:
+      - "America/Los_Angeles"
+      - "America/Denver"
+      - "America/Chicago"
+      - "America/New_York"
+      - "America/Argentina/Buenos_Aires"
+      - "UTC"
+      - "Europe/London"
+      - "Europe/Dublin"
+      - "Europe/Paris"
+      - "Europe/Rome"
+      - "Europe/Madrid"
+      - "Africa/Johannesburg"
+      - "Asia/Tokyo"
+      - "Australia/Brisbane"
+      - "Australia/Sydney"
+      - "Pacific/Auckland"
+      - "Pacific/Fiji"
+    help: Kickoff times and fixture dates are converted into this zone. Rugby spans it - a Saturday afternoon in Dublin is the small hours in Auckland, and Super Rugby kicks off while Europe is asleep. Offsets are worked out on the panel with no network call, for the instant being shown rather than for right now, so a fixture on the far side of a clock change is still right.
