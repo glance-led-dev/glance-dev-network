@@ -192,8 +192,8 @@ def fetch_weather(lat, lon):
         params={
             "latitude": lat,
             "longitude": lon,
-            "current": "temperature_2m,apparent_temperature,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,uv_index,relative_humidity_2m,dew_point_2m,pressure_msl",
-            "daily": "weather_code,temperature_2m_max,temperature_2m_min,wind_gusts_10m_max",
+            "current": "temperature_2m,apparent_temperature,weather_code,is_day,wind_speed_10m,wind_direction_10m,wind_gusts_10m,uv_index,relative_humidity_2m,dew_point_2m,pressure_msl",
+            "daily": "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max",
             "temperature_unit": "fahrenheit",
             "wind_speed_unit": "mph",
             "timezone": "auto",
@@ -329,25 +329,12 @@ def resolve_location(zip):
     return {"city": city, "lat": place["latitude"], "lon": place["longitude"]}
 
 
-def fetch_reverse_geo(lat, lon):
-    return http.get(
-        "https://api.weather.gov/points/" + str(lat) + "," + str(lon),
-        headers={"User-Agent": "GDN-Weather-App (glance-led-panel)", "Accept": "application/geo+json"},
-        ttl_seconds=2592000,
-    )
-
-
-def reverse_geocode_city(lat, lon):
-    resp = fetch_reverse_geo(lat, lon)
-    if resp["status_code"] != 200:
-        return None
-    rel = resp["json"]["properties"].get("relativeLocation", {}).get("properties", {})
-    city = rel.get("city", None)
-    state = rel.get("state", None)
-    if city == None or state == None:
-        return None
-    return city + ", " + state
-
+def trim_zeros(v):
+    # "36.2000" -> "36.2", "-75.0000" -> "-75" (display only)
+    if "." not in v:
+        return v
+    v = v.rstrip("0")
+    return v.rstrip(".")
 
 def get_location(c, ctx):
     lat_in = ctx.inputs.get("lat", "")
@@ -359,10 +346,9 @@ def get_location(c, ctx):
         c.fill("#000000")
         lat_r = format4(float(lat_s))
         lon_r = format4(float(lon_s))
-        city = reverse_geocode_city(lat_r, lon_r)
-        if city == None:
-            city = lat_r + ", " + lon_r
-        return {"city": city, "lat": lat_r, "lon": lon_r}
+        # coordinates name themselves: a nearest-town lookup can pick a
+        # neighboring town
+        return {"city": trim_zeros(lat_r) + ", " + trim_zeros(lon_r), "lat": lat_r, "lon": lon_r}
 
     zip = zip_str(ctx.inputs.get("zip", ""))
     if not zip:
@@ -532,9 +518,6 @@ def draw_gauge(c, label, display_str, value_scaled, max_scaled, color, x0, y0, y
         c.rect(bar_x0 + 1, fill_top, bar_x1 - 1, y1 - 1, fill = color)
 
 
-def draw_error(c, msg):
-    c.fill("#000000")
-    c.text(msg.upper(), 4, 12, font = "5x7", color = "red", align = "left")
 
 
 def temp_color(f):
@@ -603,297 +586,488 @@ def aqi_color(v):
         return "#660033"
 
 
+# ---- 192 layout ----
+# Big numbers, few of them: one or two readings per page in large type,
+# with the city and time on NOW only. Each page is boxed (sides + bottom) so
+# pages don't run together as the device scrolls.
+
+BG = "#000000"
+DIM = "#8A93A8"
+WHITE = "#F4F7FF"
+FRAME = "#2D6BFF"
+RX = 189
+
+def frame(c):
+    c.line(0, 0, 0, 31, FRAME)
+    c.line(191, 0, 191, 31, FRAME)
+    c.line(0, 31, 191, 31, FRAME)
+
+def draw_error(c, msg):
+    c.fill(BG)
+    c.text(msg.upper(), 4, 12, font = "5x7", color = "red", align = "left")
+    frame(c)
+
+def load_page(c, ctx):
+    # [location, open-meteo json] or None (error already drawn). Draws the
+    # page box; only NOW shows the city and time.
+    loc = get_location(c, ctx)
+    if loc == None:
+        frame(c)
+        return None
+    resp = fetch_weather(loc["lat"], loc["lon"])
+    if resp["status_code"] != 200:
+        draw_error(c, "weather error")
+        return None
+    c.fill(BG)
+    frame(c)
+    return [loc, resp["json"]]
+
+def label(c, text, x, y, align = "left"):
+    c.text(text, x, y, font = "4x5", color = DIM, align = align)
+
+def cond_word(code, is_day):
+    if code == 0:
+        return "CLEAR" if not is_day else "SUNNY"
+    if code == 1:
+        return "MOSTLY CLEAR" if not is_day else "MOSTLY SUNNY"
+    if code == 2:
+        return "PARTLY CLOUDY"
+    if code == 3:
+        return "CLOUDY"
+    if code in (45, 48):
+        return "FOG"
+    if code in (51, 53, 55, 56, 57):
+        return "DRIZZLE"
+    if code in (61, 63, 66):
+        return "RAIN"
+    if code in (65, 67):
+        return "HEAVY RAIN"
+    if code in (71, 73, 77):
+        return "SNOW"
+    if code == 75:
+        return "HEAVY SNOW"
+    if code in (80, 81, 82):
+        return "SHOWERS"
+    if code in (85, 86):
+        return "SNOW SHOWERS"
+    if code in (95, 96, 99):
+        return "T-STORMS"
+    return "CLOUDY"
+
+def wind_word(mph):
+    for lim, word in [[1, "CALM"], [8, "LIGHT"], [13, "BREEZY"], [19, "BREEZY"], [25, "WINDY"], [39, "VERY WINDY"]]:
+        if mph < lim:
+            return word
+    return "STORMY"
+
+def aqi_word(v):
+    for lim, word in [[51, "GOOD"], [101, "MODERATE"], [151, "SENSITIVE"], [201, "UNHEALTHY"], [301, "VERY BAD"]]:
+        if v < lim:
+            return word
+    return "HAZARDOUS"
+
+def uv_word(v):
+    for lim, word in [[3, "LOW"], [6, "MODERATE"], [8, "HIGH"], [11, "VERY HIGH"]]:
+        if v < lim:
+            return word
+    return "EXTREME"
+
+def weekday_of(iso):
+    y, m, d = date_from_iso(iso)
+    return WEEKDAY_NAMES[(days_from_civil(y, m, d) + 4) % 7]
+
 # ---- pages ----
 
+RULE = "#1E2638"
+
+def unit_after(c, value_font, text, x, y, color, unit):
+    # big number with a small unit tucked at its lower right; text centered at x
+    tw = c.text_width(text, value_font)
+    uw = c.text_width(unit, "4x5") + 1 if unit else 0
+    left = x - (tw + uw) // 2
+    c.text(text, left, y, font = value_font, color = color)
+    if unit:
+        h = 15 if value_font == "10x16" else 24
+        c.text(unit, left + tw + 1, y + h - 5, font = "4x5", color = color)
+
+def num_word(c, num, word, cx, color):
+    # big number with its category word beside it, centered as a pair
+    nw = c.text_width(num, "10x16")
+    left = cx - (nw + 4 + c.text_width(word, "5x7")) // 2
+    c.text(num, left, 11, font = "10x16", color = color)
+    c.text(word, left + nw + 4, 19, font = "5x7", color = color)
+
+def format1(v):
+    t = round_int(v * 10)
+    return str(t // 10) + "." + str(t % 10)
+
 def current(c, ctx):
-    loc = get_location(c, ctx)
-    if loc == None:
+    d = load_page(c, ctx)
+    if d == None:
         return
-
-    w_resp = fetch_weather(loc["lat"], loc["lon"])
-    if w_resp["status_code"] != 200:
-        draw_error(c, "weather error")
-        return
-
-    cur = w_resp["json"]["current"]
-    time_str = time_of_day_str(cur["time"])
-    draw_header(c, loc["city"], time_str)
-
-    cond = wmo_to_cond(cur["weather_code"])
-    draw_icon(c, cond, 4, 10)
-
-    temp = cur["temperature_2m"]
-    temp_str = str(round_int(temp)) if temp != None else "--"
-    temp_col = temp_color(temp) if temp != None else "#888888"
-    c.text(temp_str, 46, 8, font = "16x24", color = temp_col, align = "left")
-
-    unit_x = 46 + len(temp_str) * 16 + 2
-    c.text("F".upper(), unit_x, 10, font = "5x7", color = temp_col, align = "left")
-
-    feels = cur["apparent_temperature"]
-    feels_str = (str(round_int(feels)) + "° F") if feels != None else "N/A"
-    feels_col = temp_color(feels) if feels != None else "#888888"
-    c.text("FEELS".upper(), 126, 9, font = "4x5", color = "#888888", align = "right")
-    c.text("LIKE".upper(), 126, 15, font = "4x5", color = "#888888", align = "right")
-    c.text(feels_str.upper(), 126, 22, font = "5x7", color = feels_col, align = "right")
-
+    loc, cur, daily = d[0], d[1]["current"], d[1]["daily"]
+    temp = cur.get("temperature_2m", None)
+    code = cur.get("weather_code", 3)
+    is_day = cur.get("is_day", 1) == 1
+    cond = wmo_to_cond(code)
+    if cond == "Clear" and not is_day:
+        draw_moon(c, 7, 13)
+    else:
+        draw_icon(c, cond, 4, 13)
+    if temp == None:
+        c.text("--", 30, 6, font = "16x24", color = DIM)
+    else:
+        ts = str(round_int(temp))
+        c.text(ts, 30, 6, font = "16x24", color = temp_color(temp))
+        c.text("F", 30 + c.text_width(ts, "16x24") + 2, 7, font = "5x7", color = temp_color(temp))
+    c.line(98, 8, 98, 29, RULE)
+    # header: city at the left, time at the right; then sky, feels, high / low
+    t = time_of_day_str(cur["time"])
+    c.text(t, RX, 0, font = "4x5", color = DIM, align = "right")
+    city = loc["city"].upper()
+    room = RX - c.text_width(t, "4x5") - 6 - 3
+    for _ in range(len(city)):
+        if c.text_width(city, "4x5") <= room:
+            break
+        city = city[:-1]
+    c.text(city.strip(), 3, 0, font = "4x5", color = WHITE)
+    c.text(cond_word(code, is_day), RX, 7, font = "5x7", color = WHITE, align = "right")
+    feels = cur.get("apparent_temperature", None)
+    if feels != None:
+        label(c, "FEELS LIKE", 102, 16)
+        c.text(str(round_int(feels)), RX, 15, font = "5x7", color = temp_color(feels), align = "right")
+    hi = daily["temperature_2m_max"][0]
+    lo = daily["temperature_2m_min"][0]
+    if hi != None and lo != None:
+        label(c, "HIGH / LOW", 102, 24)
+        los = str(round_int(lo))
+        c.text(los, RX, 23, font = "5x7", color = temp_color(lo), align = "right")
+        sx = RX - c.text_width(los, "5x7") - 2
+        c.text("/", sx, 23, font = "5x7", color = DIM, align = "right")
+        c.text(str(round_int(hi)), sx - c.text_width("/", "5x7") - 2, 23, font = "5x7", color = temp_color(hi), align = "right")
 
 def conditions(c, ctx):
-    loc = get_location(c, ctx)
-    if loc == None:
+    d = load_page(c, ctx)
+    if d == None:
         return
-
-    w_resp = fetch_weather(loc["lat"], loc["lon"])
-    if w_resp["status_code"] != 200:
-        draw_error(c, "weather error")
-        return
-
-    cur = w_resp["json"]["current"]
-    time_str = time_of_day_str(cur["time"])
-    draw_header(c, loc["city"], time_str)
-
-    humidity = cur["relative_humidity_2m"]
-    pressure_msl = cur["pressure_msl"]
-    dew_point = cur["dew_point_2m"]
-
-    humidity_str = (str(round_int(humidity)) + "%") if humidity != None else "N/A"
-    humidity_col = humidity_color(humidity) if humidity != None else "#888888"
-    c.text("HUMIDITY".upper(), 2, 11, font = "4x5", color = "white", align = "left")
-    c.text(humidity_str.upper(), 126, 11, font = "4x5", color = humidity_col, align = "right")
-
-    if pressure_msl != None:
-        pressure_str = (format2(pressure_msl * 0.0295299830714) + " IN").upper()
-    else:
-        pressure_str = "N/A"
-    c.text("PRESSURE".upper(), 2, 17, font = "4x5", color = "white", align = "left")
-    c.text(pressure_str, 119, 17, font = "4x5", color = "white", align = "right")
-
-    trend = pressure_trend(loc["lat"], loc["lon"], cur["time"])
-    if trend != None:
-        if trend == "rising":
-            draw_arrow_up(c, 122, 17, "white")
-        elif trend == "falling":
-            draw_arrow_down(c, 122, 17, "white")
-        else:
-            draw_arrow_flat(c, 122, 17, "white")
-
-    dew_str = (str(round_int(dew_point)) + "° F") if dew_point != None else "N/A"
-    dew_col = temp_color(dew_point) if dew_point != None else "#888888"
-    c.text("DEW POINT".upper(), 2, 23, font = "4x5", color = "white", align = "left")
-    c.text(dew_str.upper(), 126, 23, font = "4x5", color = dew_col, align = "right")
-
+    cur = d[1]["current"]
+    hum = cur.get("relative_humidity_2m", None)
+    dew = cur.get("dew_point_2m", None)
+    label(c, "HUMIDITY", 48, 3, "center")
+    if hum != None:
+        unit_after(c, "10x16", str(round_int(hum)), 48, 11, humidity_color(hum), "%")
+    c.line(96, 2, 96, 29, RULE)
+    label(c, "DEW POINT", 144, 3, "center")
+    if dew != None:
+        unit_after(c, "10x16", str(round_int(dew)), 144, 11, temp_color(dew), "F")
 
 def wind(c, ctx):
-    loc = get_location(c, ctx)
-    if loc == None:
+    d = load_page(c, ctx)
+    if d == None:
         return
-
-    w_resp = fetch_weather(loc["lat"], loc["lon"])
-    if w_resp["status_code"] != 200:
-        draw_error(c, "weather error")
-        return
-
-    cur = w_resp["json"]["current"]
-    time_str = time_of_day_str(cur["time"])
-    draw_header(c, loc["city"], time_str)
-
-    speed = cur["wind_speed_10m"]
-    deg = cur["wind_direction_10m"]
+    cur = d[1]["current"]
+    mph = cur.get("wind_speed_10m", 0.0) or 0.0
     gust = cur.get("wind_gusts_10m", None)
-
-    dir_str = CARDINAL_NAMES[compass_index(deg)] if deg != None else "--"
-    speed_str = (str(round_int(speed)) + " MPH") if speed != None else "N/A"
-    wind_val = dir_str + " @ " + speed_str
-    c.text("CURRENT WIND".upper(), 2, 11, font = "4x5", color = "white", align = "left")
-    c.text(wind_val.upper(), 126, 11, font = "4x5", color = "white", align = "right")
-
+    deg = cur.get("wind_direction_10m", 0) or 0
+    if mph < 1:
+        label(c, "WIND", 4, 3)
+        c.text("CALM", 4, 11, font = "10x16", color = WHITE)
+    else:
+        ms = str(round_int(mph))
+        c.text(ms, 4, 4, font = "16x24", color = "#4FA8FF")
+        x = 4 + c.text_width(ms, "16x24") + 2
+        c.text("WIND", x, 5, font = "4x5", color = DIM)
+        c.text("MPH", x, 22, font = "5x7", color = "#4FA8FF")
+        label(c, "FROM", 92, 3, "center")
+        c.text(CARDINAL_NAMES[compass_index(deg)], 92, 11, font = "10x16", color = WHITE, align = "center")
+    c.line(110, 2, 110, 29, RULE)
+    label(c, "GUSTS", 150, 3, "center")
     if gust != None:
-        gust_val = str(round_int(gust)) + " MPH"
-    else:
-        gust_val = "N/A"
-    c.text("GUSTING UP TO".upper(), 2, 17, font = "4x5", color = "white", align = "left")
-    c.text(gust_val.upper(), 126, 17, font = "4x5", color = "white", align = "right")
-
-    daily = w_resp["json"].get("daily", {})
-    high_gust_list = daily.get("wind_gusts_10m_max", [])
-    if len(high_gust_list) > 0 and high_gust_list[0] != None:
-        high_gust_val = str(round_int(high_gust_list[0])) + " MPH"
-    else:
-        high_gust_val = "N/A"
-    c.text("DAILY HIGH GUST".upper(), 2, 23, font = "4x5", color = "white", align = "left")
-    c.text(high_gust_val.upper(), 126, 23, font = "4x5", color = "#888888", align = "right")
-
+        unit_after(c, "10x16", str(round_int(gust)), 150, 11, "#4FA8FF" if gust >= 1 else WHITE, "MPH")
 
 def rainfall(c, ctx):
-    loc = get_location(c, ctx)
-    if loc == None:
+    d = load_page(c, ctx)
+    if d == None:
         return
-
-    w_resp = fetch_weather(loc["lat"], loc["lon"])
-    if w_resp["status_code"] != 200:
-        draw_error(c, "weather error")
-        return
-
-    cur = w_resp["json"]["current"]
-    time_str = time_of_day_str(cur["time"])
-    draw_header(c, loc["city"], time_str)
-
+    loc, cur = d[0], d[1]["current"]
     year, month, day = date_from_iso(cur["time"])
     local_days = days_from_civil(year, month, day)
-
-    jan1_days = days_from_civil(year, 1, 1)
-    day_of_year = local_days - jan1_days
-
+    day_of_year = local_days - days_from_civil(year, 1, 1)
     recent_days = day_of_year if day_of_year <= 92 else 92
     if recent_days < day - 1:
         recent_days = day - 1
-
-    today_total = 0.0
-    month_total = 0.0
-    year_total = 0.0
-
-    # single fetch covers both the month-to-date and year-to-date (<=92 days) windows
-    recent_resp = fetch_precip_recent(loc["lat"], loc["lon"], recent_days)
-    if recent_resp["status_code"] == 200:
-        values = recent_resp["json"]["daily"]["precipitation_sum"]
+    today_total, month_total, year_total = 0.0, 0.0, 0.0
+    recent = fetch_precip_recent(loc["lat"], loc["lon"], recent_days)
+    if recent["status_code"] == 200:
+        values = recent["json"]["daily"]["precipitation_sum"]
         year_total = sum_precip(values)
-        month_values = values[len(values) - day:] if len(values) >= day else values
-        month_total = sum_precip(month_values)
+        month_total = sum_precip(values[len(values) - day:] if len(values) >= day else values)
         if len(values) > 0 and values[-1] != None:
             today_total = values[-1]
-
     if day_of_year > 92:
-        older_end_days = local_days - 93
-        oy, om, od = civil_from_days(older_end_days)
-        start_date = pad_int(year, 4) + "-01-01"
-        end_date = pad_int(oy, 4) + "-" + pad_int(om, 2) + "-" + pad_int(od, 2)
-        archive_resp = fetch_precip_archive(loc["lat"], loc["lon"], start_date, end_date)
-        if archive_resp["status_code"] == 200:
-            year_total += sum_precip(archive_resp["json"]["daily"]["precipitation_sum"])
-
-    c.text("DAILY RAIN".upper(), 2, 11, font = "4x5", color = "white", align = "left")
-    c.text((format2(today_total) + " IN").upper(), 126, 11, font = "4x5", color = "white", align = "right")
-
-    c.text("MONTHLY RAIN".upper(), 2, 17, font = "4x5", color = "white", align = "left")
-    c.text((format2(month_total) + " IN").upper(), 126, 17, font = "4x5", color = "white", align = "right")
-
-    c.text("YEARLY RAIN".upper(), 2, 23, font = "4x5", color = "white", align = "left")
-    c.text((format2(year_total) + " IN").upper(), 126, 23, font = "4x5", color = "white", align = "right")
-
+        oy, om, od = civil_from_days(local_days - 93)
+        arch = fetch_precip_archive(loc["lat"], loc["lon"], pad_int(year, 4) + "-01-01", pad_int(oy, 4) + "-" + pad_int(om, 2) + "-" + pad_int(od, 2))
+        if arch["status_code"] == 200:
+            year_total += sum_precip(arch["json"]["daily"]["precipitation_sum"])
+    months = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"]
+    for i, row in enumerate([["RAIN TODAY", today_total], [months[month - 1] + " RAIN", month_total], [str(year) + " RAIN", year_total]]):
+        cx = 2 + i * 62 + 31
+        label(c, row[0], cx, 3, "center")
+        unit_after(c, "10x16", format2(row[1]) if row[1] < 10 else format1(row[1]), cx, 11, "#4FA8FF" if row[1] > 0 else WHITE, "IN")
+        if i > 0:
+            c.line(2 + i * 62, 2, 2 + i * 62, 29, RULE)
 
 def uv_aqi(c, ctx):
-    loc = get_location(c, ctx)
-    if loc == None:
+    d = load_page(c, ctx)
+    if d == None:
         return
-
-    w_resp = fetch_weather(loc["lat"], loc["lon"])
-    if w_resp["status_code"] != 200:
-        draw_error(c, "weather error")
-        return
-
-    cur = w_resp["json"]["current"]
-    time_str = time_of_day_str(cur["time"])
-    draw_header(c, loc["city"], time_str)
-
-    uv_val = cur.get("uv_index", 0.0)
-    if uv_val == None:
-        uv_val = 0.0
-
-    aqi_val = 0
-    aqi_resp = fetch_air_quality(loc["lat"], loc["lon"])
-    if aqi_resp["status_code"] == 200:
-        raw_aqi = aqi_resp["json"]["current"].get("us_aqi", 0)
-        if raw_aqi != None:
-            aqi_val = round_int(raw_aqi)
-
-    uv_scaled = round_int(uv_val * 10)
-    draw_gauge(c, "UV", str(round_int(uv_val)), uv_scaled, 110, uv_color(uv_val), 4, 11, 30)
-    draw_gauge(c, "AQI", str(aqi_val), aqi_val, 300, aqi_color(aqi_val), 68, 11, 30)
-
+    loc, cur = d[0], d[1]["current"]
+    uv = cur.get("uv_index", 0.0) or 0.0
+    aqi = None
+    aq = fetch_air_quality(loc["lat"], loc["lon"])
+    if aq["status_code"] == 200:
+        aqi = aq["json"]["current"].get("us_aqi", None)
+    label(c, "UV INDEX", 48, 3, "center")
+    num_word(c, str(round_int(uv)), uv_word(uv), 48, uv_color(uv))
+    c.line(96, 2, 96, 29, RULE)
+    label(c, "AIR QUALITY", 144, 3, "center")
+    if aqi != None:
+        num_word(c, str(round_int(aqi)), aqi_word(aqi), 144, aqi_color(aqi))
+    else:
+        c.text("N/A", 144, 13, font = "5x7", color = DIM, align = "center")
 
 def forecast(c, ctx):
-    loc = get_location(c, ctx)
-    if loc == None:
+    d = load_page(c, ctx)
+    if d == None:
         return
-
-    w_resp = fetch_weather(loc["lat"], loc["lon"])
-    if w_resp["status_code"] != 200:
-        draw_error(c, "weather error")
-        return
-
-    data = w_resp["json"]
-    cur = data["current"]
-    time_str = time_of_day_str(cur["time"])
-    draw_header(c, loc["city"], time_str)
-
-    daily = data["daily"]
-    times = daily["time"]
-    codes = daily["weather_code"]
-    maxs = daily["temperature_2m_max"]
-    mins = daily["temperature_2m_min"]
-
-    col_w = 128 // 3
-    count = 0
-    for i in range(1, 4):
-        if i >= len(times):
+    daily = d[1]["daily"]
+    cw = 188 // 4
+    probs = daily.get("precipitation_probability_max", []) or []
+    for i in range(4):
+        if i >= len(daily["time"]):
             break
-        y, m, d = date_from_iso(times[i])
-        days_epoch = days_from_civil(y, m, d)
-        weekday = (days_epoch + 4) % 7
-        cx = count * col_w + col_w // 2
-        count += 1
+        x0 = 2 + i * cw
+        name = "TODAY" if i == 0 else weekday_of(daily["time"][i])
+        p = probs[i] if i < len(probs) else None
+        ps = (str(p) + "%") if p != None and p >= 20 else ""
+        w = c.text_width(name, "4x5") + ((3 + c.text_width(ps, "4x5")) if ps else 0)
+        nx = x0 + (cw - w) // 2 + 1
+        c.text(name, nx, 2, font = "4x5", color = "#E8B04A" if i == 0 else WHITE)
+        if ps:
+            c.text(ps, nx + c.text_width(name, "4x5") + 3, 2, font = "4x5", color = "#4FA8FF")
+        draw_mini_icon(c, wmo_to_cond(daily["weather_code"][i]), x0 + 4, 14)
+        hi, lo = daily["temperature_2m_max"][i], daily["temperature_2m_min"][i]
+        if hi != None:
+            c.text(str(round_int(hi)), x0 + cw - 4, 10, font = "7x12", color = temp_color(hi), align = "right")
+        if lo != None:
+            c.text(str(round_int(lo)), x0 + cw - 4, 22, font = "5x7", color = temp_color(lo), align = "right")
+        if i > 0:
+            c.line(x0, 2, x0, 29, RULE)
 
-        c.text(WEEKDAY_NAMES[weekday].upper(), cx, 8, font = "4x5", color = "white", align = "center")
+def alert_rank(event):
+    # NWS hazard-map priority (1 = most urgent) and color; unlisted events last
+    return NWS_HAZARDS.get(event.upper(), [999, "#C0C0C0"])
 
-        cond = wmo_to_cond(codes[i])
-        draw_mini_icon(c, cond, cx - 6, 14)
+def led_color(hexc):
+    # Some NWS map colors (dark red, maroon...) are too dim on an LED panel;
+    # lift those to a readable brightness, keeping the hue.
+    r, g, b = hex_to_rgb_cw(hexc)
+    m = max(r, g, b)
+    if m >= 170 or m == 0:
+        return hexc
+    k = 200.0 / m
+    return rgb_hex_cw(min(255, int(r * k)), min(255, int(g * k)), min(255, int(b * k)))
 
-        hi = str(round_int(maxs[i])) if maxs[i] != None else "--"
-        lo = str(round_int(mins[i])) if mins[i] != None else "--"
-        c.text((hi + "/" + lo).upper(), cx, 24, font = "5x7", color = "white", align = "center")
+HEXD = "0123456789ABCDEF"
 
+def hex_to_rgb_cw(h):
+    h = h.lstrip("#").upper()
+    v = [HEXD.index(ch) for ch in h.elems()]
+    return v[0] * 16 + v[1], v[2] * 16 + v[3], v[4] * 16 + v[5]
 
-def draw_warning_page(c, ctx, index):
-    loc = get_location(c, ctx)
-    if loc == None:
+def rgb_hex_cw(r, g, b):
+    return "#" + HEXD[r // 16] + HEXD[r % 16] + HEXD[g // 16] + HEXD[g % 16] + HEXD[b // 16] + HEXD[b % 16]
+
+def until_str(iso, now_iso):
+    # "TIL 6:45 PM" today, "TIL SAT 6 AM" another day
+    if not iso:
+        return ""
+    t = time_of_day_str(iso).replace(":00 ", " ")
+    if iso[0:10] == now_iso[0:10]:
+        return "TIL " + t
+    return "TIL " + weekday_of(iso) + " " + t
+
+def alerts(c, ctx):
+    d = load_page(c, ctx)
+    if d == None:
         return
-
-    w_resp = fetch_weather(loc["lat"], loc["lon"])
-    if w_resp["status_code"] != 200:
-        draw_error(c, "weather error")
+    loc, now_iso = d[0], d[1]["current"]["time"]
+    label(c, "NWS ALERTS", 3, 1)
+    feats = get_alert_features(loc["lat"], loc["lon"])
+    # one entry per event type (NWS often sends the same alert for several
+    # segments), most urgent first by the NWS hazard-map priority
+    seen = {}
+    items = []
+    for f in feats:
+        p = f.get("properties", {})
+        ev = str(p.get("event", "ALERT")).upper()
+        if ev in seen:
+            continue
+        seen[ev] = True
+        rank = alert_rank(ev)
+        items.append([rank[0], ev, led_color(rank[1]), p.get("ends", None) or p.get("expires", None)])
+    items = sorted(items, key = lambda it: it[0])
+    if len(items) == 0:
+        c.text("NONE ACTIVE", 96, 12, font = "7x12", color = "#4ADE80", align = "center")
         return
-
-    cur = w_resp["json"]["current"]
-    time_str = time_of_day_str(cur["time"])
-    draw_header(c, loc["city"], time_str)
-
-    features = get_alert_features(loc["lat"], loc["lon"])
-    if index >= len(features):
-        if index > 0 and len(features) > 0:
-            c.text("NO ADDITIONAL".upper(), 64, 13, font = "4x5", color = "#888888", align = "center")
-            c.text("ALERTS".upper(), 64, 19, font = "4x5", color = "#888888", align = "center")
-        else:
-            c.text("NO ACTIVE".upper(), 64, 13, font = "4x5", color = "#888888", align = "center")
-            c.text("WARNINGS".upper(), 64, 19, font = "4x5", color = "#888888", align = "center")
+    if len(items) > 2:
+        c.text("+" + str(len(items) - 2) + " MORE", RX, 1, font = "4x5", color = DIM, align = "right")
+    if len(items) == 1:
+        ev, col, ends = items[0][1], items[0][2], items[0][3]
+        f = "7x12" if c.text_width(ev, "7x12") <= 184 else "5x7"
+        c.text(ev, 96, 10 if f == "7x12" else 12, font = f, color = col, align = "center")
+        c.text(until_str(ends, now_iso), 96, 23, font = "5x7", color = WHITE, align = "center")
         return
+    for i in range(2):
+        ev, col, ends = items[i][1], items[i][2], items[i][3]
+        y = 9 + i * 11
+        u = until_str(ends, now_iso)
+        c.text(u, RX, y + 1, font = "4x5", color = WHITE, align = "right")
+        room = RX - c.text_width(u, "4x5") - 6 - 3
+        f = "5x7" if c.text_width(ev, "5x7") <= room else "4x5"
+        while_ev = ev
+        for _ in range(len(ev)):
+            if c.text_width(while_ev, f) <= room:
+                break
+            while_ev = while_ev[:-1]
+        c.text(while_ev.strip(), 3, y if f == "5x7" else y + 1, font = f, color = col)
 
-    props = features[index]["properties"]
-    warning = {"event": props.get("event", "ALERT"), "expires": props.get("expires", None)}
+NWS_HAZARDS = {
+    "TSUNAMI WARNING": [1, "#FD6347"],
+    "TORNADO WARNING": [2, "#FF0000"],
+    "EXTREME WIND WARNING": [3, "#FF8C00"],
+    "SEVERE THUNDERSTORM WARNING": [4, "#FFA500"],
+    "FLASH FLOOD WARNING": [5, "#8B0000"],
+    "FLASH FLOOD STATEMENT": [6, "#8B0000"],
+    "SEVERE WEATHER STATEMENT": [7, "#00FFFF"],
+    "SHELTER IN PLACE WARNING": [8, "#FA8072"],
+    "EVACUATION IMMEDIATE": [9, "#7FFF00"],
+    "CIVIL DANGER WARNING": [10, "#FFB6C1"],
+    "NUCLEAR POWER PLANT WARNING": [11, "#4B0082"],
+    "RADIOLOGICAL HAZARD WARNING": [12, "#4B0082"],
+    "HAZARDOUS MATERIALS WARNING": [13, "#4B0082"],
+    "FIRE WARNING": [14, "#A0522D"],
+    "CIVIL EMERGENCY MESSAGE": [15, "#FFB6C1"],
+    "LAW ENFORCEMENT WARNING": [16, "#C0C0C0"],
+    "STORM SURGE WARNING": [17, "#B524F7"],
+    "HURRICANE FORCE WIND WARNING": [18, "#CD5C5C"],
+    "HURRICANE WARNING": [19, "#DC143C"],
+    "TYPHOON WARNING": [20, "#DC143C"],
+    "SPECIAL MARINE WARNING": [21, "#FFA500"],
+    "BLIZZARD WARNING": [22, "#FF4500"],
+    "SNOW SQUALL WARNING": [23, "#C71585"],
+    "ICE STORM WARNING": [24, "#8B008B"],
+    "HEAVY FREEZING SPRAY WARNING": [25, "#00BFFF"],
+    "WINTER STORM WARNING": [26, "#FF69B4"],
+    "LAKE EFFECT SNOW WARNING": [27, "#008B8B"],
+    "DUST STORM WARNING": [28, "#FFE4C4"],
+    "BLOWING DUST WARNING": [29, "#FFE4C4"],
+    "HIGH WIND WARNING": [30, "#DAA520"],
+    "TROPICAL STORM WARNING": [31, "#B22222"],
+    "STORM WARNING": [32, "#9400D3"],
+    "TSUNAMI ADVISORY": [33, "#D2691E"],
+    "TSUNAMI WATCH": [34, "#FF00FF"],
+    "AVALANCHE WARNING": [35, "#1E90FF"],
+    "EARTHQUAKE WARNING": [36, "#8B4513"],
+    "VOLCANO WARNING": [37, "#2F4F4F"],
+    "ASHFALL WARNING": [38, "#A9A9A9"],
+    "FLOOD WARNING": [39, "#00FF00"],
+    "COASTAL FLOOD WARNING": [40, "#228B22"],
+    "LAKESHORE FLOOD WARNING": [41, "#228B22"],
+    "ASHFALL ADVISORY": [42, "#696969"],
+    "HIGH SURF WARNING": [43, "#228B22"],
+    "EXTREME HEAT WARNING": [44, "#C71585"],
+    "TORNADO WATCH": [45, "#FFFF00"],
+    "SEVERE THUNDERSTORM WATCH": [46, "#DB7093"],
+    "FLASH FLOOD WATCH": [47, "#2E8B57"],
+    "GALE WARNING": [48, "#DDA0DD"],
+    "FLOOD STATEMENT": [49, "#00FF00"],
+    "EXTREME COLD WARNING": [50, "#0000FF"],
+    "FREEZE WARNING": [51, "#483D8B"],
+    "RED FLAG WARNING": [52, "#FF1493"],
+    "STORM SURGE WATCH": [53, "#DB7FF7"],
+    "HURRICANE WATCH": [54, "#FF00FF"],
+    "HURRICANE FORCE WIND WATCH": [55, "#9932CC"],
+    "TYPHOON WATCH": [56, "#FF00FF"],
+    "TROPICAL STORM WATCH": [57, "#F08080"],
+    "STORM WATCH": [58, "#FFE4B5"],
+    "TROPICAL CYCLONE LOCAL STATEMENT": [59, "#FFE4B5"],
+    "WINTER WEATHER ADVISORY": [60, "#7B68EE"],
+    "AVALANCHE ADVISORY": [61, "#CD853F"],
+    "COLD WEATHER ADVISORY": [62, "#AFEEEE"],
+    "HEAT ADVISORY": [63, "#FF7F50"],
+    "FLOOD ADVISORY": [64, "#00FF7F"],
+    "COASTAL FLOOD ADVISORY": [65, "#7CFC00"],
+    "LAKESHORE FLOOD ADVISORY": [66, "#7CFC00"],
+    "HIGH SURF ADVISORY": [67, "#BA55D3"],
+    "DENSE FOG ADVISORY": [68, "#708090"],
+    "DENSE SMOKE ADVISORY": [69, "#F0E68C"],
+    "SMALL CRAFT ADVISORY": [70, "#D8BFD8"],
+    "BRISK WIND ADVISORY": [71, "#D8BFD8"],
+    "HAZARDOUS SEAS WARNING": [72, "#D8BFD8"],
+    "DUST ADVISORY": [73, "#BDB76B"],
+    "BLOWING DUST ADVISORY": [74, "#BDB76B"],
+    "LAKE WIND ADVISORY": [75, "#D2B48C"],
+    "WIND ADVISORY": [76, "#D2B48C"],
+    "FROST ADVISORY": [77, "#6495ED"],
+    "FREEZING FOG ADVISORY": [78, "#008080"],
+    "FREEZING SPRAY ADVISORY": [79, "#00BFFF"],
+    "LOW WATER ADVISORY": [80, "#A52A2A"],
+    "LOCAL AREA EMERGENCY": [81, "#C0C0C0"],
+    "WINTER STORM WATCH": [82, "#4682B4"],
+    "RIP CURRENT STATEMENT": [83, "#40E0D0"],
+    "BEACH HAZARDS STATEMENT": [84, "#40E0D0"],
+    "GALE WATCH": [85, "#FFC0CB"],
+    "AVALANCHE WATCH": [86, "#F4A460"],
+    "HAZARDOUS SEAS WATCH": [87, "#483D8B"],
+    "HEAVY FREEZING SPRAY WATCH": [88, "#BC8F8F"],
+    "FLOOD WATCH": [89, "#2E8B57"],
+    "COASTAL FLOOD WATCH": [90, "#66CDAA"],
+    "LAKESHORE FLOOD WATCH": [91, "#66CDAA"],
+    "HIGH WIND WATCH": [92, "#B8860B"],
+    "EXTREME HEAT WATCH": [93, "#800000"],
+    "EXTREME COLD WATCH": [94, "#5F9EA0"],
+    "FREEZE WATCH": [95, "#00FFFF"],
+    "FIRE WEATHER WATCH": [96, "#FFDEAD"],
+    "EXTREME FIRE DANGER": [97, "#E9967A"],
+    "911 TELEPHONE OUTAGE": [98, "#C0C0C0"],
+    "COASTAL FLOOD STATEMENT": [99, "#6B8E23"],
+    "LAKESHORE FLOOD STATEMENT": [100, "#6B8E23"],
+    "SPECIAL WEATHER STATEMENT": [101, "#FFE4B5"],
+    "MARINE WEATHER STATEMENT": [102, "#FFDAB9"],
+    "AIR QUALITY ALERT": [103, "#808080"],
+    "AIR STAGNATION ADVISORY": [104, "#808080"],
+    "HAZARDOUS WEATHER OUTLOOK": [105, "#EEE8AA"],
+    "HYDROLOGIC OUTLOOK": [106, "#90EE90"],
+    "SHORT TERM FORECAST": [107, "#98FB98"],
+    "ADMINISTRATIVE MESSAGE": [108, "#C0C0C0"],
+    "TEST": [109, "#F0FFFF"],
+    "CHILD ABDUCTION EMERGENCY": [110, "#FFFFFF"],
+    "BLUE ALERT": [111, "#FFFFFF"],
+}
 
-    c.text(warning["event"].upper(), 64, 9, font = "4x5", color = alert_color(warning["event"]), align = "center")
+MOON_BITMAP = [
+    [0, 0, 0, 1, 1, 1, 1, 0, 0, 0],
+    [0, 0, 1, 1, 1, 1, 0, 0, 0, 0],
+    [0, 1, 1, 1, 1, 0, 0, 0, 0, 0],
+    [1, 1, 1, 1, 0, 0, 0, 0, 0, 0],
+    [1, 1, 1, 1, 0, 0, 0, 0, 0, 0],
+    [1, 1, 1, 1, 0, 0, 0, 0, 0, 0],
+    [1, 1, 1, 1, 1, 0, 0, 0, 0, 0],
+    [0, 1, 1, 1, 1, 1, 0, 0, 0, 1],
+    [0, 1, 1, 1, 1, 1, 1, 1, 1, 0],
+    [0, 0, 0, 1, 1, 1, 1, 1, 0, 0],
+]
 
-    if warning["expires"] != None:
-        expires_str = time_of_day_str(warning["expires"])
-    else:
-        expires_str = "UNKNOWN"
-
-    c.text("EXPIRES".upper(), 2, 20, font = "4x5", color = alert_color(warning["event"]), align = "left")
-    c.text(expires_str.upper(), 126, 20, font = "4x5", color = alert_color(warning["event"]), align = "right")
-
-
-def warning_1(c, ctx):
-    draw_warning_page(c, ctx, 0)
-
-
-def warning_2(c, ctx):
-    draw_warning_page(c, ctx, 1)
+def draw_moon(c, x, y):
+    c.bitmap(MOON_BITMAP, x, y, "#DDE6F5")
