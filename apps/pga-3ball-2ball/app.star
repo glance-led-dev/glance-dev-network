@@ -369,7 +369,7 @@ def live_model(ctx, favorites):
             output.append(group)
             continue
         courses = [c for c in tee.get("courses") or [] if c.get("id") == group["courseId"]]
-        if len(courses) != 1 or len(group.get("players") or []) < 2 or len(group.get("players") or []) > 3:
+        if len(courses) != 1 or len(group.get("players") or []) < 1 or len(group.get("players") or []) > 3:
             return result("error", "GROUP DATA INCOMPLETE", "RETRY NEXT REFRESH")
         course = courses[0]
         if not course.get("courseName"):
