@@ -1143,9 +1143,14 @@ def current(c, ctx):
             c.text(("+" if ch >= 0 else "") + format1(ch) + "F", RX, ROWS[0], font = "5x7", color = "#FF9F2E" if ch >= 1 else ("#4FA8FF" if ch <= -1 else WHITE), align = "right")
         else:
             c.text("-", RX, ROWS[0], font = "5x7", color = DIM, align = "right")
-    # Today's high and low with times: measured so far (station history
-    # since midnight) merged with the hourly forecast for the rest of today.
+    # Today's high and low so far, with times, from the station's own
+    # history since midnight.
     hi, hi_t, lo, lo_t = day_extremes(station, fc, d[3])
+    # the live reading can be newer than the last history sample
+    if hi != None and temp > hi:
+        hi, hi_t = temp, d[3]
+    if lo != None and temp < lo:
+        lo, lo_t = temp, d[3]
     tz = station["tz_offset_min"]
     for i, row in enumerate([["HIGH", hi, hi_t], ["LOW", lo, lo_t]]):
         y = ROWS[i + 1]
@@ -1161,6 +1166,7 @@ def current(c, ctx):
         c.text(num, x, y, font = "5x7", color = col, align = "right")
 
 def day_extremes(station, fc, now):
+    # highest / lowest air temp the station has measured since local midnight
     tz = station["tz_offset_min"]
     hi, hi_t, lo, lo_t = None, 0, None, 0
     if station["device_id"] != None and now > 0:
@@ -1174,16 +1180,6 @@ def day_extremes(station, fc, now):
                     hi, hi_t = row[7], row[0]
                 if lo == None or row[7] < lo:
                     lo, lo_t = row[7], row[0]
-    today = (now + tz * 60) // 86400
-    for h in (fc.get("forecast", {}).get("hourly", []) or [])[:25]:
-        t = h.get("time", 0)
-        v = h.get("air_temperature", None)
-        if v == None or t <= now or (t + tz * 60) // 86400 != today:
-            continue
-        if hi == None or v > hi:
-            hi, hi_t = v, t
-        if lo == None or v < lo:
-            lo, lo_t = v, t
     if hi == None:
         return None, 0, None, 0
     return c_to_f(hi), hi_t, c_to_f(lo), lo_t

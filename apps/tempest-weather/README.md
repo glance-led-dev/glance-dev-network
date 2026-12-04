@@ -6,7 +6,7 @@ Live readings from your own WeatherFlow Tempest station, laid out as clean text 
 
 | page | headline | readings |
 |---|---|---|
-| `current` (NOW) | station name and time | temperature, feels-like (or the last hour's change when they match), today's high and low with times |
+| `current` (NOW) | station name and time | temperature, feels-like (or the last hour's change when they match), the high and low your station has measured today, with times |
 | `conditions` (AIR) | pressure rising / falling / steady, plus a comfort word | pressure, 3 and 24 hour change, dew point, wet bulb, humidity |
 | `wind` (WIND) | strongest gust expected in the next 12 hours | speed, direction, gusts, today's peak gust and time, breeze scale |
 | `rainfall` (RAIN) | raining now / dry and when rain is next likely | today, last hour, yesterday, rain time, chance today, next 48 hours |
@@ -35,7 +35,6 @@ Type `DEMO` as the token to see sample data.
 ## Notes
 
 - Everything comes from WeatherFlow: your station's live readings and history, plus its forecast for your station.
-- Today's high and low merge what your station has measured since midnight with the forecast for the rest of the day.
 
 ---
 
