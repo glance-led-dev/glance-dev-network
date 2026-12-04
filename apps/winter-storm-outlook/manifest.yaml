@@ -1,0 +1,28 @@
+id: winter-storm-outlook
+name: Winter Storm Outlook
+author: cfdmb
+description: 7-day winter storm odds for your zip from the NWS Weather Prediction Center - impact odds by day, snow and ice odds, winter alerts, a US map and the week's hot spots. Lower 48.
+category: Weather
+width: 192
+height: 32
+refresh: 1800
+pages:
+  - intro
+  - week
+  - snow
+  - impacts
+  - alerts
+  - us_map
+  - hot_spots
+  - wpc
+inputs:
+  - key: zip
+    type: string
+    label: Zip code
+    default: "27947"
+  - key: colors
+    type: string
+    app_input_type: dropdown
+    label: Colors
+    choices: [wpc, ice]
+    default: wpc
