@@ -1310,8 +1310,16 @@ def wind(c, ctx):
         return
     station, obs, fc, now = d[0], d[1], d[2], d[3]
     cur = fc.get("current_conditions", {})
-    mph = cur.get("wind_avg", 0.0) or 0.0
-    gust = cur.get("wind_gust", None)
+    # live station wind (m/s, whatever units_wind asks) over the forecast
+    # pipeline's smoothed current_conditions (already mph)
+    if obs.get("wind_avg", None) != None:
+        mph = mps_to_mph(obs["wind_avg"])
+        gust = mps_to_mph(obs["wind_gust"]) if obs.get("wind_gust", None) != None else None
+        deg = obs.get("wind_direction", 0) or 0
+    else:
+        mph = cur.get("wind_avg", 0.0) or 0.0
+        gust = cur.get("wind_gust", None)
+        deg = cur.get("wind_direction", 0) or 0
     tz = station["tz_offset_min"]
     # strongest gust the station has measured since local midnight
     # (device history row: [epoch, lull, avg, gust, ...], m/s)
@@ -1324,7 +1332,6 @@ def wind(c, ctx):
                 if len(row) > 3 and row[0] >= midnight and row[3] != None and (top == None or row[3] > top):
                     top, top_t = row[3], row[0]
     top = mps_to_mph(top) if top != None else None
-    deg = cur.get("wind_direction", 0) or 0
     card = CARDINAL_NAMES[compass_index(deg)]
     col = WHITE if mph < 1 else wind_color(mph)
 
