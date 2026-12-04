@@ -1,41 +1,46 @@
-# WNBA Leaders (128x32)
+# WNBA Leaders (192x32)
 #
-# The top 3 league-wide leaders in one stat per page (Points, Rebounds,
-# Assists, Steals, Blocks, Field Goal Pct, Three-Point Pct, Free Throw
-# Pct) - the whole league, no conference split. Data from ESPN's public
-# stats-by-athlete API (site.web.api.espn.com) - no key required. Same
-# scorebook layout and team-badge system as the MLB/NFL/NHL sibling apps,
-# with basketball colors and stats.
-#
-# Basketball leaders are conventionally shown as per-game averages (PPG/
-# RPG/APG/SPG/BPG), not season totals, so the 5 counting-stat pages use
-# ESPN's own avg* fields directly rather than a raw total. The three
-# shooting-percentage pages rely on ESPN's isqualified=true flag, which
-# works correctly for this endpoint: an unqualified sort puts a bench
-# player who made their only shot of the season at a flukey 100% on top,
-# but isqualified=true filters that out and surfaces real, meaningful-
-# volume shooters instead. No pooled/computed workaround is needed here.
+# The top 3 per-game and shooting leaders in one stat per page (Points,
+# Rebounds, Assists, Steals, Blocks, FG Pct, 3PT Pct, FT Pct), for the whole
+# WNBA, the East, or the West - regular season or playoffs. Data from ESPN's
+# public stats-by-athlete API (site.web.api.espn.com) - no key required.
+# Sibling app to nba-leaders.
 #
 # Pages in this SDK are a fixed list declared in the manifest, so all 8
 # category pages always exist.
 #
-# DESIGN. Same scorebook as the sibling apps, on a black ground. The top
-# row opens on a plain "WNBA" badge in the league's own orange - a single
-# fixed color rather than a split pill, since there's no conference input
-# to distinguish - then the stat in white and the season in gray. Under
-# it, three rows: the rank in gray, a team badge, the last name in white,
-# and the number in white against the right edge. The badge is how a fan
-# spots their team across a room: the team's code in its own two colors,
-# like a jersey. Everything stays 6px inside both edges so the app reads
-# as its own unit in the stream.
+# STATS. Auto (the default) shows the playoffs from the first playoff game
+# to the end of the Finals and the regular season otherwise; Regular season
+# and Playoffs pin one. Between seasons the latest regular season is last
+# year's; the Playoffs setting shows last fall's until this year's start.
+# Season dates come from ESPN's own season calendar. ESPN names a WNBA
+# season by its calendar year.
+#
+# ESPN's WNBA stats ignore a conference filter, so East / West boards read
+# the league list and keep the players whose team is in that conference.
+#
+# Regular season boards use ESPN's qualified list (isqualified=true). ESPN
+# applies no minimum to playoff stats, so a starter on a team swept in the
+# first round can sit on top all fall. Here the playoff bar is one number for
+# everyone: the fewest playoff games played by a team still alive in the
+# current round, frozen when the Finals start. Per-game pages need that many
+# games; the shooting pages need the WNBA's regular-season makes rate (110
+# FG, 30 3PT, 55 FT over 44 games) times that many games. The header shows
+# the bar where the season would be ("5+ GP", "13+ FGM").
+#
+# DESIGN. The nba-leaders scorebook, on a black ground. The top row opens on
+# a WNBA ball (orange and oatmeal panels) in 9x9 pixel art, then an EAST
+# blue / WEST red chip when a conference is picked, the stat in white and the
+# season in gray (with PLAYOFFS in gold). Under it, three rows: the rank in
+# gray, a team badge, the player's name in white (initial and last name if
+# the full name won't fit), and the number in white against the right edge.
+# The badge is the team's code in its own two colors, like a jersey.
+# Everything stays 6px inside both edges so the app reads as its own unit
+# in the stream.
 
-# id: [code, fill, ink]. Fill is the color the team wears most, ink its
-# accent - both taken directly from ESPN's own team color/alternateColor
-# fields. Two inks are swapped for a brighter, higher-contrast color where
-# the literal ESPN pair is too close in brightness to read as text on this
-# fill at 4x5 (brightness delta < 60): the Dream (red fill, a medium blue
-# too close in brightness) and the Tempo (two dark colors, neither bright
-# enough to read) - both pushed to plain white.
+# ESPN team id: [code, fill, ink]. Fill and ink come from ESPN's own
+# color/alternateColor fields; the Dream and Tempo inks are pushed to white
+# where the literal pair is too close in brightness to read at 4x5.
 TEAMS = {
     20: ["ATL", "#E31837", "#FFFFFF"],   # Dream: red, white
     19: ["CHI", "#5091CD", "#FFD520"],   # Sky: blue, yellow
@@ -54,25 +59,52 @@ TEAMS = {
     16: ["WSH", "#E03A3E", "#002B5C"],   # Mystics: red, navy
 }
 
+CONFERENCE_ID = {"East": "1", "West": "2"}
+CONFERENCE_TEAMS = {
+    "East": [20, 19, 18, 5, 9, 131935, 16],          # ATL CHI CON IND NY TOR WSH
+    "West": [3, 129689, 17, 6, 8, 11, 132052, 14],   # DAL GS LV LA MIN PHX POR SEA
+}
+
 # ---------- palette & grid ----------
 
 INK = "#F4F7FF"      # names, live numbers, the stat title
-DIM = "#6E7A94"       # ranks, season, sub-lines
-AMBER = "#E8B04A"     # the one attention state (feed offline)
-WNBA_ORANGE = "#FF6B00"
+DIM = "#6E7A94"      # ranks, season, sub-lines
+AMBER = "#E8B04A"    # the one attention state (feed offline)
+GOLD = "#F2C14E"     # PLAYOFFS in the header
+EAST_BLUE = "#2A66D9"
+WEST_RED = "#D22D3A"
+BALL = "#F26A1B"
+OATMEAL = "#F2E3C6"
 
 PAD = 6              # scroll safe zone, both edges
 RANK_W = 5           # one 5x7 digit
 BADGE_X = PAD + RANK_W + 2  # 13
 BADGE_H = 7
 NAME_GAP = 2
-GAP = 3              # blank px between a name and its value
+GAP = 4              # blank px between a name and its value
 ROW_Y = [9, 17, 25]  # three 7px rows, 1px apart, under the 8px header row
-HEAD_Y = 2           # 4x5 header text, centered on the badge
+HEAD_Y = 2           # 4x5 header text, centered on the ball
 
-# Names get one font per page, not per row: a long last name in 4x7 beside a
-# short one in 5x7 reads as a mistake. 5x7 when every name on the page fits,
-# else 4x7, then a hard clip.
+# A WNBA ball at 9x9: orange with its seams in the league's oatmeal, so on
+# the LED it reads as the two-tone WNBA ball. Its last row sits in the 1px
+# gap above the first leader row.
+LOGO = """
+...OOO...
+.OKOKOKO.
+.KOOKOOK.
+OKOOKOOKO
+KKKKKKKKK
+OKOOKOOKO
+.KOOKOOK.
+.OKOKOKO.
+...OOO...
+"""
+LOGO_W = 9
+LOGO_LEGEND = {"O": BALL, "K": OATMEAL}
+
+# Names get one font per page, not per row: a long last name in 4x7 beside
+# a short one in 5x7 reads as a mistake. 5x7 when every name on the page
+# fits, else 4x7, then a hard clip.
 NAME_FONTS = ["5x7", "4x7"]
 VALUE_FONT = "5x7"
 
@@ -92,6 +124,9 @@ ACCENT_MAP = {
     "ó": "o", "ò": "o", "ô": "o", "ö": "o", "õ": "o",
     "ú": "u", "ù": "u", "û": "u", "ü": "u",
     "ñ": "n", "ç": "c", "ý": "y",
+    "Č": "C", "č": "c", "Ć": "C", "ć": "c", "Š": "S", "š": "s",
+    "Ž": "Z", "ž": "z", "Đ": "D", "đ": "d", "Ņ": "N", "ņ": "n",
+    "Ģ": "G", "ģ": "g", "Ū": "U", "ū": "u", "Ā": "A", "ā": "a",
 }
 
 def strip_accents(s):
@@ -121,24 +156,144 @@ def blend(a, b, pct):
 
 # ---------- network (keyless) ----------
 
-def fetch_leaders(sort_key, qualified = False, limit = 32):
-    return http.get(
-        "https://site.web.api.espn.com/apis/common/v3/sports/basketball/wnba/statistics/byathlete",
-        params = {
-            "region": "us",
-            "lang": "en",
-            "contentorigin": "espn",
-            "isqualified": "true" if qualified else "false",
-            "seasontype": "2",
-            "sort": sort_key + ":desc",
-            "limit": str(limit),
-        },
-        # matches manifest.yaml's refresh - keep in sync
-        ttl_seconds = 14400,
-    )
+STATS_API = "https://site.web.api.espn.com/apis/common/v3/sports/basketball/wnba/statistics/byathlete"
+CORE_API = "https://sports.core.api.espn.com/v2/sports/basketball/leagues/wnba/seasons/"
+STANDINGS = "https://site.web.api.espn.com/apis/v2/sports/basketball/wnba/standings"
+TTL = 10800          # matches manifest.yaml's refresh - keep in sync
+DAY = 86400
+MODES = ["Auto", "Regular season", "Playoffs"]
+PLAYOFF_PAGE = 50    # athletes per playoff request: ~650 KB of the 1 MB cap
 
-def season_of(resp):
-    return str((resp.get("json") or {}).get("currentSeason", {}).get("displayName") or "")
+def conference_choice(ctx):
+    v = ctx.inputs.get("conference", "WNBA")
+    return v if v in CONFERENCE_ID else "WNBA"
+
+def mode_choice(ctx):
+    v = ctx.inputs.get("stats", "Auto")
+    return v if v in MODES else "Auto"
+
+def get_json(url, params, ttl):
+    resp = http.get(url, params = params, ttl_seconds = ttl)
+    if resp["status_code"] != 200 or type(resp["json"]) != "dict":
+        return None
+    return resp["json"]
+
+def today(ctx):
+    m = ctx.now.month
+    dd = ctx.now.day
+    return str(ctx.now.year) + "-" + ("0" if m < 10 else "") + str(m) + "-" + ("0" if dd < 10 else "") + str(dd)
+
+def season_type_dates(year, kind):
+    # [start, end] as YYYY-MM-DD for one ESPN season type (2 regular, 3
+    # postseason), or None offline.
+    d = get_json(CORE_API + str(year) + "/types/" + kind, {"lang": "en", "region": "us"}, DAY)
+    if d == None:
+        return None
+    return [str(d.get("startDate", "9999"))[:10], str(d.get("endDate", "0000"))[:10]]
+
+def which_season(ctx):
+    # [season year, "2" regular or "3" playoffs] for this panel, or None
+    # offline. A WNBA season is one calendar year (May to the fall Finals).
+    t = today(ctx)
+    year = ctx.now.year
+    post = season_type_dates(year, "3")
+    if post == None:
+        return None
+    mode = mode_choice(ctx)
+    if mode == "Playoffs":
+        return [year if post[0] <= t else year - 1, "3"]
+    if mode == "Auto" and post[0] <= t and t <= post[1]:
+        return [year, "3"]
+    reg = season_type_dates(year, "2")
+    if reg == None:
+        return None
+    return [year if reg[0] <= t else year - 1, "2"]
+
+def season_label(year):
+    return str(year)
+
+def fetch_athletes(year, kind, conf, sort_key, qualified, limit, page = 1):
+    # [athletes, {category: [stat names]}], or None offline.
+    params = {
+        "page": str(page),
+        "region": "us",
+        "lang": "en",
+        "contentorigin": "espn",
+        "season": str(year),
+        "seasontype": kind,
+        "isqualified": "true" if qualified else "false",
+        "sort": sort_key + ":desc",
+        "limit": str(limit),
+    }
+    d = get_json(STATS_API, params, TTL)
+    if d == None:
+        return None
+    names = {}
+    for cat in d.get("categories") or []:
+        names[cat.get("name", "")] = cat.get("names") or []
+    athletes = d.get("athletes") or []
+    if conf in CONFERENCE_TEAMS:
+        keep = CONFERENCE_TEAMS[conf]
+        athletes = [a for a in athletes if int((a.get("athlete") or {}).get("teamId") or -1) in keep]
+    return [athletes, names, len(d.get("athletes") or [])]
+
+def stat_of(athlete, names, category, field):
+    # One stat's display string ("33.5", "47.6"), or "".
+    for cat in athlete.get("categories") or []:
+        if cat.get("name") == category:
+            fields = names.get(category, [])
+            totals = cat.get("totals") or []
+            for i in range(min(len(fields), len(totals))):
+                if fields[i] == field:
+                    return str(totals[i])
+    return ""
+
+def playoff_round(wins):
+    # Series are best of 3, 5 and 7: 2, 5 and 9 total wins close rounds 1-3.
+    if wins < 2:
+        return 0
+    if wins < 5:
+        return 1
+    return 2
+
+def fewest_games_alive(ctx, year):
+    # The bar's game count: the fewest playoff games played by a team still
+    # in the current round, from ESPN's playoff standings. A team's playoff
+    # wins say which round it's in (0 = 1st round). The current round is the
+    # first one not yet fully decided: 4 and 2 teams reach rounds 2 and 3. A
+    # team knocked out this round still counts until the round ends, so the
+    # bar can sit a game below the strict "still alive" count. It stops
+    # rising when the Finals start.
+    d = get_json(STANDINGS, {"season": str(year), "seasontype": "3"}, TTL)
+    if d == None:
+        return None
+    teams = []   # [round, games, wins]
+    for conf in d.get("children") or []:
+        for e in (conf.get("standings") or {}).get("entries") or []:
+            st = {}
+            for x in e.get("stats") or []:
+                st[x.get("name", "")] = x.get("value", 0) or 0
+            w, l = int(st.get("wins", 0)), int(st.get("losses", 0))
+            if w + l > 0:
+                teams.append([playoff_round(w), w + l, w])
+    if len(teams) < 8:
+        # Day 1 of the 1st round: some teams haven't tipped off yet.
+        return 0
+    current = 0
+    for r in range(2):
+        if len([t for t in teams if t[0] >= r + 1]) < [4, 2][r]:
+            break
+        current = r + 1
+    if current == 2:
+        # Frozen for the Finals: both finalists have played the same Finals
+        # games, so the bar is the fewest games either played through the
+        # semifinals.
+        finalists = [t for t in teams if t[0] >= 2]
+        finals = 0
+        for t in finalists:
+            finals += t[2] - 5
+        return min([t[1] for t in finalists]) - finals
+    return min([t[1] for t in teams if t[0] >= current])
 
 # ---------- text helpers ----------
 
@@ -173,25 +328,36 @@ def short_name(c, name, maxw):
 
 # ---------- chrome ----------
 
-def league_chip(c, x):
-    # 7px pill opening the header: 4x5 text with 1px of fill above and
-    # below, 2px either side. Always the same orange - there's no
-    # conference input, so no second state to distinguish.
-    w = c.text_width("WNBA", "4x5") + 4
-    c.round_rect(x, 1, x + w - 1, 7, 1, fill = WNBA_ORANGE)
-    c.text("WNBA", x + 2, HEAD_Y, font = "4x5", color = "white")
+def conference_chip(c, conf, x):
+    # 7px pill beside the ball: 4x5 text with 1px of fill above and below,
+    # 2px either side.
+    label = conf.upper()
+    w = c.text_width(label, "4x5") + 4
+    c.round_rect(x, 1, x + w - 1, 7, 1, fill = EAST_BLUE if conf == "East" else WEST_RED)
+    c.text(label, x + 2, HEAD_Y, font = "4x5", color = "white")
     return x + w
 
-def header(c, titles, season):
+def header(c, conf, titles, season, post):
     # titles runs longest first; the header takes the first that fits beside
-    # the badge and season.
+    # the ball, chip and season. A playoff board says so in gold after the
+    # season.
     right = c.width - PAD - 1
-    x = league_chip(c, PAD) + 3
+    c.sprite(LOGO, PAD, 0, legend = LOGO_LEGEND)
+    x = PAD + LOGO_W + 3
+    if conf in CONFERENCE_ID:
+        x = conference_chip(c, conf, x) + 3
     sw = 0
-    if season != "":
+    if post:
+        pw = c.text_width("PLAYOFFS", "4x5")
+        c.text("PLAYOFFS", right, HEAD_Y, font = "4x5", color = GOLD, align = "right")
+        sw = pw
+        if season != "":
+            sw += 4 + c.text_width(season, "4x5")
+            c.text(season, right - pw - 4, HEAD_Y, font = "4x5", color = DIM, align = "right")
+    elif season != "":
         sw = c.text_width(season, "4x5")
         c.text(season, right, HEAD_Y, font = "4x5", color = DIM, align = "right")
-    room = right - sw - 2 - x
+    room = right - sw - 3 - x
     title = clip(c, titles[-1], "4x5", room)
     for t in titles:
         if c.text_width(t, "4x5") <= room:
@@ -201,7 +367,7 @@ def header(c, titles, season):
 
 def message(c, head, sub, head_color):
     # Sits in the band under the header row, so a failed page still says
-    # which stat it is.
+    # which stat and conference it is.
     w = c.width - 2 * PAD
     c.text(clip(c, head, "5x7", w), c.width // 2, 12, font = "5x7", color = head_color, align = "center")
     c.text(clip(c, sub, "4x5", w), c.width // 2, 23, font = "4x5", color = DIM, align = "center")
@@ -212,10 +378,10 @@ def team_style(team_id, team_abbr):
     t = TEAMS.get(team_id)
     if t:
         return t
-    # A club this table doesn't know (a bad/missing id, or a brand-new
-    # expansion team not yet added): a neutral badge with whatever code
-    # ESPN handed us beats a blank.
-    return [team_abbr.upper() or "?", "#444444", "#FFFFFF"]
+    # A team this table doesn't know (a bad/missing id, or an expansion team
+    # not yet added): a neutral badge with whatever code ESPN handed us
+    # beats a blank.
+    return [team_abbr.upper()[:3] or "?", "#444444", "#FFFFFF"]
 
 def badge_width(c):
     # One width for every badge so the names start on one column: the
@@ -235,19 +401,116 @@ def badge(c, x, y, w, style):
 
 # ---------- the leaderboard ----------
 
-def render_leaders(c, titles, season, leaders):
-    header(c, titles, season)
-    if len(leaders) == 0:
-        return message(c, "NO STATS YET", "CHECK BACK IN SEASON", INK)
+def to_num(v):
+    # "33.5", "12" -> a number; anything else ("-", "") -> None.
+    t = str(v)
+    if t == "" or t == "." or t == "-":
+        return None
+    for i in range(len(t)):
+        if t[i] not in "0123456789.":
+            return None
+    return float(t)
 
+def ranked(rows):
+    # rows: [value, tiebreak, athlete], best first. Top 3 with zero values
+    # dropped; ties share a rank (1, 2, 2).
+    rows = [r for r in rows if r[0] > 0]
+    rows = sorted(rows, key = lambda r: (-r[0], -r[1]))
+    out = []
+    for i in range(min(len(ROW_Y), len(rows))):
+        better = len([r for r in rows if r[0] > rows[i][0]])
+        out.append([better + 1, rows[i][0], rows[i][2]])
+    return out
+
+def display_name(c, athlete, room):
+    # The longest form that fits in the main font: "CAITLIN CLARK", then
+    # "C. CLARK", then "CLARK"; a double-barrelled last name that still
+    # won't fit keeps its last half.
+    last = strip_accents(str(athlete.get("lastName", "?"))).upper()
+    full = strip_accents(str(athlete.get("displayName", ""))).upper()
+    forms = [full, full[:1] + ". " + last] if full != "" else []
+    for f in forms:
+        if c.text_width(f, NAME_FONTS[0]) <= room:
+            return f
+    return short_name(c, last, room)
+
+def ceil(x):
+    return int(x) + (1 if x > int(x) else 0)
+
+def leaderboard(c, ctx, category, field, makes, rate, titles):
+    # makes/rate: for a shooting page, the made-shots field and the WNBA's
+    # makes-per-game minimum; "" and 0 for a per-game page.
+    c.clear()
+    conf = conference_choice(ctx)
+    which = which_season(ctx)
+    if which == None:
+        # No feed, so no season to vouch for - the ball and stat still say
+        # which page this is.
+        header(c, conf, titles, "", False)
+        return message(c, "STATS OFFLINE", "TRYING AGAIN SOON", AMBER)
+    year, kind = which[0], which[1]
+    post = kind == "3"
+    label = season_label(year)
     rows = []
-    for i in range(len(leaders)):
-        e = leaders[i]
-        rows.append({
-            "rank": str(e["rank"]),
-            "style": team_style(e["team_id"], e["team_abbr"]),
-            "name": strip_accents(e["name"]).upper(),
-            "value": str(e["value"]).upper(),
+    if post:
+        games = fewest_games_alive(ctx, year)
+        if games == None:
+            header(c, conf, titles, "", True)
+            return message(c, "STATS OFFLINE", "TRYING AGAIN SOON", AMBER)
+        need = ceil(games * rate) if makes != "" else games
+        if games > 0:
+            label = str(need) + "+ " + ("GP" if makes == "" else {"avgFieldGoalsMade": "FGM", "avgThreePointFieldGoalsMade": "3PM", "avgFreeThrowsMade": "FTM"}[makes])
+        # Read the playoff list sorted on this stat 50 at a time (a long
+        # list can pass the 1 MB body cap): the first 3 that clear the bar
+        # are the leaders, usually in the first page.
+        for page in range(1, 6):
+            got = fetch_athletes(year, "3", conf, category + "." + field, False, PLAYOFF_PAGE, page)
+            if got == None:
+                header(c, conf, titles, "", True)
+                return message(c, "STATS OFFLINE", "TRYING AGAIN SOON", AMBER)
+            athletes, names = got[0], got[1]
+            for a in athletes:
+                v = to_num(stat_of(a, names, category, field))
+                gp = to_num(stat_of(a, names, "general", "gamesPlayed")) or 0
+                volume = gp
+                if makes != "":
+                    # ESPN gives WNBA makes per game only, so total = avg x games.
+                    volume = (to_num(stat_of(a, names, "offensive", makes)) or 0) * gp + 0.01
+                if v == None or volume < need:
+                    continue
+                rows.append([v, volume, a])
+            if len(rows) >= len(ROW_Y) or got[2] < PLAYOFF_PAGE:
+                break
+    else:
+        # ESPN's qualified list, already sorted on this stat.
+        # A conference board filters the league list, so read deeper for it.
+        got = fetch_athletes(year, "2", conf, category + "." + field, True, 30 if conf in CONFERENCE_TEAMS else 10)
+        if got == None:
+            header(c, conf, titles, "", False)
+            return message(c, "STATS OFFLINE", "TRYING AGAIN SOON", AMBER)
+        athletes, names = got[0], got[1]
+        for i in range(len(athletes)):
+            v = to_num(stat_of(athletes[i], names, category, field))
+            if v != None:
+                rows.append([v, -i, athletes[i]])
+    header(c, conf, titles, label, post)
+    top = ranked(rows)
+    if len(top) == 0:
+        # Before opening night or the first playoff game there's simply no
+        # leaderboard - not an error.
+        if post:
+            return message(c, "NO PLAYOFF STATS YET", "FIRST TIP SOON", INK)
+        return message(c, "NO STATS YET", "BACK ON OPENING NIGHT", INK)
+
+    draw = []
+    for rank, v, a in top:
+        athlete = a.get("athlete") or {}
+        tid = athlete.get("teamId")
+        draw.append({
+            "rank": str(rank),
+            "style": team_style(int(tid) if tid != None else -1, str(athlete.get("teamShortName", ""))),
+            "athlete": athlete,
+            "value": stat_of(a, names, category, field),
         })
 
     # Values right-aligned on the edge and measured first; the names get
@@ -256,103 +519,43 @@ def render_leaders(c, titles, season, leaders):
     bw = badge_width(c)
     name_x = BADGE_X + bw + NAME_GAP
     valw = 0
-    for r in rows:
+    for r in draw:
         valw = max(valw, c.text_width(r["value"], VALUE_FONT))
     room = right - valw - GAP - name_x + 1
-    for r in rows:
-        r["name"] = short_name(c, r["name"], room)
-    font = page_font(c, [r["name"] for r in rows], room)
+    for r in draw:
+        r["name"] = display_name(c, r["athlete"], room)
+    font = page_font(c, [r["name"] for r in draw], room)
 
-    for i in range(len(rows)):
-        r = rows[i]
+    for i in range(len(draw)):
+        r = draw[i]
         y = ROW_Y[i]
         c.text(clip(c, r["rank"], "5x7", RANK_W), PAD + RANK_W // 2, y, font = "5x7", color = DIM, align = "center")
         badge(c, BADGE_X, y, bw, r["style"])
         c.text(clip(c, r["name"], font, room), name_x, y, font = font, color = INK)
         c.text(clip(c, r["value"], VALUE_FONT, valw), right, y, font = VALUE_FONT, color = INK, align = "right")
 
-def is_positive(v):
-    # A zero-value entry means the stat hasn't actually happened for that
-    # player yet, not a real ranked performance - the rest of the row(s)
-    # should stay blank rather than fill with padding.
-    s = str(v)
-    if s == "" or s == "-":
-        return False
-    return float(s) > 0.0
-
-def rank_candidates(candidates):
-    # Competition-style ranking (1,2,3 or 1,2,2 on a tie) - ESPN's
-    # byathlete endpoint doesn't hand us a rank directly, so it's computed
-    # here from the already-sorted value order instead.
-    leaders = []
-    prev_value = None
-    prev_rank = 0
-    for entry in candidates:
-        if not is_positive(entry["value"]):
-            continue
-        position = len(leaders) + 1
-        rank = prev_rank if prev_value != None and entry["value"] == prev_value else position
-        prev_value = entry["value"]
-        prev_rank = rank
-        entry["rank"] = rank
-        leaders.append(entry)
-        if len(leaders) >= len(ROW_Y):
-            break
-    return leaders
-
-def draw_leaderboard(c, sort_key, category_name, idx, titles, qualified = False):
-    c.clear()
-
-    resp = fetch_leaders(sort_key, qualified = qualified)
-    if resp["status_code"] != 200 or resp["json"] == None:
-        header(c, titles, "")
-        return message(c, "STATS OFFLINE", "TRYING AGAIN SOON", AMBER)
-
-    athletes = resp["json"].get("athletes", [])
-    candidates = []
-    for a in athletes:
-        athlete = a.get("athlete", {})
-        team_id = athlete.get("teamId", -1)
-        team_id = int(team_id) if team_id != None else -1
-        value = ""
-        for cat in a.get("categories", []):
-            if cat.get("name") == category_name:
-                totals = cat.get("totals", [])
-                if idx < len(totals):
-                    value = totals[idx]
-        candidates.append({
-            "name": strip_accents(athlete.get("lastName", "?")),
-            "team_id": team_id,
-            "team_abbr": athlete.get("teamShortName", ""),
-            "value": value,
-        })
-        if len(candidates) >= len(ROW_Y):
-            break
-
-    render_leaders(c, titles, season_of(resp), rank_candidates(candidates))
-
 # ---------- pages ----------
 
 def points(c, ctx):
-    draw_leaderboard(c, "offensive.avgPoints", "offensive", 1, ["POINTS"])
+    leaderboard(c, ctx, "offensive", "avgPoints", "", 0, ["POINTS PER GAME", "POINTS"])
 
 def rebounds(c, ctx):
-    draw_leaderboard(c, "general.avgRebounds", "general", 5, ["REBOUNDS"])
+    leaderboard(c, ctx, "general", "avgRebounds", "", 0, ["REBOUNDS PER GAME", "REBOUNDS"])
 
 def assists(c, ctx):
-    draw_leaderboard(c, "offensive.avgAssists", "offensive", 11, ["ASSISTS"])
+    leaderboard(c, ctx, "offensive", "avgAssists", "", 0, ["ASSISTS PER GAME", "ASSISTS"])
 
 def steals(c, ctx):
-    draw_leaderboard(c, "defensive.avgSteals", "defensive", 0, ["STEALS"])
+    leaderboard(c, ctx, "defensive", "avgSteals", "", 0, ["STEALS PER GAME", "STEALS"])
 
 def blocks(c, ctx):
-    draw_leaderboard(c, "defensive.avgBlocks", "defensive", 1, ["BLOCKS"])
+    leaderboard(c, ctx, "defensive", "avgBlocks", "", 0, ["BLOCKS PER GAME", "BLOCKS"])
 
 def fgpct(c, ctx):
-    draw_leaderboard(c, "offensive.fieldGoalPct", "offensive", 4, ["FIELD GOAL PCT", "FG PCT"], qualified = True)
+    leaderboard(c, ctx, "offensive", "fieldGoalPct", "avgFieldGoalsMade", 110.0 / 44, ["FIELD GOAL PCT", "FG PCT"])
 
 def tppct(c, ctx):
-    draw_leaderboard(c, "offensive.threePointFieldGoalPct", "offensive", 7, ["THREE POINT PCT", "3PT PCT"], qualified = True)
+    leaderboard(c, ctx, "offensive", "threePointFieldGoalPct", "avgThreePointFieldGoalsMade", 30.0 / 44, ["THREE POINT PCT", "3PT PCT"])
 
 def ftpct(c, ctx):
-    draw_leaderboard(c, "offensive.freeThrowPct", "offensive", 10, ["FREE THROW PCT", "FT PCT"], qualified = True)
+    leaderboard(c, ctx, "offensive", "freeThrowPct", "avgFreeThrowsMade", 55.0 / 44, ["FREE THROW PCT", "FT PCT"])

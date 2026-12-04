@@ -1,9 +1,9 @@
 id: wnba-leaders
 name: WNBA Leaders
 author: cfdmb
-description: Top 3 league leaders by category - Points, Rebounds, Assists, Steals, Blocks, and shooting splits.
+description: Top 3 WNBA leaders by category - Points, Rebounds, Assists, Steals, Blocks, and shooting splits - for the WNBA, East, or West, switching to the playoffs on its own in the fall.
 category: Sports
-width: 128
+width: 192
 height: 32
 refresh: 10800
 pages:
@@ -15,3 +15,17 @@ pages:
   - fgpct
   - tppct
   - ftpct
+inputs:
+  - key: conference
+    type: string
+    app_input_type: dropdown
+    label: Conference
+    choices: [WNBA, East, West]
+    default: WNBA
+  - key: stats
+    type: string
+    app_input_type: dropdown
+    label: Stats
+    choices: [Auto, Regular season, Playoffs]
+    default: Auto
+    help: "Auto: playoffs from the first playoff game through the Finals, regular season otherwise. Playoff leaders need as many games as the fewest played by a team still alive (shown as 5+ GP)."
