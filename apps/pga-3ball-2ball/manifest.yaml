@@ -1,0 +1,53 @@
+gdn: 1
+id: pga-3ball-2ball
+version: 0.1.0
+name: pga-3ball/2ball
+author: orrrnicholas
+description: Follow up to four PGA Tour pairings with group comparisons and large-score player cards. Official PGA TOUR course assignments are combined with ESPN round scores, local tee times, amateur markers, and back-nine stars.
+category: Sports
+entry: app.star
+width: 192
+height: 32
+refresh: 300
+pages: [group_one, players_one, group_two, players_two, group_three, players_three, group_four, players_four]
+inputs:
+  - key: favorite1
+    type: string
+    app_input_type: free-text
+    label: Favorite golfer 1
+    default: ""
+    help: Enter a full name or a unique surname, for example Scottie Scheffler or Scheffler. Matching ignores capitalization. Use a full name if the surname is ambiguous. Leave blank for an unused slot. Repeat a name in multiple slots to repeat that golfer's pages; different golfers in the same group share pages. Unpaired golfers get individual status screens. NOT ON LEADERBOARD means no player matched the selected event's ESPN leaderboard or pairings; check the name and event. It does not confirm whether the player entered the tournament. CUT, WD, DQ and similar labels appear only when confirmed by ESPN.
+  - key: favorite2
+    type: string
+    app_input_type: free-text
+    label: Favorite golfer 2
+    default: ""
+    help: Optional full name or unique surname; playing partners are included automatically.
+  - key: favorite3
+    type: string
+    app_input_type: free-text
+    label: Favorite golfer 3
+    default: ""
+    help: Optional full name or unique surname; playing partners are included automatically.
+  - key: favorite4
+    type: string
+    app_input_type: free-text
+    label: Favorite golfer 4
+    default: ""
+    help: Optional full name or unique surname; playing partners are included automatically.
+  - key: event
+    type: choice
+    app_input_type: dropdown
+    label: Tournament
+    default: Current / upcoming
+    choices: [Current / upcoming, Most recent]
+    options: [Current / upcoming, Most recent]
+    help: Automatically uses ESPN's active/upcoming tournament, or the most recently completed event. Pairings may not yet be published for an upcoming event. A player who missed the cut may not have a group in the current round.
+  - key: preview
+    type: choice
+    app_input_type: dropdown
+    label: Preview scenario
+    default: Live
+    choices: [Live, In progress, Before tee time, Finished, Tied, Long names, Amateurs, Error, Empty]
+    options: [Live, In progress, Before tee time, Finished, Tied, Long names, Amateurs, Error, Empty]
+    help: Live uses typed favorites; other options are labelled samples. Repeated favorite selections repeat the corresponding pair of pages. Each unpaired favorite occupies one slot, displayed on both of that slot's fixed pages. NOT PAIRED means the reason is not confirmed, not necessarily that the player is absent from the field. Both group and player headings show round, course, and tournament-local tee time; long course names are shortened. Group names and round scores are white; player-card names are gray. A star after THRU means a back-nine start. Condensed screens show active players' shared THRU; SYNC means their progress disagrees. Leader markers are withheld when any player is inactive. (A) is the uppercase equivalent of (a) and survives name shortening. Green indicates the lowest round score at equal progress, not a settled bet. The Amateurs demo uses a fictional player. Unused slots show NO FAVORITE SELECTED FOR THIS SLOT, including when different favorites share a group. Sources are public PGA TOUR tee-time page data and ESPN's golf feeds, cached five minutes.
