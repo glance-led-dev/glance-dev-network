@@ -1,11 +1,19 @@
 # Tempest Weather
 
-Live conditions from your own WeatherFlow Tempest station.
+Live readings from your own WeatherFlow Tempest station, laid out as clean text - the plain-text sibling to Tempest WX Graphic.
 
-Ships as a pair: **`tempest-weather`** (128x32) and **`tempest-weather-scroll`** (192x32). Same app, different panel width — set
-whichever one matches your hardware; the settings below are identical.
+192x32. Every page has a colored tab and a one-line headline over a grid of readings.
 
-Pages: `current`, `conditions`, `wind`, `rainfall`, `lightning`, `lightning2`, `uv`, `forecast`
+| page | headline | readings |
+|---|---|---|
+| `current` (NOW) | station name and time | temperature, feels-like (or the last hour's change when they match), the high and low your station has measured today, with times |
+| `conditions` (AIR) | pressure rising / falling / steady, plus a comfort word | pressure, 3 and 24 hour change, dew point, wet bulb, humidity |
+| `wind` (WIND) | strongest gust expected in the next 12 hours | speed, direction, gusts, today's peak gust and time, breeze scale |
+| `rainfall` (RAIN) | raining now / dry and when rain is next likely | today, last hour, yesterday, rain time, chance today, next 48 hours |
+| `lightning` (LIGHTNING) | all clear / storms in the area / nearby - go inside | strikes in the last hour and 3 hours, last strike and distance |
+| `uv` (SUN) | time to sunset or sunrise | UV, solar, brightness, sunrise, sunset, daylight |
+| `hourly` (NEXT HOURS) | temperature range and rain timing | the next 6 hours |
+| `forecast` (5 DAY) | warmest day and rainiest day | 5 days of highs, lows and rain chances |
 
 ## Setting it up
 
@@ -13,19 +21,20 @@ Pages: `current`, `conditions`, `wind`, `rainfall`, `lightning`, `lightning2`, `
 2. Sign in at **<https://tempestwx.com>**.
 3. Go to **Settings → Data Authorizations** and create a personal token.
 4. Paste it into **Tempest API token**.
-5. Set **Sensor elevation above sea level (ft)** to your ground elevation plus mounting height — 14.4 ft of ground plus a 20 ft pole is `34.4`.
+5. Optional: set **Sensor elevation above sea level (ft)** to your ground elevation plus mounting height - 14.4 ft of ground plus a 20 ft pole is `34.4`.
+
+Type `DEMO` as the token to see sample data.
 
 ## Settings
 
 | setting | what it is |
 |---|---|
 | **Tempest API token (tempestwx.com > Settings > Data Authorizations)** *(credential)* | — |
-| **Sensor elevation above sea level (ft)** | Ground elevation plus mounting height (e.g. 14.4 ft ground + 20 ft pole = 34.4). Leave 0 to show raw station pressure instead of a sea-level-corrected value. |
+| **Sensor elevation above sea level (ft)** | Ground elevation plus mounting height. Leave 0 to use the sea-level pressure WeatherFlow computes from your station's own elevation setting. |
 
 ## Notes
 
-- Leave elevation at `0` and the panel shows raw station pressure instead of a sea-level-corrected value. Neither is wrong, but only the corrected one is comparable to a forecast.
-- The forecast page also uses the National Weather Service, which needs no key.
+- Everything comes from WeatherFlow: your station's live readings and history, plus its forecast for your station.
 
 ---
 
