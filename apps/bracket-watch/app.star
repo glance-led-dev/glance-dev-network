@@ -378,7 +378,7 @@ def byes_body(c, ctx):
     list_page(c, ctx, "byes", "LAST FOUR BYES", GREEN, "AT-LARGE %", "seed")
 
 def last_in_body(c, ctx):
-    list_page(c, ctx, "last_in", "LAST FOUR IN", AMBER, "OPENING ROUND", "or")
+    list_page(c, ctx, "last_in", "LAST FOUR IN", AMBER, "AT-LARGE %", "or")
 
 def first_out_body(c, ctx):
     list_page(c, ctx, "first_out", "FIRST FOUR OUT", RED, "AT-LARGE %", "net")
