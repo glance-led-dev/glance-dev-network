@@ -1,24 +1,23 @@
-# Tempest Weather
-#
-# Layout is anchored to c.width rather than a hardcoded 128, so the same file
-# serves the 128 panel and the 192 SCROLL. Every right-hand column, rule and
-# gauge measures back from the panel edge; nothing assumes a width.
+# Tempest Weather (192x32)
 #
 # Live conditions from the user's own WeatherFlow Tempest station, via
 # WeatherFlow's free-for-owners REST API (swd.weatherflow.com). Requires a
 # personal access token from tempestwx.com > Settings > Data Authorizations.
 #
-# VERIFICATION NOTE: extensively live-tested against a real station and
-# fixed up based on that. Confirmed bugs, now fixed: /observations/station's
-# station_pressure, wind_gust, and lightning_strike_last_distance all ignore
-# their units_* query params and return native hPa/m-s/km regardless (see
-# hpa_to_inhg/mps_to_mph/km_to_mi call sites); precip_accum_local_yesterday
-# can be a stale pre-revision total (see precip_accum_local_yesterday_final
-# handling in rainfall()). Still not independently cross-verified: the
-# /observations/device array layout beyond index 6 (station_pressure) - used
-# for the 3hr pressure-change feature, see fetch_device_observations() - and
-# the NWS shortForecast/name text-matching in nws_to_cond()/near_term_label().
-# If a page shows "N/A" or an implausible value, check those first.
+# The plain-text sibling to tempest-wx-graphic: eight pages of readings in a
+# label / value grid under a colored page tab - now (temp, feels, humidity,
+# wind), air (pressure, 3-hour change, trend, dew point, humidity, comfort),
+# wind (speed, direction, gusts, breeze, the next 12 hours' peak gust), rain
+# (today, last hour, yesterday, rain time, chance, next likely rain),
+# lightning (status, strike counts, last strike and distance, storm chance),
+# sun (UV, solar, brightness, sunrise, sunset, daylight), the next 6 hours and
+# 5 days.
+#
+# WeatherFlow quirks handled below: /observations/station returns pressure
+# in hPa, wind lull/gust in m/s, strike distance in km and every precip total
+# in mm whatever units_* asks for, so those are converted here; yesterday's
+# rain prefers precip_accum_local_yesterday_final. The 3-hour pressure change
+# diffs against the device-level history (index 6 = station pressure, hPa).
 
 CARDINAL_NAMES = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"]
 WEEKDAY_NAMES = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"]
@@ -300,49 +299,25 @@ def tempest_icon_to_cond(icon):
         return "Clear"
     return "Clouds"
 
-def nws_to_cond(short_forecast):
-    # NWS forecast periods carry no icon field worth parsing (it's a URL
-    # image path, not a stable vocabulary) - shortForecast text like "Chance
-    # Rain Showers" or "Mostly Sunny" is the reliable classifier instead.
-    s = short_forecast.lower()
-    if "thunderstorm" in s:
-        return "Thunderstorm"
-    elif "snow" in s or "flurries" in s:
-        return "Snow"
-    elif "sleet" in s or "freezing" in s or "ice" in s:
-        return "Sleet"
-    elif "rain" in s or "shower" in s or "drizzle" in s:
-        return "Rain"
-    elif "fog" in s or "haze" in s:
-        return "Fog"
-    elif "wind" in s:
-        return "Windy"
-    elif "sunny" in s or "clear" in s:
-        return "Clear"
-    elif "partly" in s or "mostly sunny" in s or "mostly clear" in s:
-        return "PartlyCloudy"
-    elif "cloud" in s or "overcast" in s:
-        return "Clouds"
-    else:
-        return "Clouds"
+# ---------- DEMO sample data ----------
+# Typing the literal token DEMO swaps every fetch for these canned responses
+# (a muggy July afternoon with a storm on top of the station), so catalog
+# previews show the real layout instead of the setup message. A panel with
+# no token still gets "SET API TOKEN"; DEMO only fires if typed on purpose.
 
-# Compact forms of NWS's own period names for today's period(s) - "This
-# Afternoon"/"Rest Of Today" etc measure 44-67px at the label font, well
-# over the ~40px a forecast column can hold, so these are abbreviated
-# instead of shown verbatim. Returns None for anything unrecognized so the
-# caller can fall back to a generic label.
-def near_term_label(name):
-    n = name.lower()
-    if "afternoon" in n:
-        return "THIS PM"
-    elif "tonight" in n:
-        return "TONIGHT"
-    elif "overnight" in n:
-        return "OVERNITE"
-    elif "today" in n:
-        return "TODAY"
-    else:
-        return None
+DEMO_TOKEN = "DEMO"
+
+def is_demo_token(token):
+    return str(token).strip().upper() == DEMO_TOKEN
+
+DEMO_STATION = {"token": DEMO_TOKEN, "station_id": 0, "device_id": 0, "name": "PINE HOLLOW", "lat": 38.0, "lon": -84.5, "tz_offset_min": -240}
+
+DEMO_OBSERVATION = {"status_code": 200, "json": {"obs": [{"timestamp": 1784143200, "air_temperature": 29.0, "feels_like": 30.9, "relative_humidity": 62, "dew_point": 20.6, "wet_bulb_temperature": 23.2, "station_pressure": 1012.0, "sea_level_pressure": 1012.9, "pressure_trend": "falling", "wind_lull": 2.1, "precip": 0.12, "precip_accum_local_day": 4.8, "precip_accum_last_1hr": 3.0, "precip_accum_local_yesterday_final": 12.4, "precip_minutes_local_day": 47, "lightning_strike_count_last_1hr": 47, "lightning_strike_count_last_3hr": 132, "lightning_strike_last_epoch": 1784142780, "lightning_strike_last_distance": 11, "uv": 6.2, "solar_radiation": 742, "brightness": 59000}]}}
+
+DEMO_BETTER_FORECAST = {"status_code": 200, "json": {"current_conditions": {"air_temperature": 29.0, "feels_like": 30.9, "relative_humidity": 62, "dew_point": 20.6, "icon": "thunderstorm", "wind_avg": 9, "wind_direction": 200, "wind_gust": 17, "pressure_trend": "falling", "uv": 6.2}, "forecast": {"hourly": [{"time": 1784145600, "local_hour": 16, "air_temperature": 28.3, "conditions": "Thunderstorms Likely", "icon": "thunderstorm", "precip": 2.5, "precip_probability": 70, "wind_gust": 20}, {"time": 1784149200, "local_hour": 17, "air_temperature": 27.1, "conditions": "Thunderstorms Likely", "icon": "thunderstorm", "precip": 1.8, "precip_probability": 60, "wind_gust": 24}, {"time": 1784152800, "local_hour": 18, "air_temperature": 26.0, "conditions": "Rain Likely", "icon": "rainy", "precip": 1.2, "precip_probability": 50, "wind_gust": 22}, {"time": 1784156400, "local_hour": 19, "air_temperature": 25.4, "conditions": "Rain Likely", "icon": "rainy", "precip": 0.6, "precip_probability": 40, "wind_gust": 18}, {"time": 1784160000, "local_hour": 20, "air_temperature": 25.0, "conditions": "Partly Cloudy", "icon": "partly-cloudy-day", "precip": 0.2, "precip_probability": 20, "wind_gust": 15}, {"time": 1784163600, "local_hour": 21, "air_temperature": 24.3, "conditions": "Partly Cloudy", "icon": "partly-cloudy-night", "precip": 0, "precip_probability": 10, "wind_gust": 13}, {"time": 1784167200, "local_hour": 22, "air_temperature": 23.6, "conditions": "Clear", "icon": "clear-night", "precip": 0, "precip_probability": 0, "wind_gust": 11}, {"time": 1784170800, "local_hour": 23, "air_temperature": 23.1, "conditions": "Clear", "icon": "clear-night", "precip": 0, "precip_probability": 0, "wind_gust": 10}, {"time": 1784174400, "local_hour": 0, "air_temperature": 22.8, "conditions": "Clear", "icon": "clear-night", "precip": 0, "precip_probability": 0, "wind_gust": 9}, {"time": 1784178000, "local_hour": 1, "air_temperature": 22.5, "conditions": "Clear", "icon": "clear-night", "precip": 0, "precip_probability": 0, "wind_gust": 9}, {"time": 1784181600, "local_hour": 2, "air_temperature": 22.3, "conditions": "Clear", "icon": "clear-night", "precip": 0, "precip_probability": 0, "wind_gust": 8}, {"time": 1784185200, "local_hour": 3, "air_temperature": 22.1, "conditions": "Clear", "icon": "clear-night", "precip": 0, "precip_probability": 0, "wind_gust": 8}, {"time": 1784188800, "local_hour": 4, "air_temperature": 22.0, "conditions": "Clear", "icon": "clear-night", "precip": 0, "precip_probability": 0, "wind_gust": 8}, {"time": 1784192400, "local_hour": 5, "air_temperature": 21.9, "conditions": "Clear", "icon": "clear-night", "precip": 0, "precip_probability": 0, "wind_gust": 8}, {"time": 1784196000, "local_hour": 6, "air_temperature": 22.4, "conditions": "Partly Cloudy", "icon": "partly-cloudy-day", "precip": 0, "precip_probability": 0, "wind_gust": 9}, {"time": 1784199600, "local_hour": 7, "air_temperature": 23.8, "conditions": "Clear", "icon": "clear-day", "precip": 0, "precip_probability": 0, "wind_gust": 10}, {"time": 1784203200, "local_hour": 8, "air_temperature": 25.3, "conditions": "Clear", "icon": "clear-day", "precip": 0, "precip_probability": 0, "wind_gust": 12}, {"time": 1784206800, "local_hour": 9, "air_temperature": 26.7, "conditions": "Clear", "icon": "clear-day", "precip": 0, "precip_probability": 0, "wind_gust": 13}, {"time": 1784210400, "local_hour": 10, "air_temperature": 27.9, "conditions": "Clear", "icon": "clear-day", "precip": 0, "precip_probability": 0, "wind_gust": 14}, {"time": 1784214000, "local_hour": 11, "air_temperature": 28.9, "conditions": "Partly Cloudy", "icon": "partly-cloudy-day", "precip": 0, "precip_probability": 10, "wind_gust": 15}, {"time": 1784217600, "local_hour": 12, "air_temperature": 29.6, "conditions": "Partly Cloudy", "icon": "partly-cloudy-day", "precip": 0, "precip_probability": 10, "wind_gust": 15}, {"time": 1784221200, "local_hour": 13, "air_temperature": 30.0, "conditions": "Partly Cloudy", "icon": "partly-cloudy-day", "precip": 0.1, "precip_probability": 20, "wind_gust": 16}, {"time": 1784224800, "local_hour": 14, "air_temperature": 30.2, "conditions": "Partly Cloudy", "icon": "partly-cloudy-day", "precip": 0.2, "precip_probability": 20, "wind_gust": 16}, {"time": 1784228400, "local_hour": 15, "air_temperature": 30.1, "conditions": "Partly Cloudy", "icon": "partly-cloudy-day", "precip": 0.1, "precip_probability": 20, "wind_gust": 15}, {"time": 1784232000, "local_hour": 16, "air_temperature": 29.6, "conditions": "Partly Cloudy", "icon": "partly-cloudy-day", "precip": 0, "precip_probability": 10, "wind_gust": 14}], "daily": [{"day_start_local": 1784088000, "air_temp_high": 30.1, "air_temp_low": 21.9, "precip_probability": 70, "icon": "thunderstorm", "sunrise": 1784109888, "sunset": 1784161512}, {"day_start_local": 1784174400, "air_temp_high": 30.2, "air_temp_low": 22.4, "precip_probability": 20, "icon": "partly-cloudy-day", "sunrise": 1784196288, "sunset": 1784247912}, {"day_start_local": 1784260800, "air_temp_high": 31.4, "air_temp_low": 23.0, "precip_probability": 40, "icon": "thunderstorm", "sunrise": 1784282688, "sunset": 1784334312}, {"day_start_local": 1784347200, "air_temp_high": 28.6, "air_temp_low": 21.2, "precip_probability": 60, "icon": "rainy", "sunrise": 1784369088, "sunset": 1784420712}, {"day_start_local": 1784433600, "air_temp_high": 27.3, "air_temp_low": 19.8, "precip_probability": 10, "icon": "clear-day", "sunrise": 1784455488, "sunset": 1784507112}]}}}
+
+# Positional device rows: [epoch, lull, avg, gust (m/s), dir, interval, pressure (hPa), temp (C)]
+DEMO_DEVICE_OBS = {"status_code": 200, "json": {"obs": [[1784088000, 1.2, 1.8, 3.0, 200, 60, 1015.4, 23.6], [1784088600, 1.2, 1.9, 3.1, 200, 60, 1015.4, 23.6], [1784089200, 1.3, 1.9, 3.2, 200, 60, 1015.4, 23.5], [1784089800, 1.3, 2.0, 3.4, 200, 60, 1015.3, 23.5], [1784090400, 1.4, 2.1, 3.5, 200, 60, 1015.3, 23.5], [1784091000, 1.4, 2.2, 3.6, 200, 60, 1015.3, 23.5], [1784091600, 1.5, 2.2, 3.7, 200, 60, 1015.3, 23.4], [1784092200, 1.5, 2.3, 3.8, 200, 60, 1015.3, 23.4], [1784092800, 1.6, 2.4, 3.9, 200, 60, 1015.2, 23.4], [1784093400, 1.6, 2.4, 4.1, 200, 60, 1015.2, 23.3], [1784094000, 1.7, 2.5, 4.2, 200, 60, 1015.2, 23.3], [1784094600, 1.7, 2.6, 4.3, 200, 60, 1015.2, 23.3], [1784095200, 1.7, 2.6, 4.4, 200, 60, 1015.2, 23.2], [1784095800, 1.8, 2.7, 4.5, 200, 60, 1015.1, 23.2], [1784096400, 1.8, 2.7, 4.5, 200, 60, 1015.1, 23.2], [1784097000, 1.9, 2.8, 4.6, 200, 60, 1015.1, 23.2], [1784097600, 1.9, 2.8, 4.7, 200, 60, 1015.1, 23.1], [1784098200, 1.9, 2.9, 4.8, 200, 60, 1015.1, 23.1], [1784098800, 1.9, 2.9, 4.9, 200, 60, 1015.0, 23.1], [1784099400, 2.0, 2.9, 4.9, 200, 60, 1015.0, 23.0], [1784100000, 2.0, 3.0, 5.0, 200, 60, 1015.0, 23.0], [1784100600, 2.0, 3.0, 5.0, 200, 60, 1015.0, 23.0], [1784101200, 2.0, 3.0, 5.1, 200, 60, 1015.0, 22.9], [1784101800, 2.0, 3.1, 5.1, 200, 60, 1014.9, 22.9], [1784102400, 2.1, 3.1, 5.1, 200, 60, 1014.9, 22.9], [1784103000, 2.1, 3.1, 5.2, 200, 60, 1014.9, 22.9], [1784103600, 2.1, 3.1, 5.2, 200, 60, 1014.9, 22.8], [1784104200, 2.1, 3.1, 5.2, 200, 60, 1014.9, 22.8], [1784104800, 2.1, 3.1, 5.2, 200, 60, 1014.8, 22.8], [1784105400, 2.1, 3.1, 5.2, 200, 60, 1014.8, 22.7], [1784106000, 2.1, 3.1, 5.2, 200, 60, 1014.8, 22.7], [1784106600, 2.1, 3.1, 5.2, 200, 60, 1014.8, 22.7], [1784107200, 2.1, 3.1, 5.2, 200, 60, 1014.8, 22.6], [1784107800, 2.0, 3.1, 5.1, 200, 60, 1014.7, 22.6], [1784108400, 2.0, 3.1, 5.1, 200, 60, 1014.7, 22.6], [1784109000, 2.0, 3.0, 5.0, 200, 60, 1014.7, 22.6], [1784109600, 2.0, 3.0, 5.0, 200, 60, 1014.7, 22.5], [1784110200, 2.0, 3.0, 4.9, 200, 60, 1014.7, 22.7], [1784110800, 2.0, 2.9, 4.9, 200, 60, 1014.6, 23.0], [1784111400, 1.9, 2.9, 4.8, 200, 60, 1014.6, 23.2], [1784112000, 1.9, 2.8, 4.7, 200, 60, 1014.6, 23.5], [1784112600, 1.9, 2.8, 4.7, 200, 60, 1014.6, 23.7], [1784113200, 1.8, 2.8, 4.6, 200, 60, 1014.6, 23.9], [1784113800, 1.8, 2.7, 4.5, 200, 60, 1014.5, 24.2], [1784114400, 1.8, 2.6, 4.4, 200, 60, 1014.5, 24.4], [1784115000, 1.7, 2.6, 4.3, 200, 60, 1014.5, 24.7], [1784115600, 1.7, 2.5, 4.2, 200, 60, 1014.5, 24.9], [1784116200, 1.6, 2.5, 4.1, 200, 60, 1014.5, 25.1], [1784116800, 1.6, 2.4, 4.0, 200, 60, 1014.4, 25.3], [1784117400, 1.6, 2.3, 3.9, 200, 60, 1014.4, 25.6], [1784118000, 1.5, 2.3, 3.8, 200, 60, 1014.4, 25.8], [1784118600, 1.5, 2.2, 3.7, 200, 60, 1014.4, 26.0], [1784119200, 1.4, 2.1, 3.6, 200, 60, 1014.4, 26.2], [1784119800, 1.4, 2.1, 3.4, 200, 60, 1014.3, 26.4], [1784120400, 1.3, 2.0, 3.3, 200, 60, 1014.3, 26.6], [1784121000, 1.3, 1.9, 3.2, 200, 60, 1014.3, 26.8], [1784121600, 1.2, 1.8, 3.1, 200, 60, 1014.3, 27.0], [1784122200, 1.2, 1.8, 2.9, 200, 60, 1014.3, 27.2], [1784122800, 1.1, 1.7, 2.8, 200, 60, 1014.2, 27.4], [1784123400, 1.1, 1.6, 2.7, 200, 60, 1014.2, 27.6], [1784124000, 1.0, 1.5, 2.6, 200, 60, 1014.2, 27.8], [1784124600, 1.0, 1.5, 2.5, 200, 60, 1014.2, 27.9], [1784125200, 0.9, 1.4, 2.3, 200, 60, 1014.2, 28.1], [1784125800, 0.9, 1.3, 2.2, 200, 60, 1014.1, 28.3], [1784126400, 0.8, 1.3, 2.1, 200, 60, 1014.1, 28.4], [1784127000, 0.8, 1.2, 2.0, 200, 60, 1014.1, 28.6], [1784127600, 0.8, 1.1, 1.9, 200, 60, 1014.1, 28.7], [1784128200, 0.7, 1.1, 1.8, 200, 60, 1014.1, 28.9], [1784128800, 0.7, 1.0, 1.7, 200, 60, 1014.0, 29.0], [1784129400, 0.6, 1.0, 1.6, 200, 60, 1014.0, 29.1], [1784130000, 0.6, 0.9, 1.5, 200, 60, 1014.0, 29.2], [1784130600, 0.6, 0.9, 1.4, 200, 60, 1014.0, 29.3], [1784131200, 0.5, 0.8, 1.3, 200, 60, 1014.0, 29.4], [1784131800, 0.5, 0.8, 1.3, 200, 60, 1013.9, 29.5], [1784132400, 0.5, 0.7, 1.2, 200, 60, 1013.8, 29.6], [1784133000, 0.4, 0.7, 1.1, 200, 60, 1013.7, 29.7], [1784133600, 0.4, 0.6, 1.1, 200, 60, 1013.6, 29.8], [1784134200, 0.4, 0.6, 1.0, 200, 60, 1013.5, 29.8], [1784134800, 0.4, 0.6, 1.0, 200, 60, 1013.4, 29.9], [1784135400, 0.4, 0.5, 0.9, 200, 60, 1013.3, 30.0], [1784136000, 0.4, 0.5, 0.9, 200, 60, 1013.2, 30.0], [1784136600, 0.3, 0.5, 0.8, 200, 60, 1013.1, 30.0], [1784137200, 0.3, 0.5, 0.8, 200, 60, 1013.0, 30.1], [1784137800, 0.3, 0.5, 0.8, 200, 60, 1012.9, 30.1], [1784138400, 0.3, 0.5, 0.8, 200, 60, 1012.8, 30.1], [1784139000, 0.3, 0.5, 0.8, 200, 60, 1012.7, 30.1], [1784139600, 0.3, 0.5, 0.8, 200, 60, 1012.6, 30.0], [1784140200, 0.3, 0.5, 0.8, 200, 60, 1012.5, 29.8], [1784140800, 4.7, 7.0, 11.7, 200, 60, 1012.4, 29.7], [1784141400, 0.3, 0.5, 0.9, 200, 60, 1012.3, 29.5], [1784142000, 0.4, 0.5, 0.9, 200, 60, 1012.2, 29.4], [1784142600, 0.4, 0.6, 0.9, 200, 60, 1012.1, 29.2], [1784143200, 0.4, 0.6, 1.0, 200, 60, 1012.0, 29.1], [1784056500, 1.0, 1.8, 3.0, 180, 60, 1016.1, 25.0], [1784056800, 1.0, 1.8, 3.0, 180, 60, 1016.1, 25.0], [1784057100, 1.0, 1.8, 3.0, 180, 60, 1016.1, 25.0]]}}
 
 # ---------- network ----------
 
@@ -354,6 +329,8 @@ def fetch_stations(token):
     )
 
 def fetch_observation(token, station_id):
+    if is_demo_token(token):
+        return DEMO_OBSERVATION
     # units_temp is deliberately omitted: WeatherFlow rounds its own C->F
     # conversion to whole degrees, throwing away the decimal precision we
     # want. Native units_temp (Celsius) keeps full precision - see c_to_f().
@@ -373,6 +350,8 @@ def fetch_observation(token, station_id):
     )
 
 def fetch_device_observations(token, device_id, time_start, time_end):
+    if is_demo_token(token):
+        return DEMO_DEVICE_OBS
     # VERIFICATION NOTE: unlike the station-level endpoints above, this
     # device-level endpoint returns "obs" as an array of positional-value
     # arrays, not named-field dicts - per WeatherFlow's published Swagger
@@ -393,6 +372,8 @@ def fetch_device_observations(token, device_id, time_start, time_end):
     )
 
 def fetch_better_forecast(token, station_id):
+    if is_demo_token(token):
+        return DEMO_BETTER_FORECAST
     # units_temp omitted for the same reason as fetch_observation() above.
     # units_precip omitted too, though not currently proven for this specific
     # endpoint - no precip field is read from better_forecast today, so this
@@ -408,24 +389,12 @@ def fetch_better_forecast(token, station_id):
         ttl_seconds = 300,
     )
 
-def fetch_nws_points(lat, lon):
-    return http.get(
-        "https://api.weather.gov/points/" + format4(lat) + "," + format4(lon),
-        headers = {"User-Agent": "GDN-Tempest-Weather (glance-led-panel)", "Accept": "application/geo+json"},
-        ttl_seconds = 2592000,
-    )
-
-def fetch_nws_forecast(url):
-    return http.get(
-        url,
-        headers = {"User-Agent": "GDN-Tempest-Weather (glance-led-panel)", "Accept": "application/geo+json"},
-        ttl_seconds = 3600,
-    )
-
 def resolve_station(ctx):
     token = _s(ctx, "token", "")
     if not token:
         return None, "no token"
+    if is_demo_token(token):
+        return DEMO_STATION, None
 
     resp = fetch_stations(token)
     if resp["status_code"] != 200:
@@ -748,6 +717,7 @@ def draw_segment_gauge(c, label, value_str, band_lows, band_colors, value, x0, x
 def draw_error(c, msg):
     c.fill("#000000")
     c.text(msg.upper(), 4, 12, font = "5x7", color = "red", align = "left")
+    frame(c)
 
 def pressure_color(inhg):
     if inhg < 29.000:
@@ -944,528 +914,653 @@ def load_station(c, ctx):
         return None
     return station
 
+# ---------- 192 layout ----------
+# Every page sits in its own box (full-height sides + bottom line) so pages
+# don't run together as the device scrolls; content stays inside x 2..189,
+# y 0..29. A header row (a colored page tab, the station name, the time)
+# over a body of label / value readings - dim label, bright colored value.
+# No art beyond the small weather icons: this is the plain-text sibling to
+# tempest-wx-graphic, for people who'd rather read numbers.
+
+BG = "#000000"
+DIM = "#7E8AA6"
+FAINT = "#3A4560"
+RULE = "#1E2638"
+WHITE = "#F4F7FF"
+GREEN = "#4ADE80"
+RX = 189             # right edge of the content
+ROWS = [7, 15, 23]   # body rows (7px each, 1px apart): 4x5 labels sit 1px lower than 5x7 values
+FRAME = "#2D6BFF"
+COLS = [[2, 93], [98, RX]]
+
+TAB = {
+    "NOW": "#E8B04A", "AIR": "#3CC6B0", "WIND": "#4FA8FF", "RAIN": "#2E7BFF",
+    "LIGHTNING": "#B07CFF", "SUN": "#FF9F2E", "NEXT HOURS": "#5FD36A", "5 DAY": "#9FD3FF",
+}
+
+def head(c, station, ts, title):
+    # Draws the page tab; NOW adds the station name and time. Returns the x
+    # where a headline can start.
+    c.fill(BG)
+    col = TAB[title]
+    w = c.text_width(title, "4x5") + 4
+    c.rect(2, 0, w + 1, 6, fill = col)
+    c.text(title, 4, 1, font = "4x5", color = "#000000" if brightness_of(col) > 140 else "#FFFFFF")
+    frame(c)
+    if title != "NOW":
+        return w + 6
+    t = epoch_to_local_hhmm(ts, station["tz_offset_min"])
+    c.text(t, RX, 1, font = "4x5", color = DIM, align = "right")
+    c.text(clip(c, str(station["name"]).upper(), RX - c.text_width(t, "4x5") - 6 - (w + 6)), w + 6, 1, font = "4x5", color = WHITE)
+    return w + 6
+
+def clip(c, text, room):
+    if c.text_width(text, "4x5") <= room:
+        return text
+    for _ in range(len(text)):
+        text = text[:-1]
+        if c.text_width(text, "4x5") <= room:
+            break
+    return text.rstrip()
+
+def headline(c, d, parts, right = RX):
+    # parts: [[text, color], ...] drawn left to right after the page tab.
+    # The first part is clipped if it must be; later parts that don't fit
+    # whole are left off rather than cut mid-word.
+    x = d[4]
+    for i, part in enumerate(parts):
+        t, col = part[0], part[1]
+        if i > 0 and x + c.text_width(t, "4x5") > right:
+            break
+        t = clip(c, t, right - x)
+        if t.strip():
+            c.text(t, x, 1, font = "4x5", color = col)
+            x += c.text_width(t, "4x5")
+
+def frame(c):
+    c.line(0, 0, 0, 31, FRAME)
+    c.line(191, 0, 191, 31, FRAME)
+    c.line(0, 31, 191, 31, FRAME)
+
+def brightness_of(hexc):
+    r, g, b = hex_to_rgb(hexc)
+    return (r * 299 + g * 587 + b * 114) // 1000
+
+def cell(c, col, row, label, value, color, y = None):
+    x0, x1 = COLS[col]
+    if y == None:
+        y = ROWS[row]
+    c.text(label, x0, y + 1, font = "4x5", color = DIM)
+    lw = c.text_width(label, "4x5")
+    f = "5x7"
+    if x0 + lw + 4 + c.text_width(value, f) > x1:
+        f = "4x5"
+    c.text(value, x1, y if f == "5x7" else y + 1, font = f, color = color, align = "right")
+
+def split(c):
+    c.line(95, 7, 95, 29, RULE)
+
+def hm12(epoch, tz):
+    # "4:55P"
+    s = epoch_to_local_hhmm(epoch, tz)
+    return s[:-3] + s[-2:-1]
+
+def hour12(epoch, tz):
+    # "2P"
+    local = epoch + tz * 60
+    h = (local % 86400) // 3600
+    ap = "A" if h < 12 else "P"
+    h = h % 12
+    if h == 0:
+        h = 12
+    return str(h) + ap
+
+def weekday(epoch, tz):
+    days = (epoch + tz * 60) // 86400
+    return WEEKDAY_NAMES[(days + 4) % 7]
+
+def compact_int(n):
+    s = str(round_int(n))
+    if len(s) > 3:
+        s = s[:-3] + "," + s[-3:]
+    return s
+
+BEAUFORT = [[1, "CALM"], [4, "LIGHT AIR"], [8, "LIGHT BREEZE"], [13, "GENTLE BREEZE"], [19, "MODERATE"], [25, "FRESH BREEZE"], [32, "STRONG BREEZE"], [39, "NEAR GALE"], [47, "GALE"], [55, "STRONG GALE"], [64, "STORM"], [74, "VIOLENT STORM"]]
+COMPASS_WORDS = {"N": "NORTH", "E": "EAST", "S": "SOUTH", "W": "WEST", "NE": "NORTHEAST", "SE": "SOUTHEAST", "SW": "SOUTHWEST", "NW": "NORTHWEST"}
+
+def beaufort(mph):
+    for lim, word in BEAUFORT:
+        if mph < lim:
+            return word
+    return "HURRICANE"
+
+def comfort(dew_f):
+    if dew_f < 50:
+        return ["DRY", "#9FD3FF"]
+    if dew_f < 60:
+        return ["COMFORTABLE", GREEN]
+    if dew_f < 65:
+        return ["STICKY", "#E8D84A"]
+    if dew_f < 70:
+        return ["MUGGY", "#FF9F2E"]
+    return ["OPPRESSIVE", "#FF4F4F"]
+
+def uv_word(uv):
+    for lim, word, col in [[3, "LOW", "#4ADE80"], [6, "MODERATE", "#E8D84A"], [8, "HIGH", "#FF9F2E"], [11, "VERY HIGH", "#FF4F4F"]]:
+        if uv < lim:
+            return [word, col]
+    return ["EXTREME", "#B07CFF"]
+
+def load_all(c, ctx, title):
+    # [station, obs, forecast json, timestamp, headline x] or None (error already drawn).
+    station = load_station(c, ctx)
+    if station == None:
+        return None
+    obs_resp = fetch_observation(station["token"], station["station_id"])
+    fc_resp = fetch_better_forecast(station["token"], station["station_id"])
+    if obs_resp["status_code"] != 200 and fc_resp["status_code"] != 200:
+        draw_error(c, "station error")
+        return None
+    obs_list = (obs_resp["json"] or {}).get("obs", []) if obs_resp["status_code"] == 200 else []
+    obs = obs_list[0] if len(obs_list) > 0 else {}
+    fc = (fc_resp["json"] or {}) if fc_resp["status_code"] == 200 else {}
+    ts = obs.get("timestamp", 0) or fc.get("current_conditions", {}).get("time", 0)
+    hx = head(c, station, ts, title)
+    return [station, obs, fc, ts, hx]
+
+def pick(obs, cur, key):
+    v = obs.get(key, None)
+    if v == None:
+        v = cur.get(key, None)
+    return v
+
+MINI_MOON_BITMAP = [
+    [0, 0, 0, 1, 1, 1, 1, 0, 0],
+    [0, 1, 1, 1, 1, 0, 0, 0, 0],
+    [0, 1, 1, 1, 0, 0, 0, 0, 0],
+    [1, 1, 1, 0, 0, 0, 0, 0, 0],
+    [1, 1, 1, 0, 0, 0, 0, 0, 0],
+    [1, 1, 1, 0, 0, 0, 0, 0, 0],
+    [0, 1, 1, 1, 0, 0, 0, 0, 0],
+    [0, 1, 1, 1, 1, 0, 0, 0, 0],
+    [0, 0, 0, 1, 1, 1, 1, 0, 0],
+]
+
+def col_head(c, x0, cw, name, color, pct):
+    # Column title with the rain chance beside it (10% and up).
+    ps = (str(pct) + "%") if pct >= 10 else ""
+    w = c.text_width(name, "4x5") + (3 + c.text_width(ps, "4x5") if ps else 0)
+    x = x0 + (cw - w) // 2 + 1
+    c.text(name, x, 7, font = "4x5", color = color)
+    if ps:
+        c.text(ps, x + c.text_width(name, "4x5") + 3, 7, font = "4x5", color = "#4FA8FF")
+
+def mini_icon(c, icon, x, y):
+    # The shared mini icons have no night versions; after dark a pale
+    # crescent stands in for the sun.
+    cond = tempest_icon_to_cond(icon)
+    if cond == "ClearNight":
+        c.bitmap(MINI_MOON_BITMAP, x + 2, y, "#DDE6F5")
+        return
+    if cond == "PartlyCloudyNight":
+        c.bitmap(MINI_MOON_BITMAP, x + 5, y - 2, "#DDE6F5")
+        draw_mini_cloud(c, x, y + 3, "#AAAAAA")
+        return
+    draw_mini_icon(c, cond, x, y)
+
 # ---------- pages ----------
 
 def current(c, ctx):
-    station = load_station(c, ctx)
-    if station == None:
+    d = load_all(c, ctx, "NOW")
+    if d == None:
         return
-
-    fc_resp = fetch_better_forecast(station["token"], station["station_id"])
-    if fc_resp["status_code"] != 200:
-        draw_error(c, "station error")
-        return
-
-    cur = fc_resp["json"].get("current_conditions", {})
-    obs_resp = fetch_observation(station["token"], station["station_id"])
-    obs_list = obs_resp["json"].get("obs", []) if obs_resp["status_code"] == 200 else []
-    obs0 = obs_list[0] if len(obs_list) > 0 else {}
-    ts = obs0.get("timestamp", 0)
-
-    # Prefer the live observation's temp/feels_like over better_forecast's
-    # current_conditions, which is forecast-pipeline-smoothed and can lag
-    # well behind the station's actual live reading (same reasoning as the
-    # station_pressure/uv/solar/brightness preference elsewhere in this file).
-    temp_raw = obs0.get("air_temperature", None)
-    if temp_raw == None:
-        temp_raw = cur.get("air_temperature", 0.0)
-    temp = c_to_f(temp_raw)
-    temp_col = temp_color(temp)
-
-    c.fill("#000000")
-    time_str = epoch_to_local_hhmm(ts, station["tz_offset_min"])
-    draw_header(c, station["name"], time_str, station, ts)
-    c.line(0, 8, c.width - 1, 8, temp_col)
-
+    station, obs, fc = d[0], d[1], d[2]
+    cur = fc.get("current_conditions", {})
+    temp = c_to_f(pick(obs, cur, "air_temperature") or 0.0)
+    tcol = temp_color(temp)
     cond = tempest_icon_to_cond(cur.get("icon", None))
-    icon_y = centered_icon_y(cond, 9, 31)
-    draw_icon(c, cond, 4, icon_y)
+    draw_icon(c, cond, 3, centered_icon_y(cond, 7, 29))
+    t = format1(temp)
+    f = fit_font(c, t, ["16x24", "10x16"], 66)
+    ty = 6 if f == "16x24" else 10
+    c.text(t, 28, ty, font = f, color = tcol)
+    c.text("F", 28 + c.text_width(t, f) + 2, ty + 1, font = "5x7", color = tcol)
+    feels = pick(obs, cur, "feels_like")
+    feels = c_to_f(feels) if feels != None else temp
+    c.line(108, 7, 108, 29, RULE)
+    # Feels-like only differs in wind chill or heat index weather; otherwise
+    # that row shows the last hour's temperature change.
+    gap = feels - temp
+    if gap >= 1.0 or gap <= -1.0:
+        c.text("FEELS", 112, ROWS[0] + 1, font = "4x5", color = DIM)
+        c.text(format1(feels) + "F", RX, ROWS[0], font = "5x7", color = temp_color(feels), align = "right")
+    else:
+        c.text("LAST HR", 112, ROWS[0] + 1, font = "4x5", color = DIM)
+        past = past_sample(station, d[3], 1, 7)
+        if past != None:
+            ch = temp - c_to_f(past)
+            ch = round_int(ch * 10) / 10.0
+            c.text(("+" if ch >= 0 else "") + format1(ch) + "F", RX, ROWS[0], font = "5x7", color = "#FF9F2E" if ch >= 1 else ("#4FA8FF" if ch <= -1 else WHITE), align = "right")
+        else:
+            c.text("-", RX, ROWS[0], font = "5x7", color = DIM, align = "right")
+    # Today's high and low with times: measured so far (station history
+    # since midnight) merged with the hourly forecast for the rest of today.
+    hi, hi_t, lo, lo_t = day_extremes(station, fc, d[3])
+    tz = station["tz_offset_min"]
+    for i, row in enumerate([["HIGH", hi, hi_t], ["LOW", lo, lo_t]]):
+        y = ROWS[i + 1]
+        c.text(row[0], 112, y + 1, font = "4x5", color = DIM)
+        if row[1] == None:
+            c.text("-", RX, y, font = "5x7", color = DIM, align = "right")
+            continue
+        col = temp_color(row[1])
+        when = " " + hm12(row[2], tz)
+        c.text(when, RX, y + 1, font = "4x5", color = DIM, align = "right")
+        x = RX - c.text_width(when, "4x5")
+        num = str(round_int(row[1]))
+        c.text(num, x, y, font = "5x7", color = col, align = "right")
 
-    temp_str = format1(temp)
-    temp_font = fit_font(c, temp_str, ["16x24", "10x16", "7x12"], 48)
-    font_height = {"16x24": 24, "10x16": 16, "7x12": 12}[temp_font]
-    temp_y = 9 + (24 - font_height) // 2
-    c.text(temp_str, 34, temp_y, font = temp_font, color = temp_col, align = "left")
+def day_extremes(station, fc, now):
+    tz = station["tz_offset_min"]
+    hi, hi_t, lo, lo_t = None, 0, None, 0
+    if station["device_id"] != None and now > 0:
+        midnight = now - (now + tz * 60) % 86400
+        hist = fetch_device_observations(station["token"], station["device_id"], midnight, now)
+        if hist["status_code"] == 200:
+            for row in (hist["json"] or {}).get("obs", []) or []:
+                if len(row) <= 7 or row[0] < midnight or row[7] == None:
+                    continue
+                if hi == None or row[7] > hi:
+                    hi, hi_t = row[7], row[0]
+                if lo == None or row[7] < lo:
+                    lo, lo_t = row[7], row[0]
+    today = (now + tz * 60) // 86400
+    for h in (fc.get("forecast", {}).get("hourly", []) or [])[:25]:
+        t = h.get("time", 0)
+        v = h.get("air_temperature", None)
+        if v == None or t <= now or (t + tz * 60) // 86400 != today:
+            continue
+        if hi == None or v > hi:
+            hi, hi_t = v, t
+        if lo == None or v < lo:
+            lo, lo_t = v, t
+    if hi == None:
+        return None, 0, None, 0
+    return c_to_f(hi), hi_t, c_to_f(lo), lo_t
 
-    unit_x = 34 + c.text_width(temp_str, temp_font) + 2
-    c.text("F".upper(), unit_x, temp_y + 1, font = "5x7", color = temp_col, align = "left")
+def wet_bulb_color(f):
+    # Neutral in between; ice blue at or below freezing (rain can cool to
+    # snow), yellow to red as heat stress climbs.
+    if f <= 32:
+        return "#9FD3FF"
+    if f >= 85:
+        return "#FF4F4F"
+    if f >= 80:
+        return "#FF9F2E"
+    if f >= 75:
+        return "#E8D84A"
+    return WHITE
 
-    # HUMIDITY is the widest label in this column, so it defines the shared
-    # center that FEELS and both values line up under.
-    humidity_label = "HUMIDITY".upper()
-    column_center = c.width - 2 - c.text_width(humidity_label, "4x5") // 2
+def part_of_day(epoch, now, tz):
+    # "THIS AFTERNOON", "TONIGHT", "TOMORROW MORNING"... for a forecast hour
+    # up to a day ahead.
+    local = epoch + tz * 60
+    h = (local % 86400) // 3600
+    same_day = local // 86400 == (now + tz * 60) // 86400
+    if same_day:
+        if h < 5:
+            return "OVERNIGHT"
+        if h < 12:
+            return "THIS MORNING"
+        if h < 17:
+            return "THIS AFTERNOON"
+        if h < 21:
+            return "THIS EVENING"
+        return "TONIGHT"
+    if h < 5:
+        return "TONIGHT"
+    if h < 12:
+        return "TOMORROW MORNING"
+    if h < 17:
+        return "TOMORROW AFTERNOON"
+    return "TOMORROW NIGHT"
 
-    feels_raw = obs0.get("feels_like", None)
-    if feels_raw == None:
-        feels_raw = cur.get("feels_like", None)
-    feels = c_to_f(feels_raw) if feels_raw != None else temp
-    feels_str = format1(feels) + "F"
-    feels_label = "FEELS".upper()
-    c.text(feels_label, column_center, 9, font = "4x5", color = "white", align = "center")
-    c.text(feels_str.upper(), column_center, 15, font = "4x5", color = temp_color(feels), align = "center")
+def past_pressure(station, ts, hours):
+    # Station pressure (inHg) `hours` ago, or None.
+    v = past_sample(station, ts, hours, 6)
+    return hpa_to_inhg(v) if v != None else None
 
-    humidity = obs0.get("relative_humidity", None)
-    if humidity == None:
-        humidity = cur.get("relative_humidity", 0)
-    humidity_str = (str(round_int(humidity)) + "%").upper()
-    c.text(humidity_label, column_center, 21, font = "4x5", color = "white", align = "center")
-    c.text(humidity_str, column_center, 27, font = "4x5", color = humidity_color(humidity), align = "center")
+def past_sample(station, ts, hours, idx):
+    # Device-history value at array index `idx` (6 = station pressure hPa,
+    # 7 = air temp C) nearest `hours` ago, or None if no sample lands within
+    # 10 minutes of it.
+    if station["device_id"] == None or ts <= 0:
+        return None
+    target = ts - hours * 3600
+    dev = fetch_device_observations(station["token"], station["device_id"], target - 300, target + 300)
+    if dev["status_code"] != 200:
+        return None
+    best, off = None, 0
+    for row in (dev["json"] or {}).get("obs", []) or []:
+        if len(row) <= idx or row[idx] == None:
+            continue
+        o = row[0] - target
+        if o < 0:
+            o = -o
+        if best == None or o < off:
+            best, off = row, o
+    if best == None or off >= 600:
+        return None
+    return best[idx]
 
 def conditions(c, ctx):
-    station = load_station(c, ctx)
-    if station == None:
+    d = load_all(c, ctx, "AIR")
+    if d == None:
         return
-
-    fc_resp = fetch_better_forecast(station["token"], station["station_id"])
-    if fc_resp["status_code"] != 200:
-        draw_error(c, "station error")
-        return
-
-    cur = fc_resp["json"].get("current_conditions", {})
-    obs_resp = fetch_observation(station["token"], station["station_id"])
-    obs_list = obs_resp["json"].get("obs", []) if obs_resp["status_code"] == 200 else []
-    obs0 = obs_list[0] if len(obs_list) > 0 else {}
-    ts = obs0.get("timestamp", 0)
-
-    c.fill("#000000")
-    time_str = epoch_to_local_hhmm(ts, station["tz_offset_min"])
-    draw_header(c, station["name"], time_str, station, ts)
-
-    # station_pressure/pressure_trend come from the raw station observation
-    # feed (2-min cache), not better_forecast's current_conditions (5-min
-    # cache, forecast-pipeline-smoothed) - the observation feed tracks the
-    # Tempest app's own live reading much more closely. This endpoint ignores
-    # units_pressure=inhg and always returns hPa regardless (confirmed live:
-    # a raw reading of 1022.00 showed up where ~30.19 inHg was expected) -
-    # same units-param-ignoring behavior already confirmed for units_precip
-    # on this endpoint, see rainfall() below. Converting manually.
-    station_pressure_hpa = obs0.get("station_pressure", None)
-    if station_pressure_hpa != None:
-        station_pressure = hpa_to_inhg(station_pressure_hpa)
+    station, obs, fc, ts = d[0], d[1], d[2], d[3]
+    cur = fc.get("current_conditions", {})
+    sp = obs.get("station_pressure", None)
+    station_in = hpa_to_inhg(sp) if sp != None else (cur.get("station_pressure", 0.0) or 0.0)
+    elev = _n(ctx, "elevationft", 0.0)
+    if elev > 0:
+        press = sea_level_pressure(station_in, elev, pick(obs, cur, "air_temperature") or 0.0)
+    elif obs.get("sea_level_pressure", None) != None:
+        press = hpa_to_inhg(obs["sea_level_pressure"])
     else:
-        station_pressure = cur.get("station_pressure", 0.0)
-    # The setting key must be letters and digits only: input values ride a
-    # key-value_key-value render descriptor, so an underscore in the KEY is a
-    # delimiter and the value never arrives. Under the old `elevation_ft` this
-    # read 0.0 for everybody, which silently disabled the sea-level correction
-    # below -- a station at 5,000ft reported raw station pressure as if it were
-    # sea level.
-    elevation_ft = _n(ctx, "elevationft", 0.0)
-    if elevation_ft > 0:
-        pressure = sea_level_pressure(station_pressure, elevation_ft, obs0.get("air_temperature", cur.get("air_temperature", 0.0)))
+        press = station_in
+    p3 = past_pressure(station, ts, 3)
+    p24 = past_pressure(station, ts, 24)
+    ch3 = station_in - p3 if p3 != None else None
+    ch24 = station_in - p24 if p24 != None else None
+
+    # headline from the 3-hour change (falls back to WeatherFlow's trend word)
+    if ch3 != None:
+        a = ch3 if ch3 >= 0 else -ch3
+        if a < 0.02:
+            words, hcol = ["PRESSURE STEADY"], WHITE
+        else:
+            words = ["PRESSURE " + ("RISING" if ch3 > 0 else "FALLING") + (" SLOWLY" if a < 0.06 else (" FAST" if a >= 0.10 else ""))]
+            hcol = pressure_change_color(ch3)
     else:
-        pressure = station_pressure
-    dew_point = c_to_f(cur.get("dew_point", 0.0))
-    temp = c_to_f(cur.get("air_temperature", 0.0))
-
-    pressure_str = (format3(pressure) + " IN").upper()
-    c.text("PRESSURE".upper(), 2, 11, font = "4x5", color = "white", align = "left")
-    c.text(pressure_str, 119, 11, font = "4x5", color = pressure_color(pressure), align = "right")
-
-    trend = obs0.get("pressure_trend", cur.get("pressure_trend", None))
-    if trend == "rising":
-        draw_arrow_up(c, c.width - 6, 11, "white")
-    elif trend == "falling":
-        draw_arrow_down(c, c.width - 6, 11, "white")
-    elif trend == "steady":
-        draw_arrow_flat(c, c.width - 6, 11, "white")
-
-    # 3hr-ago comparison point for the pressure-change row below. Neither
-    # obs endpoint exposes a ready-made delta, so this pulls historical
-    # samples from the device-level endpoint (see fetch_device_observations)
-    # and diffs the one closest to the 3hr mark against the current
-    # station_pressure computed above. index 6 (station_pressure, hPa)
-    # confirmed live via a raw-array debug dump: a full +/- 5 min window of
-    # samples traced a smooth, physically sane pressure curve at that index.
-    # +/- 5 min window around the 3hr-ago mark so multiple samples land in
-    # it (station reports roughly once a minute) - picking the CLOSEST one
-    # rather than always the window's first sample matters when the window
-    # is sparse or lopsided (e.g. a data gap), which earlier picked a sample
-    # far enough from the true 3hr mark to produce a wildly-wrong reading.
-    # If even the closest sample is >10 min from the target, treat the
-    # reading as unavailable rather than diff against a stale/unrelated one.
-    change_str = "N/A"
-    change_color = "#888888"
-    if station["device_id"] != None and ts > 0:
-        target = ts - 3 * 3600
-        dev_resp = fetch_device_observations(station["token"], station["device_id"], target - 300, target + 300)
-        if dev_resp["status_code"] == 200:
-            dev_obs = dev_resp["json"].get("obs", [])
-
-            best_row = None
-            best_offset = 0
-            for row in dev_obs:
-                if len(row) <= 6:
-                    continue
-                offset = row[0] - target
-                abs_offset = offset if offset >= 0 else -offset
-                if best_row == None or abs_offset < best_offset:
-                    best_row = row
-                    best_offset = abs_offset
-
-            if best_row != None and best_offset < 600:
-                past_pressure = hpa_to_inhg(best_row[6])
-                change = station_pressure - past_pressure
-                sign = "+" if change >= 0 else ""
-                change_str = (sign + format3(change) + " IN").upper()
-                change_color = pressure_change_color(change)
-
-    c.text("PRESS CHG 3HR".upper(), 2, 17, font = "4x5", color = "white", align = "left")
-    c.text(change_str, c.width - 2, 17, font = "4x5", color = change_color, align = "right")
-
-    c.text("DEW POINT".upper(), 2, 23, font = "4x5", color = "white", align = "left")
-    c.text((format1(dew_point) + "F").upper(), c.width - 2, 23, font = "4x5", color = dew_point_color(temp, dew_point), align = "right")
+        trend = str(obs.get("pressure_trend", cur.get("pressure_trend", "")) or "").upper()
+        words, hcol = ["PRESSURE " + trend] if trend else ["PRESSURE"], WHITE
+    dew = c_to_f(pick(obs, cur, "dew_point") or 0.0)
+    temp = c_to_f(pick(obs, cur, "air_temperature") or 0.0)
+    wb = pick(obs, cur, "wet_bulb_temperature")
+    word = comfort(dew)
+    # comfort word sits at the right end of the header, over the dew point
+    c.text(word[0], RX, 1, font = "4x5", color = word[1], align = "right")
+    headline(c, d, [[words[0], hcol]], RX - c.text_width(word[0], "4x5") - 6)
+    split(c)
+    cell(c, 0, 0, "PRESSURE", format2(press) + " IN", pressure_color(press))
+    cell(c, 0, 1, "3 HR CHANGE", (("+" if ch3 >= 0 else "") + format2(ch3)) if ch3 != None else "N/A", pressure_change_color(ch3) if ch3 != None else FAINT)
+    cell(c, 0, 2, "24 HR CHANGE", (("+" if ch24 >= 0 else "") + format2(ch24)) if ch24 != None else "N/A", pressure_change_color(ch24) if ch24 != None else FAINT)
+    cell(c, 1, 0, "DEW POINT", format1(dew) + "F", dew_point_color(temp, dew))
+    if wb != None:
+        wbf = c_to_f(wb)
+        cell(c, 1, 1, "WET BULB", format1(wbf) + "F", wet_bulb_color(wbf))
+    else:
+        cell(c, 1, 1, "WET BULB", "-", DIM)
+    hum = pick(obs, cur, "relative_humidity") or 0
+    cell(c, 1, 2, "HUMIDITY", str(round_int(hum)) + "%", humidity_color(hum))
 
 def wind(c, ctx):
-    station = load_station(c, ctx)
-    if station == None:
+    d = load_all(c, ctx, "WIND")
+    if d == None:
         return
-
-    fc_resp = fetch_better_forecast(station["token"], station["station_id"])
-    if fc_resp["status_code"] != 200:
-        draw_error(c, "station error")
-        return
-
-    cur = fc_resp["json"].get("current_conditions", {})
-    obs_resp = fetch_observation(station["token"], station["station_id"])
-    obs_list = obs_resp["json"].get("obs", []) if obs_resp["status_code"] == 200 else []
-    ts = obs_list[0].get("timestamp", 0) if len(obs_list) > 0 else 0
-    obs = obs_list[0] if len(obs_list) > 0 else {}
-
-    c.fill("#000000")
-    time_str = epoch_to_local_hhmm(ts, station["tz_offset_min"])
-    draw_header(c, station["name"], time_str, station, ts)
-
-    speed = cur.get("wind_avg", 0.0)
-    deg = cur.get("wind_direction", 0)
+    station, obs, fc, now = d[0], d[1], d[2], d[3]
+    cur = fc.get("current_conditions", {})
+    mph = cur.get("wind_avg", 0.0) or 0.0
     gust = cur.get("wind_gust", None)
-    idx = compass_index(deg)
+    tz = station["tz_offset_min"]
+    # strongest gust the station has measured since local midnight
+    # (device history row: [epoch, lull, avg, gust, ...], m/s)
+    top, top_t = None, 0
+    if station["device_id"] != None and now > 0:
+        midnight = now - (now + tz * 60) % 86400
+        hist = fetch_device_observations(station["token"], station["device_id"], midnight, now)
+        if hist["status_code"] == 200:
+            for row in (hist["json"] or {}).get("obs", []) or []:
+                if len(row) > 3 and row[0] >= midnight and row[3] != None and (top == None or row[3] > top):
+                    top, top_t = row[3], row[0]
+    top = mps_to_mph(top) if top != None else None
+    deg = cur.get("wind_direction", 0) or 0
+    card = CARDINAL_NAMES[compass_index(deg)]
+    col = WHITE if mph < 1 else wind_color(mph)
 
-    wind_val = CARDINAL_NAMES[idx] + " @ " + str(round_int(speed)) + " MPH"
-    wind_color_val = "white" if speed == 0 else wind_color(speed)
-    c.text("CURRENT WIND".upper(), 2, 11, font = "4x5", color = "white", align = "left")
-    c.text(wind_val.upper(), c.width - 2, 11, font = "4x5", color = wind_color_val, align = "right")
-
-    if gust != None:
-        gust_val = str(round_int(gust)) + " MPH"
-        gust_color = "white" if gust == 0 else wind_color(gust)
+    peak, peak_t = 0, 0
+    for h in (fc.get("forecast", {}).get("hourly", []) or [])[:13]:
+        g = h.get("wind_gust", 0) or 0
+        if h.get("time", 0) >= now and g > peak:
+            peak, peak_t = g, h.get("time", 0)
+    if peak > 0:
+        headline(c, d, [["GUSTS NEAR ", DIM], [str(round_int(peak)), wind_color(peak)], [" " + part_of_day(peak_t, now, station["tz_offset_min"]), DIM]])
     else:
-        gust_val = "N/A"
-        gust_color = "#888888"
-    c.text("GUSTING UP TO".upper(), 2, 17, font = "4x5", color = "white", align = "left")
-    c.text(gust_val.upper(), c.width - 2, 17, font = "4x5", color = gust_color, align = "right")
+        headline(c, d, [["LIGHT WINDS NEXT 12 HRS", DIM]])
 
-    # Same units-param-ignoring behavior as station_pressure/precip on this
-    # endpoint (see conditions()/rainfall()) - confirmed live: a true ~5 MPH
-    # gust showed up here as "2 MPH", matching 5 mph converted to m/s (2.24).
-    # Raw value is native m/s regardless of units_wind=mph; converting here.
-    daily_high_gust_mps = obs.get("wind_gust", None)
-    if daily_high_gust_mps != None:
-        high_gust_mph = mps_to_mph(daily_high_gust_mps)
-        high_gust_val = str(round_int(high_gust_mph)) + " MPH"
-        high_gust_color = "white" if high_gust_mph == 0 else wind_color(high_gust_mph)
+    big = "CALM" if mph < 1 else str(round_int(mph))
+    c.text(big, 2, 7, font = "10x16", color = col)
+    x = 2 + c.text_width(big, "10x16") + 3
+    if mph >= 1:
+        c.text("MPH", x, 8, font = "4x5", color = DIM)
+        c.text(card, x, 15, font = "5x7", color = WHITE)
+        c.text("FROM " + str(round_int(deg)) + " DEG", 2, 25, font = "4x5", color = DIM)
     else:
-        high_gust_val = "N/A"
-        high_gust_color = "#888888"
-    c.text("LATEST OBS GUST".upper(), 2, 23, font = "4x5", color = "white", align = "left")
-    c.text(high_gust_val.upper(), c.width - 2, 23, font = "4x5", color = high_gust_color, align = "right")
+        c.text("NO WIND", 2, 25, font = "4x5", color = DIM)
+    # wider right column here: the peak row carries a time
+    x0 = 76
+    c.line(x0 - 3, 7, x0 - 3, 29, RULE)
+    for i, row in enumerate([["GUSTS", (str(round_int(gust)) + " MPH") if gust != None else "-", wind_color(gust) if gust and round_int(gust) > 0 else WHITE],
+                             ["PEAK TODAY", "", WHITE],
+                             ["BREEZE", beaufort(mph).replace(" BREEZE", ""), WHITE]]):
+        c.text(row[0], x0, ROWS[i] + 1, font = "4x5", color = DIM)
+        if row[1]:
+            c.text(row[1], RX, ROWS[i], font = "5x7", color = row[2], align = "right")
+    if top != None:
+        tcol = wind_color(top) if round_int(top) > 0 else WHITE
+        when = " " + hm12(top_t, tz)
+        c.text(when, RX, ROWS[1] + 1, font = "4x5", color = DIM, align = "right")
+        x = RX - c.text_width(when, "4x5")
+        c.text(" MPH", x, ROWS[1] + 1, font = "4x5", color = tcol, align = "right")
+        x -= c.text_width(" MPH", "4x5")
+        c.text(str(round_int(top)), x, ROWS[1], font = "5x7", color = tcol, align = "right")
+    else:
+        c.text("-", RX, ROWS[1], font = "5x7", color = DIM, align = "right")
 
 def rainfall(c, ctx):
-    station = load_station(c, ctx)
-    if station == None:
+    d = load_all(c, ctx, "RAIN")
+    if d == None:
         return
-
-    obs_resp = fetch_observation(station["token"], station["station_id"])
-    if obs_resp["status_code"] != 200:
-        draw_error(c, "station error")
-        return
-
-    obs_list = obs_resp["json"].get("obs", [])
-    if len(obs_list) == 0:
-        draw_error(c, "no data")
-        return
-    obs = obs_list[0]
-
-    c.fill("#000000")
-    time_str = epoch_to_local_hhmm(obs.get("timestamp", 0), station["tz_offset_min"])
-    draw_header(c, station["name"], time_str, station, obs.get("timestamp", 0))
-
-    # Every precip_accum_* field on this endpoint ignores units_precip=in and
-    # comes back in native mm regardless - confirmed live for both today
-    # (1.97 shown vs 0.08in actual, matching 1.97mm) and yesterday (2.26 vs
-    # 0.08in, matching 2.26mm). Converting all three ourselves.
-    today_total = mm_to_in(obs.get("precip_accum_local_day", 0.0))
-    last_hour_raw = obs.get("precip_accum_last_1hr", None)
-
-    # WeatherFlow revises the previous day's rain total after the fact (rain
-    # vs. other precip-type reclassification) - precip_accum_local_yesterday
-    # can be a stale pre-revision estimate (confirmed live: showed 0.081in
-    # when tempestwx.com had already revised 8/12 to 0.17in). Prefer the
-    # _final field once it's available; fall back to the non-final one for
-    # days it hasn't been computed yet.
-    yesterday_total = obs.get("precip_accum_local_yesterday_final", None)
-    if yesterday_total == None:
-        yesterday_total = obs.get("precip_accum_local_yesterday", None)
-
-    today_color = "white" if today_total == 0 else rain_daily_color(today_total)
-    c.text("RAIN TODAY".upper(), 2, 11, font = "4x5", color = "white", align = "left")
-    c.text((format3(today_total) + " IN").upper(), c.width - 2, 11, font = "4x5", color = today_color, align = "right")
-
-    last_hour_in = mm_to_in(last_hour_raw) if last_hour_raw != None else None
-    last_hour_str = (format3(last_hour_in) + " IN") if last_hour_in != None else "N/A"
-    if last_hour_in == None:
-        last_hour_color = "#888888"
-    elif last_hour_in == 0:
-        last_hour_color = "white"
-    else:
-        last_hour_color = rain_last_hour_color(last_hour_in)
-    c.text("RAIN LAST HOUR".upper(), 2, 17, font = "4x5", color = "white", align = "left")
-    c.text(last_hour_str.upper(), c.width - 2, 17, font = "4x5", color = last_hour_color, align = "right")
-
-    yesterday_in = mm_to_in(yesterday_total) if yesterday_total != None else None
-    yesterday_str = (format3(yesterday_in) + " IN") if yesterday_in != None else "N/A"
-    if yesterday_in == None:
-        yesterday_color = "#888888"
-    elif yesterday_in == 0:
-        yesterday_color = "white"
-    else:
-        yesterday_color = rain_daily_color(yesterday_in)
-    c.text("RAIN YESTERDAY".upper(), 2, 23, font = "4x5", color = "white", align = "left")
-    c.text(yesterday_str.upper(), c.width - 2, 23, font = "4x5", color = yesterday_color, align = "right")
-
-def uv(c, ctx):
-    station = load_station(c, ctx)
-    if station == None:
-        return
-
-    fc_resp = fetch_better_forecast(station["token"], station["station_id"])
-    if fc_resp["status_code"] != 200:
-        draw_error(c, "station error")
-        return
-
-    cur = fc_resp["json"].get("current_conditions", {})
-    obs_resp = fetch_observation(station["token"], station["station_id"])
-    obs_list = obs_resp["json"].get("obs", []) if obs_resp["status_code"] == 200 else []
-    obs = obs_list[0] if len(obs_list) > 0 else {}
-    ts = obs.get("timestamp", 0)
-
-    c.fill("#000000")
-    time_str = epoch_to_local_hhmm(ts, station["tz_offset_min"])
-    draw_header(c, station["name"], time_str, station, ts)
-
-    # Prefer the raw observation's live sensor values over better_forecast's
-    # current_conditions, which can lag/differ (confirmed for uv earlier).
-    uv_val = obs.get("uv", None)
-    if uv_val == None:
-        uv_val = cur.get("uv", None)
-    if uv_val == None:
-        uv_val = 0.0
-
-    solar = obs.get("solar_radiation", None)
-    if solar == None:
-        solar = cur.get("solar_radiation", None)
-    if solar == None:
-        solar = 0.0
-
-    brightness = obs.get("brightness", None)
-    if brightness == None:
-        brightness = cur.get("brightness", None)
-    if brightness == None:
-        brightness = 0.0
-
-    draw_segment_gauge(c, "UV", format2(uv_val), UV_BAND_LOWS, UV_BAND_COLORS, uv_val, 2, 42)
-    draw_segment_gauge(c, "SOLAR", str(round_int(solar)), SOLAR_BAND_LOWS, SOLAR_BAND_COLORS, solar, 45, 85)
-    draw_segment_gauge(c, "BRIGHT", str(round_int(brightness)), BRIGHT_BAND_LOWS, BRIGHT_BAND_COLORS, brightness, 88, c.width - 2)
-
-def draw_forecast_unavailable(c):
-    c.text("FORECAST".upper(), 64, 13, font = "4x5", color = "#888888", align = "center")
-    c.text("UNAVAILABLE".upper(), 64, 19, font = "4x5", color = "#888888", align = "center")
-
-def forecast(c, ctx):
-    station = load_station(c, ctx)
-    if station == None:
-        return
-
-    obs_resp = fetch_observation(station["token"], station["station_id"])
-    obs_list = obs_resp["json"].get("obs", []) if obs_resp["status_code"] == 200 else []
-    ts = obs_list[0].get("timestamp", 0) if len(obs_list) > 0 else 0
-
-    c.fill("#000000")
-    time_str = epoch_to_local_hhmm(ts, station["tz_offset_min"])
-    draw_header(c, station["name"], time_str, station, ts)
-
-    # The forecast itself comes from the NWS (api.weather.gov), not
-    # WeatherFlow - a station's own better_forecast is model-derived, while
-    # the NWS forecast is the official human-issued one for the station's
-    # location. Two calls: /points/{lat},{lon} resolves the station's
-    # forecast office grid (cached a month, it never moves), then that
-    # office's own /forecast URL returns the actual periods.
-    points_resp = fetch_nws_points(station["lat"], station["lon"])
-    if points_resp["status_code"] != 200:
-        draw_forecast_unavailable(c)
-        return
-
-    forecast_url = points_resp["json"].get("properties", {}).get("forecast", None)
-    if forecast_url == None:
-        draw_forecast_unavailable(c)
-        return
-
-    fc_resp = fetch_nws_forecast(forecast_url)
-    if fc_resp["status_code"] != 200:
-        draw_forecast_unavailable(c)
-        return
-
-    periods = fc_resp["json"].get("properties", {}).get("periods", [])
-    if len(periods) == 0:
-        draw_forecast_unavailable(c)
-        return
-
-    today_y, today_m, today_d = date_from_iso(periods[0]["startTime"])
-    today_days = days_from_civil(today_y, today_m, today_d)
-
-    # NWS periods are ~12hr day/night blocks (shorter for the first one if
-    # we're partway through it) - showing the raw next 3 periods (not
-    # grouped into day/lo-hi pairs) covers roughly the next 36 hours instead
-    # of the next 3 calendar days.
-    col_w = c.width // 3
-    count = 0
-    for p in periods:
-        if count >= 3:
-            break
-        cx = count * col_w + col_w // 2
-        count += 1
-
-        y, m, d = date_from_iso(p["startTime"])
-        key = days_from_civil(y, m, d)
-        is_day = p.get("isDaytime", True)
-        if key == today_days:
-            label = near_term_label(p.get("name", ""))
-            if label == None:
-                label = "TODAY" if is_day else "TONIGHT"
+    station, obs, fc, now = d[0], d[1], d[2], d[3]
+    tz = station["tz_offset_min"]
+    today = mm_to_in(obs.get("precip_accum_local_day", 0.0) or 0.0)
+    hr = obs.get("precip_accum_last_1hr", None)
+    hr = mm_to_in(hr) if hr != None else None
+    yest = obs.get("precip_accum_local_yesterday_final", None)
+    if yest == None:
+        yest = obs.get("precip_accum_local_yesterday", None)
+    yest = mm_to_in(yest) if yest != None else None
+    mins = obs.get("precip_minutes_local_day", 0) or 0
+    daily = fc.get("forecast", {}).get("daily", []) or []
+    chance = daily[0].get("precip_probability", 0) if len(daily) > 0 else 0
+    nxt, ahead = "", 0.0
+    for h in (fc.get("forecast", {}).get("hourly", []) or [])[:49]:
+        if h.get("time", 0) < now:
+            continue
+        ahead += h.get("precip", 0.0) or 0.0
+        if nxt == "" and (h.get("precip_probability", 0) or 0) >= 40:
+            nxt = hour12(h["time"], tz)
+            if weekday(h["time"], tz) != weekday(now, tz):
+                nxt = weekday(h["time"], tz) + " " + nxt
+    ahead = mm_to_in(ahead)
+    if (obs.get("precip", 0) or 0) > 0 or (hr != None and hr > 0):
+        if today < 0.005:
+            headline(c, d, [["SPRINKLING NOW", "#4FA8FF"], [" - NOTHING MEASURABLE YET", DIM]])
         else:
-            weekday = (key + 4) % 7
-            label = WEEKDAY_NAMES[weekday] + (" NITE" if not is_day else "")
-        c.text(label.upper(), cx, 8, font = "4x5", color = "white", align = "center")
-
-        cond = nws_to_cond(p.get("shortForecast", ""))
-        draw_mini_icon(c, cond, cx - 6, 14)
-
-        temp = p.get("temperature", None)
-        temp_str = str(temp) if temp != None else "--"
-        c.text(temp_str.upper(), cx, 24, font = "5x7", color = "white", align = "center")
-
-def lightning2(c, ctx):
-    station = load_station(c, ctx)
-    if station == None:
-        return
-
-    obs_resp = fetch_observation(station["token"], station["station_id"])
-    if obs_resp["status_code"] != 200:
-        draw_error(c, "station error")
-        return
-
-    obs_list = obs_resp["json"].get("obs", [])
-    if len(obs_list) == 0:
-        draw_error(c, "no data")
-        return
-    obs = obs_list[0]
-
-    c.fill("#000000")
-    time_str = epoch_to_local_hhmm(obs.get("timestamp", 0), station["tz_offset_min"])
-    draw_header(c, station["name"], time_str, station, obs.get("timestamp", 0))
-
-    last_epoch = obs.get("lightning_strike_last_epoch", None)
-    if last_epoch != None:
-        minutes_ago = (obs.get("timestamp", 0) - last_epoch) // 60
-        if minutes_ago < 1:
-            last_str = "JUST NOW"
-        elif minutes_ago < 60:
-            last_str = str(minutes_ago) + " MIN AGO"
-        elif minutes_ago < 2880:
-            last_str = str(minutes_ago // 60) + " HR AGO"
-        else:
-            last_str = str(minutes_ago // 1440) + "+ DAYS AGO"
-        last_color = last_strike_color(minutes_ago)
+            headline(c, d, [["RAINING NOW", "#4FA8FF"], [" - " + format2(today) + " IN TODAY", DIM]])
+    elif nxt:
+        headline(c, d, [["DRY", WHITE], [" - RAIN LIKELY BY ", DIM], [nxt, "#4FA8FF"]])
     else:
-        last_str = "NONE RECENT"
-        last_color = "#888888"
-    c.text("LAST STRIKE".upper(), 2, 11, font = "4x5", color = "white", align = "left")
-    c.text(last_str.upper(), c.width - 2, 11, font = "4x5", color = last_color, align = "right")
-
-    # Same units-param-ignoring behavior as station_pressure/precip/wind_gust
-    # on this endpoint - confirmed live: a true 22-25mi strike showed up here
-    # as "39 MI" (39 * 0.621371 = 24.2mi). Raw value is native km regardless
-    # of units_distance=mi; converting here.
-    distance_km = obs.get("lightning_strike_last_distance", None)
-    if distance_km != None:
-        distance = km_to_mi(distance_km)
-        dist_color = strike_distance_color(distance)
-        dist_str = format1(distance) + " MI"
-    else:
-        dist_color = "#888888"
-        dist_str = "N/A"
-    c.text("STRIKE DISTANCE".upper(), 2, 17, font = "4x5", color = "white", align = "left")
-    c.text(dist_str.upper(), c.width - 2, 17, font = "4x5", color = dist_color, align = "right")
+        headline(c, d, [["DRY", WHITE], [" - NO RAIN LIKELY IN 48 HRS", DIM]])
+    split(c)
+    cell(c, 0, 0, "TODAY", format2(today) + " IN", rain_daily_color(today))
+    cell(c, 0, 1, "LAST HOUR", (format2(hr) + " IN") if hr != None else "-", rain_last_hour_color(hr) if hr != None else WHITE)
+    cell(c, 0, 2, "YESTERDAY", (format2(yest) + " IN") if yest != None else "-", rain_daily_color(yest) if yest != None else WHITE)
+    cell(c, 1, 0, "RAIN TIME", (str(mins // 60) + "H " + str(mins % 60) + "M") if mins >= 60 else (str(mins) + " MIN"), rain_duration_color(mins))
+    cell(c, 1, 1, "CHANCE TODAY", str(chance) + "%", WHITE if chance < 30 else "#4FA8FF")
+    cell(c, 1, 2, "NEXT 48 HRS", format2(ahead) + " IN", rain_daily_color(ahead) if ahead > 0 else DIM)
 
 def lightning(c, ctx):
-    station = load_station(c, ctx)
-    if station == None:
+    d = load_all(c, ctx, "LIGHTNING")
+    if d == None:
         return
+    station, obs, fc, now = d[0], d[1], d[2], d[3]
+    n1 = obs.get("lightning_strike_count_last_1hr", 0) or 0
+    n3 = obs.get("lightning_strike_count_last_3hr", 0) or 0
+    last = obs.get("lightning_strike_last_epoch", None)
+    dist = obs.get("lightning_strike_last_distance", None)
+    mi = km_to_mi(dist) if dist != None else None
+    ago_s, ago_m = "NEVER", 999999
+    if last:
+        ago_m = (now - last) // 60
+        if ago_m < 1:
+            ago_s = "JUST NOW"
+        elif ago_m < 60:
+            ago_s = str(ago_m) + " MIN AGO"
+        elif ago_m < 2880:
+            ago_s = str(ago_m // 60) + " HRS AGO"
+        else:
+            ago_s = str(ago_m // 1440) + " DAYS AGO"
+    if n1 > 0 and mi != None and mi <= 10:
+        status, scol = "NEARBY - GO INSIDE", "#FF4F4F"
+    elif n3 > 0:
+        status, scol = "STORMS IN THE AREA", "#FF9F2E"
+    else:
+        status, scol = "ALL CLEAR", GREEN
+    storm_h = ""
+    for h in (fc.get("forecast", {}).get("hourly", []) or [])[:13]:
+        if h.get("time", 0) >= now and "thunder" in str(h.get("icon", "")):
+            storm_h = hour12(h["time"], station["tz_offset_min"])
+            break
+    headline(c, d, [[status, scol], [(" - STORMS AT " + storm_h) if storm_h else " - NONE EXPECTED", "#B07CFF" if storm_h else DIM]])
+    c.line(95, 7, 95, 29, RULE)
+    cell(c, 0, 0, "LAST HOUR", str(n1) if n1 else "NONE", strikes_last_hour_color(n1) if n1 else DIM, 10)
+    cell(c, 0, 0, "LAST 3 HRS", str(n3) if n3 else "NONE", strikes_last_3hr_color(n3) if n3 else DIM, 21)
+    cell(c, 1, 0, "LAST", ago_s, last_strike_color(ago_m) if last else DIM, 10)
+    cell(c, 1, 0, "DISTANCE", (format1(mi) + " MI") if mi != None else "-", strike_distance_color(mi) if mi != None else DIM, 21)
 
-    obs_resp = fetch_observation(station["token"], station["station_id"])
-    if obs_resp["status_code"] != 200:
-        draw_error(c, "station error")
+def uv(c, ctx):
+    d = load_all(c, ctx, "SUN")
+    if d == None:
         return
+    station, obs, fc, now = d[0], d[1], d[2], d[3]
+    cur = fc.get("current_conditions", {})
+    tz = station["tz_offset_min"]
+    u = pick(obs, cur, "uv") or 0.0
+    solar = pick(obs, cur, "solar_radiation") or 0
+    lux = pick(obs, cur, "brightness") or 0
+    w = uv_word(u)
+    daily = fc.get("forecast", {}).get("daily", []) or []
+    rise = daily[0].get("sunrise", 0) if len(daily) > 0 else 0
+    sset = daily[0].get("sunset", 0) if len(daily) > 0 else 0
+    rise2 = daily[1].get("sunrise", 0) if len(daily) > 1 else 0
+    sset2 = daily[1].get("sunset", 0) if len(daily) > 1 else 0
+    dl = (sset - rise) // 60 if rise and sset else 0
+    dl2 = (sset2 - rise2) // 60 if rise2 and sset2 else 0
 
-    obs_list = obs_resp["json"].get("obs", [])
-    if len(obs_list) == 0:
-        draw_error(c, "no data")
+    def span(m):
+        return (str(m // 60) + "H " + pad_int(m % 60, 2) + "M") if m >= 60 else (str(m) + " MIN")
+
+    if rise and now < rise:
+        parts = [["SUNRISE IN ", DIM], [span((rise - now) // 60), "#FFCC33"]]
+    elif sset and now < sset:
+        parts = [["SUNSET IN ", DIM], [span((sset - now) // 60), "#FF9F2E"]]
+    elif rise2:
+        parts = [["SUNRISE IN ", DIM], [span((rise2 - now) // 60), "#FFCC33"]]
+    else:
+        parts = [["SUN", DIM]]
+    if u >= 6:
+        parts = [["UV " + w[0] + " - ", w[1]]] + parts
+    elif dl and dl2:
+        diff = dl2 - dl
+        if diff != 0:
+            parts = parts + [[" / TMRW " + ("+" if diff > 0 else "-") + str(diff if diff > 0 else -diff) + " MIN", DIM]]
+    headline(c, d, parts)
+    split(c)
+    cell(c, 0, 0, "UV INDEX", format1(u) + " " + w[0], w[1])
+    cell(c, 0, 1, "SOLAR W/M2", compact_int(solar), "#FFCC33" if solar > 0 else DIM)
+    cell(c, 0, 2, "BRIGHT LUX", compact_int(lux), WHITE if lux > 0 else DIM)
+    cell(c, 1, 0, "SUNRISE", hm12(rise, tz) if rise else "-", "#FFCC33")
+    cell(c, 1, 1, "SUNSET", hm12(sset, tz) if sset else "-", "#FF9F2E")
+    cell(c, 1, 2, "DAYLIGHT", span(dl) if dl else "-", WHITE)
+
+def hourly(c, ctx):
+    d = load_all(c, ctx, "NEXT HOURS")
+    if d == None:
         return
-    obs = obs_list[0]
-
-    c.fill("#000000")
-    time_str = epoch_to_local_hhmm(obs.get("timestamp", 0), station["tz_offset_min"])
-    draw_header(c, station["name"], time_str, station, obs.get("timestamp", 0))
-
-    rain_minutes = obs.get("precip_minutes_local_day", None)
-    strikes_1hr = obs.get("lightning_strike_count_last_1hr", None)
-    strikes_3hr = obs.get("lightning_strike_count_last_3hr", None)
-
-    if rain_minutes == None:
-        rain_minutes_str = "N/A"
-        rain_minutes_color = "#888888"
-    elif rain_minutes == 0:
-        rain_minutes_str = "0 M"
-        rain_minutes_color = "white"
-    elif rain_minutes > 59:
-        rain_minutes_str = str(rain_minutes // 60) + " H " + str(rain_minutes % 60) + " M"
-        rain_minutes_color = rain_duration_color(rain_minutes)
+    station, fc, now = d[0], d[2], d[3]
+    tz = station["tz_offset_min"]
+    hrs = [h for h in (fc.get("forecast", {}).get("hourly", []) or [])[:12] if h.get("time", 0) >= now - 1800][:6]
+    if len(hrs) == 0:
+        c.text("FORECAST UNAVAILABLE", 2, 15, font = "5x7", color = DIM)
+        return
+    temps = [c_to_f(h.get("air_temperature", 0.0) or 0.0) for h in hrs]
+    lo, hi = min(temps), max(temps)
+    wet = [h for h in hrs if (h.get("precip_probability", 0) or 0) >= 40]
+    rng = (str(round_int(lo)) + "-" + str(round_int(hi))) if round_int(lo) != round_int(hi) else str(round_int(hi))
+    parts = [[rng + "F", temp_color(hi)]]
+    if wet:
+        parts.append([" - RAIN LIKELY " + hour12(wet[0]["time"], tz), "#4FA8FF"])
     else:
-        rain_minutes_str = str(rain_minutes) + " M"
-        rain_minutes_color = rain_duration_color(rain_minutes)
-    c.text("RAIN DURATION TODAY".upper(), 2, 11, font = "4x5", color = "white", align = "left")
-    c.text(rain_minutes_str.upper(), c.width - 2, 11, font = "4x5", color = rain_minutes_color, align = "right")
+        parts.append([" - " + str(hrs[len(hrs) - 1].get("conditions", "") or "").upper(), DIM])
+    headline(c, d, parts)
+    cw = 188 // 6
+    for i, h in enumerate(hrs):
+        x0 = 2 + i * cw
+        p = h.get("precip_probability", 0) or 0
+        col_head(c, x0, cw, hour12(h["time"], tz), WHITE if i > 0 else "#E8B04A", p)
+        mini_icon(c, h.get("icon", None), x0 + 2, 17)
+        t = c_to_f(h.get("air_temperature", 0.0) or 0.0)
+        c.text(str(round_int(t)), x0 + cw - 2, 17, font = "5x7", color = temp_color(t), align = "right")
+        if i > 0:
+            c.line(x0, 7, x0, 29, RULE)
 
-    if strikes_1hr == None:
-        strikes_1hr_str = "N/A"
-        strikes_1hr_color = "#888888"
-    elif strikes_1hr == 0:
-        strikes_1hr_str = "NONE"
-        strikes_1hr_color = "white"
+def forecast(c, ctx):
+    d = load_all(c, ctx, "5 DAY")
+    if d == None:
+        return
+    station, fc = d[0], d[2]
+    tz = station["tz_offset_min"]
+    days = (fc.get("forecast", {}).get("daily", []) or [])[:5]
+    if len(days) == 0:
+        c.text("FORECAST UNAVAILABLE", 2, 15, font = "5x7", color = DIM)
+        return
+    names = [weekday(dd.get("day_start_local", 0) + 43200, tz) for dd in days]
+    highs = [c_to_f(dd.get("air_temp_high", 0.0) or 0.0) for dd in days]
+    wi = 0
+    for k in range(len(days)):
+        if highs[k] > highs[wi]:
+            wi = k
+    parts = [["WARMEST ", DIM], [names[wi] + " " + str(round_int(highs[wi])), temp_color(highs[wi])]]
+    pi = 0
+    for k in range(len(days)):
+        if (days[k].get("precip_probability", 0) or 0) > (days[pi].get("precip_probability", 0) or 0):
+            pi = k
+    pp = days[pi].get("precip_probability", 0) or 0
+    if pp >= 30:
+        parts += [[" / RAIN ", DIM], [names[pi] + " " + str(pp) + "%", "#4FA8FF"]]
     else:
-        strikes_1hr_str = str(strikes_1hr)
-        strikes_1hr_color = strikes_last_hour_color(strikes_1hr)
-    c.text("STRIKES - LAST HOUR".upper(), 2, 17, font = "4x5", color = "white", align = "left")
-    c.text(strikes_1hr_str.upper(), c.width - 2, 17, font = "4x5", color = strikes_1hr_color, align = "right")
-
-    if strikes_3hr == None:
-        strikes_3hr_str = "N/A"
-        strikes_3hr_color = "#888888"
-    elif strikes_3hr == 0:
-        strikes_3hr_str = "NONE"
-        strikes_3hr_color = "white"
-    else:
-        strikes_3hr_str = str(strikes_3hr)
-        strikes_3hr_color = strikes_last_3hr_color(strikes_3hr)
-    c.text("STRIKES - LAST 3 HRS".upper(), 2, 23, font = "4x5", color = "white", align = "left")
-    c.text(strikes_3hr_str.upper(), c.width - 2, 23, font = "4x5", color = strikes_3hr_color, align = "right")
+        parts += [[" - MOSTLY DRY", DIM]]
+    headline(c, d, parts)
+    cw = 188 // 5
+    for i, dd in enumerate(days):
+        x0 = 2 + i * cw
+        name = weekday(dd.get("day_start_local", 0) + 43200, tz)
+        col_head(c, x0, cw, name, "#E8B04A" if i == 0 else WHITE, dd.get("precip_probability", 0) or 0)
+        mini_icon(c, dd.get("icon", None), x0 + 4, 17)
+        hi = c_to_f(dd.get("air_temp_high", 0.0) or 0.0)
+        lo = c_to_f(dd.get("air_temp_low", 0.0) or 0.0)
+        c.text(str(round_int(hi)), x0 + cw - 4, 13, font = "5x7", color = temp_color(hi), align = "right")
+        c.text(str(round_int(lo)), x0 + cw - 4, 22, font = "4x5", color = temp_color(lo), align = "right")
+        if i > 0:
+            c.line(x0, 7, x0, 29, RULE)
