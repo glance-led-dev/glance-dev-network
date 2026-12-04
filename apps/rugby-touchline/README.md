@@ -149,6 +149,9 @@ leaves the body empty.
 
 ### Why each competition is three colours, not one
 
+![The splash in all seven competitions](preview/leagues.png)
+
+
 A badge that only changes hue is the same page seven times. Each competition
 carries an **accent**, a **light accent** and a **badge**, and they are
 deliberately not always the same:
