@@ -1,0 +1,99 @@
+gdn: 1
+id: yahoo-fantasy-hockey
+version: 0.1.0
+name: Yahoo Fantasy Hockey
+author: reyos86
+description: Your Yahoo fantasy hockey league on a panel - where you sit, how far back you are, which categories your roster carries, who you have in tonight and who is hurt. No account and no API key.
+entry: app.star
+category: Sports
+
+width: 192
+height: 32
+
+refresh: 300
+
+pages: [splash, standings, team, cats, tonight, injuries]
+
+inputs:
+  - key: leagueid
+    type: string
+    app_input_type: free-text
+    label: League ID
+    default: "121310"
+    help: The number in your league's URL - hockey.fantasysports.yahoo.com/hockey/<ID>. The league must be viewable by the public.
+  - key: team
+    type: string
+    app_input_type: free-text
+    label: Your team
+    default: ""
+    help: Part of your team's name, or its number. Leave empty to follow the league leader.
+
+assets:
+  - assets/splash_yahoo.png
+  - assets/splash_nhl.png
+  - assets/splash_shield.png
+  - assets/splash_puck.png
+  - assets/logos/nhl_ana.png
+  - assets/logos/nhl_bos.png
+  - assets/logos/nhl_buf.png
+  - assets/logos/nhl_car.png
+  - assets/logos/nhl_cbj.png
+  - assets/logos/nhl_cgy.png
+  - assets/logos/nhl_chi.png
+  - assets/logos/nhl_col.png
+  - assets/logos/nhl_dal.png
+  - assets/logos/nhl_det.png
+  - assets/logos/nhl_edm.png
+  - assets/logos/nhl_fla.png
+  - assets/logos/nhl_la.png
+  - assets/logos/nhl_min.png
+  - assets/logos/nhl_mtl.png
+  - assets/logos/nhl_nj.png
+  - assets/logos/nhl_nsh.png
+  - assets/logos/nhl_nyi.png
+  - assets/logos/nhl_nyr.png
+  - assets/logos/nhl_ott.png
+  - assets/logos/nhl_phi.png
+  - assets/logos/nhl_pit.png
+  - assets/logos/nhl_sea.png
+  - assets/logos/nhl_sj.png
+  - assets/logos/nhl_stl.png
+  - assets/logos/nhl_tb.png
+  - assets/logos/nhl_tor.png
+  - assets/logos/nhl_utah.png
+  - assets/logos/nhl_van.png
+  - assets/logos/nhl_vgk.png
+  - assets/logos/nhl_wpg.png
+  - assets/logos/nhl_wsh.png
+  - assets/logos_sm/nhl_ana.png
+  - assets/logos_sm/nhl_bos.png
+  - assets/logos_sm/nhl_buf.png
+  - assets/logos_sm/nhl_car.png
+  - assets/logos_sm/nhl_cbj.png
+  - assets/logos_sm/nhl_cgy.png
+  - assets/logos_sm/nhl_chi.png
+  - assets/logos_sm/nhl_col.png
+  - assets/logos_sm/nhl_dal.png
+  - assets/logos_sm/nhl_det.png
+  - assets/logos_sm/nhl_edm.png
+  - assets/logos_sm/nhl_fla.png
+  - assets/logos_sm/nhl_la.png
+  - assets/logos_sm/nhl_min.png
+  - assets/logos_sm/nhl_mtl.png
+  - assets/logos_sm/nhl_nj.png
+  - assets/logos_sm/nhl_nsh.png
+  - assets/logos_sm/nhl_nyi.png
+  - assets/logos_sm/nhl_nyr.png
+  - assets/logos_sm/nhl_ott.png
+  - assets/logos_sm/nhl_phi.png
+  - assets/logos_sm/nhl_pit.png
+  - assets/logos_sm/nhl_sea.png
+  - assets/logos_sm/nhl_sj.png
+  - assets/logos_sm/nhl_stl.png
+  - assets/logos_sm/nhl_tb.png
+  - assets/logos_sm/nhl_tor.png
+  - assets/logos_sm/nhl_utah.png
+  - assets/logos_sm/nhl_van.png
+  - assets/logos_sm/nhl_vgk.png
+  - assets/logos_sm/nhl_wpg.png
+  - assets/logos_sm/nhl_wsh.png
