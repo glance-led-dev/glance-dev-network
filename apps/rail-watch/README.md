@@ -7,13 +7,16 @@ and the panel shows whichever one the sun is highest over right now.
 
 **No account and no API key.** Nothing to set up — add it and it runs.
 
-## The three pages
+## The four pages
 
 | Page | What it shows |
 | --- | --- |
+| **splash** | Who this is. A locomotive, the name, and a semaphore — because a full-bleed photograph of a railway could be anything until you are told what you are looking at. |
 | **watch** | One camera full-bleed, with its name, its line and the local time *at the camera*. A chip flags movement on the track since the last refresh. |
 | **elsewhere** | A second camera. Left alone it follows the sun too, showing the next best lit after the first page, so the two never show you the same place twice. |
 | **board** | The whole roster as a departure board — how many cameras are in light, and the local time at each. |
+
+![splash](preview/splash.png)
 
 ![watch](preview/watch.png)
 
