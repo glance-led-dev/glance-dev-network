@@ -7,7 +7,7 @@ category: Sports
 entry: app.star
 width: 192
 height: 32
-refresh: 3600
+refresh: 1800
 pages:
   - intro
   - seeds_a
