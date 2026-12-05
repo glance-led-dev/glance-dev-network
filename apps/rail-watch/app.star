@@ -915,6 +915,66 @@ def show(c, ctx, slot):
         return
     watch_it(c, ctx, found[0], found[2], found[1][0], h24, look)
 
+# ---------- the splash ----------
+# Apps rotate in a shared stream, and a full-bleed photograph of a railway
+# could be anything until you are told what you are looking at. The board
+# page carries the name, but it is the third of three, so a viewer landing
+# on a picture had no way in. This page is the way in.
+#
+# Vertical budget: smoke 6-11, loco 12-29, RAIL WATCH 3-16 with its shadow
+# to 17, the strap 21-25, the rail 30-31. The accent rule IS the rail the
+# locomotive is standing on, so the page costs no pixels to say so twice.
+LOCO = [
+    "..................WWWWWWW.....................",
+    "...........WWW...WWWWWWWWW..WWW...............",
+    "..........WWWWW..WWWWWWWWW.WWWWW..............",
+    ".........WWWWWWW.WWWWWWWWWWWWWWWW.............",
+    "...WWW...WWWWWWW..WWWWWWW.WWWWWWW.WWW.........",
+    "..WWWWW..WWWWWWW...WWWWW..WWWWWWWWWWWW........",
+    ".WWWWWWW..WWWWW.....WWW....WWWWWWWWWWWW.......",
+    ".WWWWWWW...WWW..............WWWKKKKKKKK.......",
+    ".KKKKKKKKKKKKKK.................KKKKKKW.......",
+    ".KKKKKKKKKKKKKK........KKKKK....KKKKKK........",
+    "...KKKKKKKKKKK.........KKKKK....KKKKKK........",
+    "...KAAAAAAKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKK..",
+    "...KAAAAAAKKKKMKKKKKKKKKKKKKMKKKKKKKKKKKKKKK..",
+    "...KAAAAAAKKKKMKKKKKKKKKKKKKMKKKKKKKKKKKKKKA..",
+    "...KKKKKKKKKKKMKKKKKKKKKKKKKMKKKKKKKKKKKKKKK..",
+    "...KAAAKKKKKKKMKKKKKKKKKKKKKMKKKKKKKKKKKKKKK..",
+    "...KAAAKKKKKKKMKKKKKKKKKKKKKMKKKKKKKKKKKKKKK..",
+    ".MMMMMKKKMMMMMMMKKKSKKKMMMMMKKKSKKKMMMMMMMMMM.",
+    "..KKKKKKKKKKKKKKKKSSSKKKKKKKKKSSSKKKKKKKKKKK..",
+    "....KKKSKKK....KKSSMMMMMMMMMMMMMSSKK..........",
+    "....KKSSSKK....KKKSSSKKK...KKKSSSKKK..........",
+    "....KKKSKKK.....KKKSKKK.....KKKSKKK...........",
+    ".....KKKKK.......KKKKK.......KKKKK............",
+    "......KKK.........KKK.........KKK.............",
+]
+
+LOCO_LEGEND = {"K": "#49566B", "M": DIM, "W": "#8A94A8", "A": AMBER, "S": "#1A2130"}
+
+
+def splash(c, ctx):
+    """The break page: who this is, before the pictures start."""
+    c.fill(BG)
+    c.sprite(LOCO, 0, 6, legend = LOCO_LEGEND)
+
+    # One line, not two. MOTO AMERICA fills the width stacked; RAIL WATCH is
+    # three characters shorter and stacking it left the panel half empty, so
+    # it runs across with a strap under it instead.
+    c.text("RAIL WATCH", 57, 4, font = "11x14", color = SHADOW)
+    c.text("RAIL WATCH", 56, 3, font = "11x14", color = INK)
+    c.text("THIRTEEN CAMERAS ON TRACK", 56, 21, font = "4x5", color = DIM)
+
+    # A semaphore off, as the right-hand bookend: post, arm, spectacle lamp.
+    c.rect(186, 4, 187, 29, fill = DIM)
+    c.rect(177, 9, 187, 11, fill = INK)
+    c.rect(177, 9, 178, 11, fill = AMBER)
+    c.rect(185, 14, 187, 16, fill = GREEN)
+
+    c.rect(0, 30, 191, 31, fill = AMBER)
+
+
 def watch(c, ctx):
     show(c, ctx, 0)
 
