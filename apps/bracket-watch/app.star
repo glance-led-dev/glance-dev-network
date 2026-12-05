@@ -190,6 +190,28 @@ def name_fit(c, t, maxw, big):
                 return [n, fnt]
     return [t["a"].upper(), fonts[0]]
 
+# tiles are TW wide at x 2 and 97, clear of the page border; header text on
+# the right ends at RIGHT_X
+TW = 93
+RIGHT_X = 188
+
+# short conference names for when the full one doesn't fit
+CONF_SHORT = {
+    "COASTAL ASSOCIATION": "CAA",
+    "MISSOURI VALLEY": "MVC",
+    "CONFERENCE USA": "C-USA",
+    "HORIZON LEAGUE": "HORIZON",
+    "PATRIOT LEAGUE": "PATRIOT",
+    "MOUNTAIN WEST": "MW",
+}
+
+def border(c, ctx):
+    # each page sits in its own box: full-height sides + bottom line
+    ec = CHIP[gender(ctx)]
+    c.line(0, 0, 0, 31, color = ec)
+    c.line(191, 0, 191, 31, color = ec)
+    c.line(0, 31, 191, 31, color = ec)
+
 def header(c, g, title, color, right):
     lab = "WOMEN" if g == "w" else "MEN"
     w = c.text_width(lab, "4x5") + 4
@@ -197,7 +219,7 @@ def header(c, g, title, color, right):
     c.text(lab, 2, 1, font = "4x5", color = INK)
     c.text(title, w + 3, 0, font = "5x7", color = color)
     if right != "":
-        c.text(right, 191 - c.text_width(right, "4x5"), 1, font = "4x5", color = DIM)
+        c.text(right, RIGHT_X - c.text_width(right, "4x5"), 1, font = "4x5", color = DIM)
 
 def rec(t):
     return str(t["w"]) + "-" + str(t["l"])
@@ -219,9 +241,9 @@ def tile(c, f, tid, x, y, kind):
     mk = t["mk"] - t["au"]
     ptxt = pct(mk)
     pw = c.text_width(ptxt, "5x5")
-    nf = name_fit(c, t, 95 - 15 - pw - 4, False)
+    nf = name_fit(c, t, TW - 15 - pw - 4, False)
     c.text(nf[0], x + 15, y + 1, font = nf[1], color = INK)
-    c.text(ptxt, x + 95 - pw, y + 1, font = "5x5", color = odds_color(mk))
+    c.text(ptxt, x + TW - pw, y + 1, font = "5x5", color = odds_color(mk))
     sub = rec(t)
     c.text(sub, x + 15, y + 7, font = "4x5", color = DIM)
     used = 15 + c.text_width(sub, "4x5") + 4
@@ -238,13 +260,13 @@ def tile(c, f, tid, x, y, kind):
         site = city(t.get("ors") or t.get("pod"))
         for cand in [site, site[:7]] if site != "" else ["OPEN RD"]:
             tag = cand
-            if used + c.text_width(cand, "4x5") <= 95:
+            if used + c.text_width(cand, "4x5") <= TW:
                 break
     elif kind == "net" and t.get("net") != None:
         tag = "NET " + str(t["net"])
         col = DIM
-    if tag != "" and used + c.text_width(tag, "4x5") <= 95:
-        c.text(tag, x + 95 - c.text_width(tag, "4x5"), y + 7, font = "4x5", color = col)
+    if tag != "" and used + c.text_width(tag, "4x5") <= TW:
+        c.text(tag, x + TW - c.text_width(tag, "4x5"), y + 7, font = "4x5", color = col)
 
 def list_page(c, ctx, key, title, color, right, kind):
     g = gender(ctx)
@@ -257,7 +279,7 @@ def list_page(c, ctx, key, title, color, right, kind):
     for i in range(len(ids)):
         if i > 3:
             break
-        tile(c, f, ids[i], 0 if i % 2 == 0 else 97, 8 if i < 2 else 20, kind)
+        tile(c, f, ids[i], 2 if i % 2 == 0 else 97, 7 if i < 2 else 19, kind)
     c.rect(96, 8, 96, 31, fill = FAINT)
 
 # ---------- pages ----------
@@ -269,7 +291,7 @@ def comma(n):
     s = str(n)
     return s[:-3] + "," + s[-3:] if len(s) > 3 else s
 
-def intro(c, ctx):
+def intro_body(c, ctx):
     g = gender(ctx)
     f = get_feed(ctx)
     if f == None:
@@ -298,7 +320,7 @@ def intro(c, ctx):
         x = 29 + c.text_width("TOP DROP", "4x5") + 5
         tail = pct(t["pm"]) + "    " + pct(t["mk"])
         nm = t["n"].upper()
-        room = 191 - x - c.text_width(tail, "4x5") - 6
+        room = RIGHT_X - x - c.text_width(tail, "4x5") - 6
         if c.text_width(nm, "4x5") > room and t.get("s", "") != "":
             nm = t["s"].upper()
         if c.text_width(nm, "4x5") > room:
@@ -316,23 +338,23 @@ def one_tile(c, f, tid, n, x):
     draw_logo(c, t.get("lb"), x, 10, 20)
     top = str(n) + " OVERALL"
     one = pct(t["one"])
-    if c.text_width(top, "4x5") + 4 + c.text_width(one, "5x7") > 95 - 23:
+    if c.text_width(top, "4x5") + 4 + c.text_width(one, "5x7") > TW - 23:
         top = "NO. " + str(n)
     c.text(top, x + 23, 9, font = "4x5", color = AMBER)
-    nf = name_fit(c, t, 95 - 23, True)
+    nf = name_fit(c, t, TW - 23, True)
     c.text(nf[0], x + 23, 16, font = nf[1], color = INK)
     rg = region_name(f, t, False)
-    if c.text_width(rg, "4x5") > 95 - 23 - 16:
+    if c.text_width(rg, "4x5") > TW - 23 - 16:
         rg = region_name(f, t, True)
     c.text(rg, x + 23, 25, font = "4x5", color = SKY)
     if f["g"] != "w":
         cw = c.text_width(rg, "4x5") + 4
         cy = city(f["regions"].get(t.get("rg") or "", ""))
-        if cw + c.text_width(cy, "4x5") <= 95 - 23 - 20:
+        if cw + c.text_width(cy, "4x5") <= TW - 23 - 20:
             c.text(cy, x + 23 + cw, 25, font = "4x5", color = DIM)
     one = pct(t["one"])
-    c.text(one, x + 95 - c.text_width(one, "5x7"), 9, font = "5x7", color = odds_color(t["one"]))
-    move(c, t, x + 95 - 15, 25)
+    c.text(one, x + TW - c.text_width(one, "5x7"), 9, font = "5x7", color = odds_color(t["one"]))
+    move(c, t, x + TW - 15, 25)
 
 def one_page(c, ctx, part):
     g = gender(ctx)
@@ -342,26 +364,26 @@ def one_page(c, ctx, part):
     st = stale_tag(f)
     header(c, g, "NO. 1 SEEDS", AMBER, st if st != "" else "CHANCE AT A 1 SEED")
     ids = f["one"][part * 2:part * 2 + 2]
-    one_tile(c, f, ids[0], part * 2 + 1, 0)
+    one_tile(c, f, ids[0], part * 2 + 1, 2)
     c.rect(96, 8, 96, 31, fill = FAINT)
     one_tile(c, f, ids[1], part * 2 + 2, 97)
 
-def seeds_a(c, ctx):
+def seeds_a_body(c, ctx):
     one_page(c, ctx, 0)
 
-def seeds_b(c, ctx):
+def seeds_b_body(c, ctx):
     one_page(c, ctx, 1)
 
-def byes(c, ctx):
+def byes_body(c, ctx):
     list_page(c, ctx, "byes", "LAST FOUR BYES", GREEN, "AT-LARGE %", "seed")
 
-def last_in(c, ctx):
-    list_page(c, ctx, "last_in", "LAST FOUR IN", AMBER, "OPENING ROUND", "or")
+def last_in_body(c, ctx):
+    list_page(c, ctx, "last_in", "LAST FOUR IN", AMBER, "AT-LARGE %", "or")
 
-def first_out(c, ctx):
+def first_out_body(c, ctx):
     list_page(c, ctx, "first_out", "FIRST FOUR OUT", RED, "AT-LARGE %", "net")
 
-def next_out(c, ctx):
+def next_out_body(c, ctx):
     list_page(c, ctx, "next_out", "NEXT FOUR OUT", ORANGE, "AT-LARGE %", "net")
 
 def find_team(f, name):
@@ -376,7 +398,7 @@ def short_day(iso):
     return et_date(days_from_civil(int(iso[0:4]), int(iso[5:7]), int(iso[8:10])) * 86400 +
                    int(iso[11:13]) * 3600 + int(iso[14:16]) * 60)
 
-def my_team(c, ctx):
+def my_team_body(c, ctx):
     g = gender(ctx)
     f = get_feed(ctx)
     if f == None:
@@ -388,9 +410,9 @@ def my_team(c, ctx):
         c.text("NO " + ("WOMEN'S" if g == "w" else "MEN'S") + " TEAM IN DIVISION I", 96, 17, font = "4x5", color = DIM, align = "center")
         return
     t = f["teams"][tid]
-    draw_logo(c, t.get("lb"), 0, 6, 20)
+    draw_logo(c, t.get("lb"), 2, 6, 20)
     ln = t.get("ln")
-    x = 23
+    x = 25
     if ln != None:
         s = str(ln)
         c.text(s, x, 2, font = "16x20", color = INK)
@@ -403,18 +425,23 @@ def my_team(c, ctx):
         lab = "DROPPED" if dropped else ("FIRST 4" if tid in f["first_out"] else ("NEXT 4" if tid in f["next_out"] else ""))
         c.text(lab, x, 25, font = "4x5", color = RED if dropped else ORANGE)
     lx = 80
-    nf = name_fit(c, t, 191 - lx - 26, True)
+    if ln != None:
+        # the name column starts clear of the big seed number + SEED
+        lx = max(lx, x + c.text_width(str(ln), "16x20") + 2 + c.text_width("SEED", "4x5") + 5)
+    else:
+        lx = max(lx, x + c.text_width("OUT", "16x20") + 5)
+    nf = name_fit(c, t, RIGHT_X - lx - 26, True)
     c.text(nf[0], lx, 1, font = nf[1], color = INK)
     mk = pct(t["mk"])
-    c.text(mk, 191 - c.text_width(mk, "5x7"), 1, font = "5x7", color = odds_color(t["mk"]))
-    odds_move(c, t, 191, 9)
+    c.text(mk, RIGHT_X - c.text_width(mk, "5x7"), 1, font = "5x7", color = odds_color(t["mk"]))
+    odds_move(c, t, RIGHT_X, 9)
     l2 = rec(t) + ("  NET " + str(t["net"]) if t.get("net") != None else "")
     if t.get("ap") != None:
         l2 += "  AP " + str(t["ap"])
     c.text(l2, lx, 9, font = "4x5", color = DIM)
     vs = t.get("vs") or []
     if ln != None and len(vs) > 0:
-        room = 191 - lx
+        room = RIGHT_X - lx
         if t.get("or"):
             # its own Opening Round game first (the last entry is the other team in that game)
             p = f["teams"][vs[-1]]
@@ -439,7 +466,12 @@ def my_team(c, ctx):
                     l3 = sd + o["a"]
             c.text(l3, lx, 16, font = "4x5", color = SKY)
     else:
-        l3 = "WINS " + t["cn"].upper() + " " + pct(t["au"])
+        cn = t["cn"].upper()
+        l3 = ""
+        for nm in [cn, CONF_SHORT.get(cn, cn), "CONF"]:
+            l3 = "WINS " + nm + " " + pct(t["au"])
+            if c.text_width(l3, "4x5") <= RIGHT_X - lx:
+                break
         c.text(l3, lx, 16, font = "4x5", color = SKY)
     nx = t.get("nx")
     if nx != None:
@@ -454,8 +486,8 @@ def my_team(c, ctx):
             tail = ""
             if sc != None:
                 tail = str(sc[0]) + "-" + str(sc[1])
-                c.text(tail, 191 - c.text_width(tail, "4x5"), 24, font = "4x5", color = col)
-            room = 191 - lx - (c.text_width(tail, "4x5") + 5 if tail != "" else 0)
+                c.text(tail, RIGHT_X - c.text_width(tail, "4x5"), 24, font = "4x5", color = col)
+            room = RIGHT_X - lx - (c.text_width(tail, "4x5") + 5 if tail != "" else 0)
             for nm in names:
                 if c.text_width(lead + nm, "4x5") <= room:
                     break
@@ -466,7 +498,7 @@ def my_team(c, ctx):
             if nx.get("if_w") != None:
                 lw = "L" + pct(nx["if_l"])
                 ww = "W" + pct(nx["if_w"])
-                rx = 191 - c.text_width(lw, "4x5")
+                rx = RIGHT_X - c.text_width(lw, "4x5")
                 c.text(lw, rx, 24, font = "4x5", color = RED)
                 rx -= c.text_width(ww, "4x5") + 4
                 c.text(ww, rx, 24, font = "4x5", color = GREEN)
@@ -474,3 +506,35 @@ def my_team(c, ctx):
                 if c.text_width(lead + nm, "4x5") <= rx - lx - 3:
                     break
             c.text(lead + nm, lx, 24, font = "4x5", color = INK)
+
+def intro(c, ctx):
+    intro_body(c, ctx)
+    border(c, ctx)
+
+def seeds_a(c, ctx):
+    seeds_a_body(c, ctx)
+    border(c, ctx)
+
+def seeds_b(c, ctx):
+    seeds_b_body(c, ctx)
+    border(c, ctx)
+
+def byes(c, ctx):
+    byes_body(c, ctx)
+    border(c, ctx)
+
+def last_in(c, ctx):
+    last_in_body(c, ctx)
+    border(c, ctx)
+
+def first_out(c, ctx):
+    first_out_body(c, ctx)
+    border(c, ctx)
+
+def next_out(c, ctx):
+    next_out_body(c, ctx)
+    border(c, ctx)
+
+def my_team(c, ctx):
+    my_team_body(c, ctx)
+    border(c, ctx)
