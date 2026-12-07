@@ -402,21 +402,15 @@ def live_model(ctx, favorites):
     return result("live", groups=output, round_number=round_number)
 
 def get_model(ctx):
-    preview = ctx.inputs.get("preview", "Live")
     favorites = []
     for key in ["favorite1", "favorite2", "favorite3", "favorite4"]:
         name = ctx.inputs.get(key, "").strip()
         if name and name != "None":
             parts = name.split(", ")
             favorites.append(parts[-1] + " " + ", ".join(parts[:-1]) if len(parts) > 1 else name)
-    if preview == "Live" and favorites:
+    if favorites:
         return live_model(ctx, favorites)
-    scenario = "In progress" if preview == "Live" else preview
-    if scenario == "Error":
-        return result("error", "PAIRINGS UNAVAILABLE", "RETRY NEXT REFRESH", demo=True)
-    if scenario == "Empty":
-        return result("empty", "ALL CLEAR", "NO SELECTED GROUPS", demo=True)
-    return result("live", demo=True, groups=[sample_group(i, scenario) for i in range(len(GROUPS))], round_number=3)
+    return result("live", demo=True, groups=[sample_group(i, "In progress") for i in range(len(GROUPS))], round_number=3)
 
 def fit(c, text, fonts, width, suffix=""):
     text = text.upper()
