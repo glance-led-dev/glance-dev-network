@@ -524,3 +524,4 @@ inputs:
     default: "Eastern"
     help: Game times show in this zone. Daylight saving is handled for you.
     choices: [Eastern, Central, Mountain, Arizona, Pacific, Alaska, Hawaii]
+category: Sports
