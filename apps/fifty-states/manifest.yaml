@@ -1,0 +1,18 @@
+gdn: 1
+id: fifty-states
+name: 50 States
+author: cfdmb
+category: Education
+description: A state of the day - capital, nickname, statehood, size and population ranks, biggest cities, state symbols, colleges, a top state park and a fun fact that changes every hour. Every state once every 50 days in a new random order; statehood anniversaries get their own day.
+width: 192
+height: 32
+refresh: 3600
+pages:
+  - intro
+  - basics
+  - numbers
+  - cities
+  - symbols
+  - schools
+  - park
+  - fact
