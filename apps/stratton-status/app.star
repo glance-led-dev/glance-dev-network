@@ -49,10 +49,22 @@ PEAK = """
 """
 
 # Public Stratton snow report. Same unauthenticated feed resort-service
-# polls for internal resort ID 1. ttl tracks the feed's max-age of 180s;
-# refresh is 300s.
+# polls for internal resort ID 1.
+# The panel refreshes every 60s so name lists can use the GDN Frames
+# pattern (frame = ctx.now.unix // 60). The feed's own Cache-Control is
+# max-age=180, so http.get ttl stays 180s — guidelines say keep ttl with
+# how fast the hop moves, and not to drop to 60 unless the source is
+# genuinely live. Refresh and ttl are therefore intentionally different.
 FEED_URL = "https://snowreporting.herokuapp.com/feed?resortId=1"
 FEED_TTL = 180
+PAGE_STEP = 60
+
+# Open-trail name grid: 4x5, 3 columns x 4 rows (5px glyph + 1px gap,
+# y 8/14/20/26, ending at y 31). Three trail pages x 12 names = 36 names
+# per panel rotation, then the frame advances. A 5th row would start at y 32.
+TRAIL_COLS = 3
+TRAIL_ROWS = 4
+TRAIL_CELLS = 12
 
 # Labelled sample day for DEMO mode only — a mixed morning so hold/open
 # colors can be previewed when the live mountain is closed for the night.
@@ -165,13 +177,14 @@ def clip(c, text, font, maxw):
 
 
 def clip_words(c, text, font, maxw):
-    """Like clip(), but backs up to the last whole word unless that drops
-    more than 30% of what fit ('CHURCHILL DOWNS' -> 'CHURCHILL')."""
+    """Like clip(), but backs up to the last whole word so a cell never
+    ends mid-word ('DANCING BEA' -> 'DANCING', 'OLD SMOOTHI' -> 'OLD').
+    Keeps the truncated form only when there is no space to fall back to."""
     t = clip(c, text, font, maxw)
     if t == str(text):
         return t
     sp = t.rfind(" ")
-    if sp > 0 and sp * 10 >= len(t) * 7:
+    if sp >= 3:
         return t[:sp]
     return t
 
@@ -360,8 +373,9 @@ def short_lift(name):
 
 
 def short_trail(name):
-    """Uppercase, first leg of comma-joined connectors, and a few compact
-    prefixes so 'LOWER STANDARD' / 'YODELER EXPRESS' fit a 2-column grid."""
+    """Uppercase, first leg of comma-joined connectors, and compact
+    prefixes/suffixes so names fit a 3-column 4x5 cell (~52px after the
+    difficulty swatch)."""
     t = str(name).upper().strip()
     sp = t.find(",")
     if sp > 0:
@@ -370,8 +384,30 @@ def short_trail(name):
         t = "L " + t[6:]
     if t.startswith("UPPER "):
         t = "U " + t[6:]
+    t = t.replace("WEST MEADOW", "W MEADOW")
+    if t.endswith(" JUNCTION"):
+        t = t[:len(t) - 9] + " JCT"
+    if t.endswith(" FALL LINE"):
+        t = t[:len(t) - 10] + " FALL"
+    if t.endswith(" ROAD"):
+        t = t[:len(t) - 5] + " RD"
+    if t.endswith(" LINK"):
+        t = t[:len(t) - 5]
+    if t.endswith(" FALL"):
+        # 'FRANK'S FALL' (57px) overruns a 3-col cell after the swatch.
+        t = t.replace("FRANK'S FALL", "FRANK FALL")
+        if t.endswith(" FALL") and t.startswith("FRANK'S"):
+            t = "FRANK FALL"
     if t.endswith(" EXPRESS"):
+        # 'YODELER EXP' is 52px, one over a 3-col cell; keep EXP so it
+        # does not collapse into the separate 'YODELER' trail.
         t = t[:len(t) - 8] + " EXP"
+        if t == "YODELER EXP":
+            t = "YODLR EXP"
+    if t.endswith(" SMOOTHIE"):
+        t = t[:len(t) - 3]  # 'OLD SMOOTH'
+    if t == "TYROLIENNE PARK":
+        t = "TYRO PARK"
     if t.endswith(" ACCESS"):
         t = t[:len(t) - 7]
     if t.endswith(" FOREST"):
@@ -645,22 +681,26 @@ def rail_color(data):
 
 def page_label(c, data, page):
     """Page word in the header. Open-only is spelled out on scroll widths
-    ('OPEN LIFTS') so the toggle is visible; 64px only has room for 'OPEN'."""
-    if not data.get("open_only", False):
+    ('OPEN LIFTS') so the toggle is visible; 64px only has room for 'OPEN'.
+    trails2 / trails3 list open names even in ALL mode, so they share the
+    OPEN TRAILS label rather than the raw function name."""
+    if page == "TRAILS2" or page == "TRAILS3" or page == "TRLS":
+        page = "TRAILS"
+    names_list = page == "TRAILS" and (data.get("open_only", False) or data.get("names_page", False))
+    if not data.get("open_only", False) and not data.get("names_page", False):
         return page
     if c.width >= 128:
-        if page == "TRAILS" or page == "TRLS":
+        if names_list or page == "TRAILS":
             return "OPEN TRAILS"
         return "OPEN LIFTS"
     return "OPEN"
 
 
-def header(c, data, page, mark=""):
+def header(c, data, page, mark="", tally=""):
     """Identity row: peak + mountain name + page label, plus DEMO / MTN CLOSED
-    and an optional '1/2' page mark. Flags are measured and drawn first so
-    the name can be STRATTON MOUNTAIN when it fits, STRATTON MTN otherwise.
-    'STRATTON MOUNTAIN LIFTS' plus '1/2 MTN CLOSED' does not fit the 172px
-    safe run (the full name ends at x 98, the mark would start at x 121)."""
+    and an optional '1/2' page mark or '12/123' tally. Flags are measured and
+    drawn first so the name can be STRATTON MOUNTAIN when it fits, STRATTON
+    MTN otherwise."""
     sl = safe_l(c)
     sr = safe_r(c)
     peak(c, sl, 1, ICE)
@@ -680,18 +720,37 @@ def header(c, data, page, mark=""):
         mw = c.text_width(mark, "4x5")
         c.text(mark, rx, 2, font="4x5", color=DIM, align="right")
         rx = rx - mw - 3
+    if tally != "":
+        tw = c.text_width(tally, "4x5")
+        tcol = OPEN_C if data["trails_open"] > 0 else ZERO_C
+        c.text(tally, rx, 2, font="4x5", color=tcol, align="right")
+        rx = rx - tw - 3
     label = page_label(c, data, page)
     ix = sl + 10
     # 4px gutter between the name and the page word, 4px before the flags.
-    # "OPEN TRAILS" at 4x5 is 50px — the worst-case page label.
-    reserved = 4
-    if label != "":
-        reserved = reserved + c.text_width(label, "4x5") + 4
-    name = mountain_name(c, rx - reserved - ix + 1)
+    # "OPEN TRAILS" at 4x5 is 50px — the worst-case page label. When DEMO,
+    # a tally, and a page mark are all present, drop down to "TRAILS" (or
+    # no page word) so the identity stays at least STRATTON, never "STRATTO".
+    options = [label]
+    if label == "OPEN TRAILS":
+        options = ["OPEN TRAILS", "TRAILS", ""]
+    elif label == "OPEN LIFTS":
+        options = ["OPEN LIFTS", "LIFTS", ""]
+    name = ""
+    pick = label
+    for lab in options:
+        reserved = 4
+        if lab != "":
+            reserved = reserved + c.text_width(lab, "4x5") + 4
+        cand = mountain_name(c, rx - reserved - ix + 1)
+        pick = lab
+        name = cand
+        if cand == "STRATTON MOUNTAIN" or cand == "STRATTON MTN" or cand == "STRATTON":
+            break
     c.text(name, ix, 2, font="4x5", color=ICE)
-    if label != "":
+    if pick != "":
         px = ix + c.text_width(name, "4x5") + 4
-        c.text(clip(c, label, "4x5", rx - 4 - px + 1), px, 2, font="4x5", color=INK)
+        c.text(clip(c, pick, "4x5", rx - 4 - px + 1), px, 2, font="4x5", color=INK)
     return rx
 
 
@@ -757,7 +816,7 @@ def lifts(c, ctx):
         frame = 0
         mark = ""
         if pages > 1:
-            frame = int(ctx.now.unix // 300) % pages
+            frame = int(ctx.now.unix // PAGE_STEP) % pages
             mark = str(frame + 1) + "/" + str(pages)
         header(c, data, "LIFTS", mark)
 
@@ -888,27 +947,85 @@ def trail_row(c, x, y, row, maxw):
     c.text(name, nx, y, font="4x5", color=col)
 
 
-def draw_open_trail_names(c, ctx, data, sl, sr):
-    """OPEN mode: compact open/total hero on the left, paged trail names
-    on the right. GDN frames are still images (no marquee), so names step
-    with ctx.now the same way the lifts list does — one page per refresh."""
-    items = open_trails(data)
-    cols = 2
-    rows = 4
-    cells = cols * rows
-    pages = (len(items) + cells - 1) // cells
-    if pages < 1:
-        pages = 1
-    frame = 0
+def name_slice(items, slot, slots, unix):
+    """Pick this page's 12-name chunk. `slots` is how many trail pages
+    share the list (3 in OPEN, 2 in ALL). When there are fewer chunks
+    than slots, later slots return ok=False so the caller can draw a
+    non-duplicate fallback — the GDN SDK has no way to skip a declared
+    page, and an empty frame would look blank on the Scroll."""
+    n = len(items)
+    chunks = (n + TRAIL_CELLS - 1) // TRAIL_CELLS
+    if chunks < 1:
+        return [[], "", False]
+    if slots > chunks:
+        if slot >= chunks:
+            return [[], "", False]
+        chunk = slot
+    else:
+        frame = int(unix // PAGE_STEP)
+        chunk = (frame * slots + slot) % chunks
+    shown = items[chunk * TRAIL_CELLS:chunk * TRAIL_CELLS + TRAIL_CELLS]
     mark = ""
-    if pages > 1:
-        frame = int(ctx.now.unix // 300) % pages
-        mark = str(frame + 1) + "/" + str(pages)
-    header(c, data, "TRAILS", mark)
+    if chunks > 1:
+        mark = str(chunk + 1) + "/" + str(chunks)
+    return [shown, mark, True]
 
-    # Stack OPEN under the fraction so the name grid gets the width
-    # that used to sit to the right of "/123 OPEN" (that layout left
-    # only ~8 glyphs per name: 'CHURCHI', 'DOWNTOW').
+
+def trail_tally(data):
+    return str(data["trails_open"]) + "/" + str(data["trails_total"])
+
+
+def begin_trail_canvas(c, data):
+    c.fill(BG)
+    sl = safe_l(c)
+    sr = safe_r(c)
+    if c.width >= 128:
+        rail = OPEN_C if data["trails_open"] > 0 else AMBER
+        c.rect(0, 0, 1, 31, fill=rail)
+    return [sl, sr]
+
+
+def draw_trail_name_grid(c, data, shown, mark):
+    """Full-width 3x4 name grid. The 12/123 tally lives in the header so
+    a left-side hero does not steal a column (a ~40px leftover would clip
+    names like 'DRIFTER LINK')."""
+    data["names_page"] = True
+    sl = safe_l(c)
+    sr = safe_r(c)
+    header(c, data, "TRAILS", mark, trail_tally(data))
+    if c.width < 128:
+        # 64px cannot hold 3 columns; show the tally as the hero.
+        hero = trail_tally(data)
+        hcol = OPEN_C if data["trails_open"] > 0 else ZERO_C
+        h = fit_clip(c, hero, ["10x16", "6x8", "5x7"], c.width - 6)
+        c.text(h[1], 2, 8, font=h[0], color=hcol)
+        c.text("OPEN", 2, 26, font="4x5", color=hcol)
+        return
+    span = sr - sl + 1
+    cw = span // TRAIL_COLS
+    for i in range(len(shown)):
+        col = i % TRAIL_COLS
+        row = i // TRAIL_COLS
+        x = sl + col * cw
+        y = 8 + row * 6
+        # 2px reserved so a long 4x5 name cannot run into the next swatch.
+        trail_row(c, x, y, shown[i], cw - 2)
+
+
+def draw_trail_counts(c, data):
+    """Open/total hero plus difficulty rows. Used as the ALL-mode trails
+    page, and as an OPEN-mode fallback when an extra page would only
+    repeat names already on screen this minute."""
+    sl = safe_l(c)
+    sr = safe_r(c)
+    header(c, data, "TRAILS")
+    if c.width < 128:
+        hero = trail_tally(data)
+        hcol = OPEN_C if data["trails_open"] > 0 else ZERO_C
+        h = fit_clip(c, hero, ["10x16", "6x8", "5x7"], c.width - 6)
+        c.text(h[1], 2, 8, font=h[0], color=hcol)
+        c.text("OPEN", 2, 26, font="4x5", color=hcol)
+        return
     hero = str(data["trails_open"])
     total = "/" + str(data["trails_total"])
     hcol = OPEN_C if data["trails_open"] > 0 else ZERO_C
@@ -916,27 +1033,48 @@ def draw_open_trail_names(c, ctx, data, sl, sr):
     c.text(hero, sl, 8, font="10x16", color=hcol)
     tx = sl + c.text_width(hero, "10x16") + 1
     c.text(total, tx, 15, font="6x8", color=tcol)
-    c.text("OPEN", sl, 25, font="5x7", color=hcol)
-    pair_w = c.text_width(hero, "10x16") + 1 + c.text_width(total, "6x8")
-    open_w = c.text_width("OPEN", "5x7")
-    left_end = sl + pair_w
-    if open_w > pair_w:
-        left_end = sl + open_w
+    c.text("OPEN", tx + c.text_width(total, "6x8") + 3, 16, font="5x7",
+           color=hcol)
+    diffs = data["diff"]
+    if data.get("open_only", False):
+        open_diffs = []
+        for d in diffs:
+            if d["open"] > 0:
+                open_diffs.append(d)
+        diffs = open_diffs
+    if len(diffs) > 0:
+        span = sr - sl + 1
+        cw = span // len(diffs)
+        for i in range(len(diffs)):
+            d = diffs[i]
+            x = sl + i * cw
+            c.sprite(diff_sprite(d["key"]), x, 25, color=d["color"])
+            frac = str(d["open"]) + "/" + str(d["total"])
+            c.text(clip(c, frac, "4x5", cw - 7), x + 6, 26, font="4x5",
+                   color=d["color"] if d["open"] > 0 else ZERO_C)
 
-    gx = left_end + 6
-    grid_w = sr - gx + 1
-    cw = grid_w // cols
-    start = frame * cells
-    shown = items[start:start + cells]
-    for i in range(len(shown)):
-        col = i % cols
-        row = i // cols
-        x = gx + col * cw
-        y = 8 + row * 6
-        trail_row(c, x, y, shown[i], cw - 2)
+
+def draw_trail_roster(c, data):
+    """Last-resort extra page: lifts and trails open counts, not a
+    second copy of the name list or the difficulty grid."""
+    sl = safe_l(c)
+    sr = safe_r(c)
+    header(c, data, "TRAILS")
+    # Two labelled heroes: lifts open / total, trails open / total.
+    lcol = OPEN_C if data["n_open"] > 0 else ZERO_C
+    tcol = OPEN_C if data["trails_open"] > 0 else ZERO_C
+    c.text(str(data["n_open"]) + "/" + str(data["n_lifts"]), sl, 8, font="6x8", color=lcol)
+    c.text("LIFTS OPEN", sl, 17, font="4x5", color=DIM)
+    mid = sl + (sr - sl + 1) // 2
+    c.text(str(data["trails_open"]) + "/" + str(data["trails_total"]), mid, 8, font="6x8", color=tcol)
+    c.text("TRAILS OPEN", mid, 17, font="4x5", color=DIM)
 
 
-def trails(c, ctx):
+def trail_name_page(c, ctx, slot):
+    """Render one declared trail page. slot 0 is `trails`, 1 `trails2`,
+    2 `trails3`. The SDK always runs every declared page — there is no
+    skip — so a slot that would only duplicate names already shown in
+    this rotation gets a different, useful fallback."""
     data = load_data(ctx)
     if not data["ok"]:
         if data["error"] == "empty":
@@ -945,7 +1083,53 @@ def trails(c, ctx):
             nodata(c, "NO TRAIL DATA", "TRY AGAIN LATER")
         return
 
-    if data.get("open_only", False) and data["trails_open"] == 0:
+    open_only = data.get("open_only", False)
+
+    # ALL mode, first page: difficulty counts, unchanged.
+    if (not open_only) and slot == 0:
+        begin_trail_canvas(c, data)
+        draw_trail_counts(c, data)
+        return
+
+    # OPEN mode, nothing running: first page is the calm empty; extras
+    # are not a second "NO TRAILS OPEN".
+    if open_only and data["trails_open"] == 0:
+        if slot == 0:
+            if data["trails_total"] > 0:
+                sub = "0 OF " + str(data["trails_total"])
+            elif data["operating"] == "CLOSED":
+                sub = "MOUNTAIN CLOSED"
+            else:
+                sub = "CHECK BACK LATER"
+            calm_empty(c, data, "TRAILS", "NO TRAILS OPEN", sub)
+        elif slot == 1:
+            begin_trail_canvas(c, data)
+            draw_trail_counts(c, data)
+        else:
+            begin_trail_canvas(c, data)
+            draw_trail_roster(c, data)
+        return
+
+    items = open_trails(data)
+    if open_only:
+        name_slot = slot
+        slots = 3
+    else:
+        name_slot = slot - 1
+        slots = 2
+    pack = name_slice(items, name_slot, slots, ctx.now.unix)
+    shown = pack[0]
+    mark = pack[1]
+    ok = pack[2]
+    if ok:
+        begin_trail_canvas(c, data)
+        draw_trail_name_grid(c, data, shown, mark)
+        return
+
+    # No unique slice this minute. The SDK cannot skip a declared page,
+    # so draw a different useful screen rather than repeating names
+    # (or leaving the frame blank).
+    if (not open_only) and data["trails_open"] == 0 and name_slot == 0:
         if data["trails_total"] > 0:
             sub = "0 OF " + str(data["trails_total"])
         elif data["operating"] == "CLOSED":
@@ -954,56 +1138,28 @@ def trails(c, ctx):
             sub = "CHECK BACK LATER"
         calm_empty(c, data, "TRAILS", "NO TRAILS OPEN", sub)
         return
-
-    c.fill(BG)
-    sl = safe_l(c)
-    sr = safe_r(c)
-    if c.width >= 128:
-        trail_rail = OPEN_C if data["trails_open"] > 0 else AMBER
-        c.rect(0, 0, 1, 31, fill=trail_rail)
-        if data.get("open_only", False):
-            draw_open_trail_names(c, ctx, data, sl, sr)
-            return
-        header(c, data, "TRAILS")
-
-        # Hero is the open count at 16x20. The total rides smaller beside it
-        # ("/123") so a three-digit pair never forces the hero down a rung.
-        # 16x20 occupies y 7-26, which would collide with a difficulty row at
-        # y 25, so the hero is 10x16 (y 8-23) and the glyphs sit at y 25-30.
-        hero = str(data["trails_open"])
-        total = "/" + str(data["trails_total"])
-        hcol = OPEN_C if data["trails_open"] > 0 else ZERO_C
-        tcol = DIM if data["trails_open"] > 0 else ZERO_C
-        c.text(hero, sl, 8, font="10x16", color=hcol)
-        tx = sl + c.text_width(hero, "10x16") + 1
-        c.text(total, tx, 15, font="6x8", color=tcol)
-        c.text("OPEN", tx + c.text_width(total, "6x8") + 3, 16, font="5x7",
-               color=hcol)
-
-        # Five difficulty cells share the safe-zone width equally. Each cell
-        # is a 5x5 glyph + "28/41" at 4x5. "28/41" is 20px; glyph+gap is 6;
-        # 26px fits a 34px cell with room to spare.
-        diffs = data["diff"]
-        if data.get("open_only", False):
-            open_diffs = []
-            for d in diffs:
-                if d["open"] > 0:
-                    open_diffs.append(d)
-            diffs = open_diffs
-        if len(diffs) > 0:
-            span = sr - sl + 1
-            cw = span // len(diffs)
-            for i in range(len(diffs)):
-                d = diffs[i]
-                x = sl + i * cw
-                c.sprite(diff_sprite(d["key"]), x, 25, color=d["color"])
-                frac = str(d["open"]) + "/" + str(d["total"])
-                c.text(clip(c, frac, "4x5", cw - 7), x + 6, 26, font="4x5",
-                       color=d["color"] if d["open"] > 0 else ZERO_C)
+    begin_trail_canvas(c, data)
+    if open_only:
+        chunks = (len(items) + TRAIL_CELLS - 1) // TRAIL_CELLS
+        if chunks < 1:
+            chunks = 1
+        rank = name_slot - chunks
+        if rank <= 0:
+            draw_trail_counts(c, data)
+        else:
+            draw_trail_roster(c, data)
     else:
-        header(c, data, "TRLS")
-        hero = str(data["trails_open"]) + "/" + str(data["trails_total"])
-        hcol = OPEN_C if data["trails_open"] > 0 else ZERO_C
-        h = fit_clip(c, hero, ["10x16", "6x8", "5x7"], c.width - 6)
-        c.text(h[1], 2, 8, font=h[0], color=hcol)
-        c.text("OPEN", 2, 26, font="4x5", color=hcol)
+        # ALL extras already have counts on `trails`; do not repeat them.
+        draw_trail_roster(c, data)
+
+
+def trails(c, ctx):
+    trail_name_page(c, ctx, 0)
+
+
+def trails2(c, ctx):
+    trail_name_page(c, ctx, 1)
+
+
+def trails3(c, ctx):
+    trail_name_page(c, ctx, 2)
