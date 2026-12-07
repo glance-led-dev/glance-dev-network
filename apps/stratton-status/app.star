@@ -50,14 +50,18 @@ PEAK = """
 
 # Public Stratton snow report. Same unauthenticated feed resort-service
 # polls for internal resort ID 1.
-# The panel refreshes every 60s so name lists can use the GDN Frames
-# pattern (frame = ctx.now.unix // 60). The feed's own Cache-Control is
-# max-age=180, so http.get ttl stays 180s — guidelines say keep ttl with
-# how fast the hop moves, and not to drop to 60 unless the source is
-# genuinely live. Refresh and ttl are therefore intentionally different.
+# The panel refresh in manifest.yaml is 120s. PAGE_STEP is that same
+# interval: name frames use the GDN Frames pattern
+# (frame = ctx.now.unix // PAGE_STEP), so each render the panel shows
+# advances exactly one frame. A 60s step with a 120s refresh would skip
+# every other chunk. The feed's own Cache-Control is max-age=180, so
+# http.get ttl stays 180s — guidelines say keep ttl with how fast the
+# hop moves, and not to drop to 60 unless the source is genuinely live.
+# Refresh and ttl are therefore intentionally different.
 FEED_URL = "https://snowreporting.herokuapp.com/feed?resortId=1"
 FEED_TTL = 180
-PAGE_STEP = 60
+# Must match manifest.yaml `refresh: 120`.
+PAGE_STEP = 120
 
 # Open-trail name grid: 4x5, 3 columns x 4 rows (5px glyph + 1px gap,
 # y 8/14/20/26, ending at y 31). Three trail pages x 12 names = 36 names
@@ -1015,7 +1019,7 @@ def draw_trail_name_grid(c, data, shown, mark):
 def draw_trail_counts(c, data):
     """Open/total hero plus difficulty rows. Used as the ALL-mode trails
     page, and as an OPEN-mode fallback when an extra page would only
-    repeat names already on screen this minute."""
+    repeat names already on screen this rotation."""
     sl = safe_l(c)
     sr = safe_r(c)
     header(c, data, "TRAILS")
@@ -1126,7 +1130,7 @@ def trail_name_page(c, ctx, slot):
         draw_trail_name_grid(c, data, shown, mark)
         return
 
-    # No unique slice this minute. The SDK cannot skip a declared page,
+    # No unique slice this rotation. The SDK cannot skip a declared page,
     # so draw a different useful screen rather than repeating names
     # (or leaving the frame blank).
     if (not open_only) and data["trails_open"] == 0 and name_slot == 0:
