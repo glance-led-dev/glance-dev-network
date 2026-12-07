@@ -1,9 +1,9 @@
 id: current-weather
 name: Current Weather
 author: cfdmb
-description: Current Weather data by zip or lat/long, warnings included
+description: A quick look at the weather for any zip or lat/long in big, easy-to-read type - temperature, humidity, wind, rain totals, UV and air quality, 4 days ahead and NWS alerts.
 category: Weather
-width: 128
+width: 192
 height: 32
 refresh: 3600
 pages:
@@ -13,8 +13,7 @@ pages:
   - rainfall
   - uv_aqi
   - forecast
-  - warning_1
-  - warning_2
+  - alerts
 inputs:
   - key: zip
     type: number
