@@ -187,6 +187,9 @@ def rec(t):
 def city(s):
     return (s or "").split(",")[0].upper()
 
+# header text on the right ends here, clear of the page border
+RIGHT_X = 188
+
 def chip(c, g):
     lab = "WOMEN" if g == "w" else "MEN"
     w = c.text_width(lab, "4x5") + 4
@@ -195,14 +198,14 @@ def chip(c, g):
     return w
 
 def right_text(c, txt, color):
-    c.text(txt, 191 - c.text_width(txt, "4x5"), 1, font = "4x5", color = color)
+    c.text(txt, RIGHT_X - c.text_width(txt, "4x5"), 1, font = "4x5", color = color)
 
 # ---------- one game ----------
 
 def side(c, f, ids, seed, left):
     # one team (or an Opening Round pair) on its half; returns its accent color
     T = f["teams"]
-    xl = 1 if left else 171
+    xl = 2 if left else 170
     tx = 24 if left else 167
     al = "left" if left else "right"
     sd = str(seed)
@@ -212,7 +215,7 @@ def side(c, f, ids, seed, left):
         draw_logo(c, t.get("lb"), xl, 9, 20)
         sub = rec(t) + ("  NET " + str(t["net"]) if t.get("net") != None else "")
         c.text(sub, tx, 9, font = "4x5", color = DIM, align = al)
-        nf = name_fit(c, t, 71 - sw)
+        nf = name_fit(c, t, 67 - sw)
         if left:
             c.text(sd, tx, 16, font = "5x7", color = AMBER)
             c.text(nf[0], tx + sw, 16, font = nf[1], color = INK)
@@ -223,10 +226,10 @@ def side(c, f, ids, seed, left):
     a = T[ids[0]]
     b = T[ids[1]]
     draw_logo(c, a.get("lg"), xl if left else xl + 8, 8, 12)
-    draw_logo(c, b.get("lg"), xl + 8 if left else xl, 20, 12)
+    draw_logo(c, b.get("lg"), xl + 8 if left else xl, 19, 12)
     c.text("OPENING RD WINNER", tx, 9, font = "4x5", color = AMBER, align = al)
     nm = fit(c, a, "4x5", 34) + " / " + fit(c, b, "4x5", 34)
-    if c.text_width(nm, "4x5") > 71 - sw:
+    if c.text_width(nm, "4x5") > 67 - sw:
         nm = a["a"] + " / " + b["a"]
     if left:
         c.text(sd, tx, 16, font = "5x7", color = AMBER)
@@ -274,7 +277,7 @@ def first_round_page(c, f, g, rk, i, w):
     gm = games[i]
     st = stale_tag(f)
     rt = st if st != "" else city(gm.get("site"))
-    sx = 191 - c.text_width(rt, "4x5")
+    sx = RIGHT_X - c.text_width(rt, "4x5")
     title = region_title(f, g, rk)
     alert = upset(gm)
     cands = [title + " - FIRST ROUND", title + " - 1ST RD", title] if g == "m" else [title + " - 1ST RD", title]
@@ -319,7 +322,7 @@ def or_game_page(c, f, g, mode, i, w):
     title = "OPEN RD " + city(x["site"])
     c.text(title, w + 3, 1, font = "4x5", color = AMBER)
     st = stale_tag(f)
-    room = 191 - (w + 3 + c.text_width(title, "4x5") + 6)
+    room = RIGHT_X - (w + 3 + c.text_width(title, "4x5") + 6)
     if st != "":
         right_text(c, st, AMBER)
     elif len(x["next"]) > 0:
@@ -350,12 +353,12 @@ def win_two_page(c, f, g, mode, w):
     right_text(c, st if st != "" else "REACH 2ND ROUND", AMBER if st != "" else DIM)
     for k in range(len(rows)):
         v, t, sd = rows[k]
-        x = 0 if k % 2 == 0 else 97
+        x = 2 if k % 2 == 0 else 97
         y = 9 + (k // 2) * 8
         c.text(str(sd), x + 1, y, font = "4x5", color = AMBER)
         pt = pct(v)
-        c.text(pt, x + 94 - c.text_width(pt, "5x5"), y, font = "5x5", color = GREEN if k == 0 else INK)
-        c.text(fit(c, T[t], "5x5", 94 - 13 - c.text_width(pt, "5x5") - 4), x + 13, y, font = "5x5", color = INK)
+        c.text(pt, x + 92 - c.text_width(pt, "5x5"), y, font = "5x5", color = GREEN if k == 0 else INK)
+        c.text(fit(c, T[t], "5x5", 92 - 13 - c.text_width(pt, "5x5") - 4), x + 13, y, font = "5x5", color = INK)
     c.rect(96, 9, 96, 31, fill = FAINT)
 
 def waiting_page(c, f, g, mode, w):
@@ -371,21 +374,21 @@ def waiting_page(c, f, g, mode, w):
         if len(x["next"]) == 0:
             continue
         o = T[x["next"][0]]
-        cx = 0 if k % 2 == 0 else 97
+        cx = 2 if k % 2 == 0 else 97
         y = 9 + (k // 2) * 8
         pa = 100 - x["vs_next"].get(x["a"], 50)
         pb = 100 - x["vs_next"].get(x["b"], 50)
         best, bp = (x["a"], pa) if pa >= pb else (x["b"], pb)
         tag = T[best]["a"] + " " + num(bp)
         tw = c.text_width(tag, "4x5")
-        c.text(tag, cx + 94 - tw, y + 1, font = "4x5", color = SKY)
+        c.text(tag, cx + 92 - tw, y + 1, font = "4x5", color = SKY)
         c.text(str(o["ln"]), cx + 1, y, font = "4x5", color = AMBER)
-        c.text(fit(c, o, "5x5", 94 - 13 - tw - 5), cx + 13, y, font = "5x5", color = INK)
+        c.text(fit(c, o, "5x5", 92 - 13 - tw - 5), cx + 13, y, font = "5x5", color = INK)
     c.rect(96, 9, 96, 31, fill = FAINT)
 
 # ---------- pages ----------
 
-def page(c, ctx, i):
+def page_body(c, ctx, i):
     g = gender(ctx)
     w = chip(c, g)
     f = get_feed(ctx)
@@ -402,6 +405,14 @@ def page(c, ctx, i):
     if i == 6:
         return win_two_page(c, f, g, mode, w)
     waiting_page(c, f, g, mode, w)
+
+def page(c, ctx, i):
+    # each game sits in its own box: full-height sides + bottom line
+    page_body(c, ctx, i)
+    ec = CHIP[gender(ctx)]
+    c.line(0, 0, 0, 31, color = ec)
+    c.line(191, 0, 191, 31, color = ec)
+    c.line(0, 31, 191, 31, color = ec)
 
 def g1(c, ctx):
     page(c, ctx, 0)
