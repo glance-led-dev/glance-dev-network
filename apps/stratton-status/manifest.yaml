@@ -13,7 +13,7 @@ height: 32
 # pattern: frame = ctx.now.unix // 60). The feed itself is cached ~3 min
 # (Cache-Control max-age=180); http.get ttl stays 180s so we do not
 # refetch faster than the source updates. See FEED_TTL in app.star.
-refresh: 60
+refresh: 300
 
 pages: [lifts, trails, trails2, trails3]
 
