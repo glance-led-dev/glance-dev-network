@@ -1,0 +1,15 @@
+id: movies-on-this-date
+name: Movies On This Date
+author: cfdmb
+category: Fun
+description: The five biggest US movies that opened on today's date, ranked by box office in today's ticket prices - poster, year, opening theaters, and actual and adjusted gross.
+width: 192
+height: 32
+refresh: 3600
+pages:
+  - intro
+  - film_1
+  - film_2
+  - film_3
+  - film_4
+  - film_5
