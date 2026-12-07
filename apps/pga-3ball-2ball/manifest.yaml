@@ -1,0 +1,44 @@
+gdn: 1
+id: pga-3ball-2ball
+version: 0.1.0
+name: pga-3ball/2ball
+author: orrrnicholas
+description: Follow up to four PGA Tour pairings with group comparisons and large-score player cards. Official PGA TOUR course assignments are combined with ESPN round scores, local tee times, amateur markers, and back-nine stars.
+category: Sports
+entry: app.star
+width: 192
+height: 32
+refresh: 300
+pages: [group_one, players_one, group_two, players_two, group_three, players_three, group_four, players_four]
+inputs:
+  - key: favorite1
+    type: string
+    app_input_type: free-text
+    label: Golfer to follow 1
+    default: ""
+    help: Full name or surname as it appears on the leaderboard, e.g. Scheffler. Their playing partners are shown too. Leave blank to skip.
+  - key: favorite2
+    type: string
+    app_input_type: free-text
+    label: Golfer to follow 2
+    default: ""
+    help: Optional. Full name or surname, e.g. McIlroy.
+  - key: favorite3
+    type: string
+    app_input_type: free-text
+    label: Golfer to follow 3
+    default: ""
+    help: Optional. Full name or surname, e.g. Morikawa.
+  - key: favorite4
+    type: string
+    app_input_type: free-text
+    label: Golfer to follow 4
+    default: ""
+    help: Optional. Full name or surname, e.g. Aberg.
+  - key: event
+    type: choice
+    app_input_type: dropdown
+    label: Tournament
+    default: Current / upcoming
+    choices: [Current / upcoming, Most recent]
+    help: This week's tournament, or the last one that finished.
