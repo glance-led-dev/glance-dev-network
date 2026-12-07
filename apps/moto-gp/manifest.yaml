@@ -1,10 +1,10 @@
 # GDN app manifest (v2).
 gdn: 1
 id: moto-gp
-version: 0.1.0
+version: 0.2.0
 name: MotoGP Paddock
 author: reyos86
-description: MotoGP, Moto2 and Moto3 on a wide panel. Page one answers when the next session starts, converted into your own time zone and counted down - the thing a MotoGP fan outside Europe actually needs, because a 14:00 CET race start is 08:00 in New York and 05:00 in Los Angeles. Page two is the rider championship, leader in white with the points gap to the chasers in amber. Page three is the last podium with the winner's race time, the gaps behind and the fastest lap; once a session weekend starts it switches to live timing and shows the top three on track with their gap to the leader. Riders are identified by a racing number board, so a clipped surname is never ambiguous. Data comes from motogp.com's own public feed - no account, no API key.
+description: MotoGP, Moto2 and Moto3 on a wide panel. Page one is a break page carrying the class in its own colour, so a scroll running this alongside its MotoAmerica sibling never leaves you guessing which is which. Page two answers when the next session starts, converted into your own time zone and counted down - the thing a MotoGP fan outside Europe actually needs, because a 14:00 CET race start is 08:00 in New York and 05:00 in Los Angeles. Page three is the rider championship, leader in white with the points gap to the chasers in amber. Page four is the last podium with the winner's race time, the gaps behind and the fastest lap; once a session weekend starts it switches to live timing and shows the top three on track with their gap to the leader. Riders are identified by a racing number board, so a clipped surname is never ambiguous. Data comes from motogp.com's own public feed - no account, no API key.
 category: Sports
 entry: app.star
 
@@ -18,7 +18,7 @@ height: 32
 # zones need no call at all; offsets are computed on the panel.
 refresh: 300
 
-pages: [round, title, result]
+pages: [splash, round, title, result]
 
 inputs:
   - key: timezone

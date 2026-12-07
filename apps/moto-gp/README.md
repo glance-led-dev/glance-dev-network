@@ -2,7 +2,7 @@
 
 **Created by Reyos** · Sports · 192×32 SCROLL · No API key needed
 
-MotoGP on your Glance panel, built around the one thing a fan outside Europe actually needs: **when the next session starts in your own time zone**. A 14:00 CET race start is 08:00 in New York, 05:00 in Los Angeles and 22:00 in Sydney. Three pages cover the weekend — **the next session counted down**, **the rider championship**, and **the last race** — and the whole panel turns green and goes **live** the moment a session is on track. Covers **MotoGP, Moto2 and Moto3**.
+MotoGP on your Glance panel, built around the one thing a fan outside Europe actually needs: **when the next session starts in your own time zone**. A 14:00 CET race start is 08:00 in New York, 05:00 in Los Angeles and 22:00 in Sydney. Four pages cover the weekend — a **class-coloured splash**, **the next session counted down**, **the rider championship**, and **the last race** — and the whole panel turns green and goes **live** the moment a session is on track. Covers **MotoGP, Moto2 and Moto3**.
 
 ![MotoGP Paddock: the next session, counted down in your own time zone](preview/preview.png)
 
@@ -13,12 +13,13 @@ MotoGP on your Glance panel, built around the one thing a fan outside Europe act
 ## Contents
 
 - [At a glance](#at-a-glance)
-- [Page 1: Next session](#page-1-next-session)
-- [Page 2: Championship](#page-2-championship)
-- [Page 3: Last race](#page-3-last-race)
+- [Page 1: Splash](#page-1-splash)
+- [Page 2: Next session](#page-2-next-session)
+- [Page 3: Championship](#page-3-championship)
+- [Page 4: Last race](#page-4-last-race)
 - [Reading the panel](#reading-the-panel)
 - [Settings](#settings)
-- [Why these three pages](#why-these-three-pages)
+- [Why these four pages](#why-these-four-pages)
 - [How it works](#how-it-works)
 - [Screens for every situation](#screens-for-every-situation)
 - [Limitations](#limitations)
@@ -30,13 +31,32 @@ MotoGP on your Glance panel, built around the one thing a fan outside Europe act
 
 | Page | What it shows |
 |---|---|
-| **1 · round** | The **next session**, its start time converted into **your** time zone and counted down. Chips carry the class and the session type (`RACE`, `SPRINT`, `Q1`, `FP1`). **While a session is running** the page turns green and shows `LAP 12/27`. |
-| **2 · title** | The **rider championship**, top six in two columns. Leader in white, the points gap to the chasers in amber, each rider's constructor alongside. |
-| **3 · result** | The **last race**: winner's race time, the gaps behind, and the fastest lap. Becomes **live timing** during a session weekend. |
+| **1 · splash** | The **class**, in its own colour, on a page that needs no network at all — so a scroll running this next to its MotoAmerica sibling never leaves you guessing which app is on. |
+| **2 · round** | The **next session**, its start time converted into **your** time zone and counted down. Chips carry the class and the session type (`RACE`, `SPRINT`, `Q1`, `FP1`). **While a session is running** the page turns green and shows `LAP 12/27`. |
+| **3 · title** | The **rider championship**, top six in two columns. Leader in white, the points gap to the chasers in amber, each rider's constructor alongside. |
+| **4 · result** | The **last race**: winner's race time, the gaps behind, and the fastest lap. Becomes **live timing** during a session weekend. |
 
 ---
 
-## Page 1: Next session
+## Page 1: Splash
+
+![The break page, in the class's own colour](preview/splash.png)
+
+A break page with no request behind it, and it exists for a practical reason: a scroll running this app next to its [MotoAmerica sibling](../moto-america) has to say which is which without being read. That one is flat navy with a stacked two-line wordmark, a colour bike sprite at the left and a chequered flag at the right. This one deliberately shares none of it — a class-coloured gradient, a single line of `19x28`, and a speed trail.
+
+The wordmark carries **the class** rather than the brand, so a panel set to Moto2 reads `MOTO2`. Moto2 and Moto3 are MotoGP classes, so naming the class names the championship either way — and it saves a chip:
+
+| Class | Ground | Trail |
+|---|---|---|
+| **MotoGP** | deep red | `#FF4D66` |
+| **Moto2** | deep cyan | `#78DCFF` |
+| **Moto3** | deep orange | `#FF8C00` |
+
+The rider-on-bike sprite from page 2 is not reused here: it is drawn mostly in `#E4002B` and would sink into the MotoGP ground.
+
+---
+
+## Page 2: Next session
 
 ![The next session, with the start time in your own zone](preview/round.png)
 
@@ -52,7 +72,7 @@ When the scheduled start has passed and the calendar has not marked the session 
 
 ---
 
-## Page 2: Championship
+## Page 3: Championship
 
 ![The rider championship, top six in two columns](preview/title.png)
 
@@ -66,7 +86,7 @@ Six rather than three, because a championship top three hides exactly the riders
 
 ---
 
-## Page 3: Last race
+## Page 4: Last race
 
 ![The last race: winner's time, the gaps behind, and the fastest lap](preview/result.png)
 
@@ -117,10 +137,11 @@ Changing the class changes the session times, the standings and the results on e
 
 ---
 
-## Why these three pages
+## Why these four pages
 
+- **Two moto apps, one scroll.** The splash is the cheapest page in the app and the only one that cannot fail, and it buys the thing a rotation of twenty apps most needs: an unmistakable answer to “which one is this?”. Carrying the class in the ground colour means it answers a second question for free.
 - **The start time, in your zone.** MotoGP is a European championship with rounds across Asia, Australia and the Americas, and almost every published start time is CET. Converting it is the single most useful thing a panel can do for a fan who is not in Europe, so it gets the hero and the biggest font in the app.
-- **The championship, not just the podium.** A season is a title fight. Page 2 shows six riders and the points gap, because "who is leading" is only half the question and "by how much" is the other half.
+- **The championship, not just the podium.** A season is a title fight. Page 3 shows six riders and the points gap, because "who is leading" is only half the question and "by how much" is the other half.
 - **What happened last time.** A fan who missed the race wants the winner, the gaps and the fastest lap — the same three things a timing screen shows — and wants them without opening anything.
 - **Live, when it matters.** On about twenty weekends a year the answer to all three questions is "right now", so the pages switch themselves over to live timing rather than showing a stale schedule.
 
@@ -132,7 +153,9 @@ Changing the class changes the session times, the standings and the results on e
 
 **Refresh:** every **5 minutes**. Each feed keeps its own cache, so a refresh only re-fetches what has actually gone stale.
 
-**Requests:** the worst-case page makes **six** of the eight a render is allowed.
+**Requests:** the worst-case page makes **six** of the eight a render is allowed. The splash makes none.
+
+Everything is on `/motogp/v1/` except the championship table, which moved: v1's `results/standings` began answering `410 Gone` on 3 December 2026 with a pointer to `/motogp/v2/results/world-standings`, so that one call is made against v2. v2 renames the parameters (`season` and `category`, not `seasonUuid` and `categoryUuid`), requires a `type`, and nests the rows under `classification.rider`.
 
 | Request | What it's for | Cached |
 |---|---|---|
@@ -140,7 +163,7 @@ Changing the class changes the session times, the standings and the results on e
 | `results/categories` | Class UUID for that season | 12 h |
 | `results/events` | The calendar | 3 h |
 | `results/sessions` | Session times and status | 15 min |
-| `results/standings` | Rider standings | 15 min |
+| `v2/results/world-standings` | Rider standings | 15 min |
 | `results/session/{id}/classification` | Race classification and fastest lap | 15 min |
 | `timing-gateway/livetiming-lite` | Live timing, and every team's colour | 60 s |
 
@@ -174,9 +197,9 @@ The app never shows a blank or broken panel:
 
 ## Limitations
 
-- **No constructor or team standings.** There is no endpoint for them. Every URL shape that looked plausible either 400s or silently returns the rider table. Each rider's constructor is shown on the championship page instead.
+- **Constructor and team standings are not shown.** This was a limit of the old feed and is now a choice: v2 serves `type=TEAM` and `type=CONSTRUCTOR` alongside the `type=RIDER` this app asks for. A fourth table does not earn a page next to the rider title fight, so each rider's constructor is shown on the championship page instead.
 - **Snapshots, not a live stream.** The panel refreshes every 5 minutes and the live page caches for 60 seconds, so during a race the lap count is current to within about a minute rather than instant.
-- **Undocumented feed.** `api.motogp.pulselive.com` is public but undocumented and carries no stability promise. If it changes, the app shows its offline screen until it is updated.
+- **Undocumented feed.** `api.motogp.pulselive.com` is public but undocumented and carries no stability promise. It has already changed once: on 3 December 2026 `results/standings` started answering `410 Gone` and the championship page went dark on every panel until the app was pointed at v2.
 - **Session status codes are unknown.** Only `F` (finished) is observable outside a race weekend, which is why live state is judged from the schedule rather than from the feed's own flag.
 - **Twenty-one time zones, not every zone.** The dropdown covers the regions MotoGP races in and the places its fans are. A zone with an unusual DST rule that is not in the list is not offered rather than offered wrongly.
 - **MotoAmerica is a separate app.** Requested alongside MotoGP, and it exists as [`apps/moto-america`](../moto-america). The two are separate because their data could hardly be less alike — MotoGP has a clean public JSON API with live timing, while MotoAmerica publishes PDFs that have to go through a third-party text extractor. Keeping them apart means an outage on one never blanks pages of the other.
@@ -199,9 +222,10 @@ The app never shows a blank or broken panel:
 
 ```powershell
 gdn studio apps/moto-gp
-gdn render apps/moto-gp --page 1 --input timezone=Asia/Tokyo
-gdn render apps/moto-gp --page 2 --input category=Moto2
-gdn render apps/moto-gp --page 1 --now 2027-03-01T13:00
+gdn render apps/moto-gp --page 1 --input category=Moto3
+gdn render apps/moto-gp --page 2 --input timezone=Asia/Tokyo
+gdn render apps/moto-gp --page 3 --input category=Moto2
+gdn render apps/moto-gp --page 2 --now 2027-03-01T13:00
 gdn validate apps/moto-gp
 ```
 
