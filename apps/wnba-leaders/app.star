@@ -162,7 +162,10 @@ STANDINGS = "https://site.web.api.espn.com/apis/v2/sports/basketball/wnba/standi
 TTL = 10800          # matches manifest.yaml's refresh - keep in sync
 DAY = 86400
 MODES = ["Auto", "Regular season", "Playoffs"]
-PLAYOFF_PAGE = 50    # athletes per playoff request: ~650 KB of the 1 MB cap
+PLAYOFF_PAGE = 50    # athletes per playoff request: ~570 KB of the 1 MB cap
+REG_PAGE = 70        # athletes per regular season request: ~790 KB
+# A render of all 8 pages may make 8 uncached requests in all: 1 season +
+# 3 regular season list + 3 shooting, or 1 season + 1 standings + 3 playoff.
 
 def conference_choice(ctx):
     v = ctx.inputs.get("conference", "WNBA")
@@ -183,30 +186,33 @@ def today(ctx):
     dd = ctx.now.day
     return str(ctx.now.year) + "-" + ("0" if m < 10 else "") + str(m) + "-" + ("0" if dd < 10 else "") + str(dd)
 
-def season_type_dates(year, kind):
-    # [start, end] as YYYY-MM-DD for one ESPN season type (2 regular, 3
-    # postseason), or None offline.
-    d = get_json(CORE_API + str(year) + "/types/" + kind, {"lang": "en", "region": "us"}, DAY)
+def season_dates(year):
+    # {type id: [start, end]} as YYYY-MM-DD for one season ("2" regular, "3"
+    # postseason), or None offline. One request: the season lists its types
+    # inline.
+    d = get_json(CORE_API + str(year), {"lang": "en", "region": "us"}, DAY)
     if d == None:
         return None
-    return [str(d.get("startDate", "9999"))[:10], str(d.get("endDate", "0000"))[:10]]
+    out = {}
+    for t in (d.get("types") or {}).get("items") or []:
+        out[str(t.get("id", ""))] = [str(t.get("startDate", "9999"))[:10], str(t.get("endDate", "0000"))[:10]]
+    return out
 
 def which_season(ctx):
     # [season year, "2" regular or "3" playoffs] for this panel, or None
     # offline. A WNBA season is one calendar year (May to the fall Finals).
     t = today(ctx)
     year = ctx.now.year
-    post = season_type_dates(year, "3")
-    if post == None:
+    dates = season_dates(year)
+    if dates == None:
         return None
+    post = dates.get("3", ["9999", "0000"])
+    reg = dates.get("2", ["9999", "0000"])
     mode = mode_choice(ctx)
     if mode == "Playoffs":
         return [year if post[0] <= t else year - 1, "3"]
     if mode == "Auto" and post[0] <= t and t <= post[1]:
         return [year, "3"]
-    reg = season_type_dates(year, "2")
-    if reg == None:
-        return None
     return [year if reg[0] <= t else year - 1, "2"]
 
 def season_label(year):
@@ -236,6 +242,21 @@ def fetch_athletes(year, kind, conf, sort_key, qualified, limit, page = 1):
         keep = CONFERENCE_TEAMS[conf]
         athletes = [a for a in athletes if int((a.get("athlete") or {}).get("teamId") or -1) in keep]
     return [athletes, names, len(d.get("athletes") or [])]
+
+def fetch_pool(year, kind, conf, qualified, limit):
+    # A whole list (every category for every athlete), read in pages so no
+    # body passes the 1 MB cap, at most 3 pages. Every page of the app asks
+    # for the same URLs, so they're fetched once per render.
+    athletes, names = [], {}
+    for page in range(1, 4):
+        got = fetch_athletes(year, kind, conf, "offensive.avgPoints", qualified, limit, page)
+        if got == None:
+            return None
+        athletes += got[0]
+        names = got[1] or names
+        if got[2] < limit:
+            break
+    return [athletes, names]
 
 def stat_of(athlete, names, category, field):
     # One stat's display string ("33.5", "47.6"), or "".
@@ -460,29 +481,37 @@ def leaderboard(c, ctx, category, field, makes, rate, titles):
         need = ceil(games * rate) if makes != "" else games
         if games > 0:
             label = str(need) + "+ " + ("GP" if makes == "" else {"avgFieldGoalsMade": "FGM", "avgThreePointFieldGoalsMade": "3PM", "avgFreeThrowsMade": "FTM"}[makes])
-        # Read the playoff list sorted on this stat 50 at a time (a long
-        # list can pass the 1 MB body cap): the first 3 that clear the bar
-        # are the leaders, usually in the first page.
-        for page in range(1, 6):
-            got = fetch_athletes(year, "3", conf, category + "." + field, False, PLAYOFF_PAGE, page)
-            if got == None:
-                header(c, conf, titles, "", True)
-                return message(c, "STATS OFFLINE", "TRYING AGAIN SOON", AMBER)
-            athletes, names = got[0], got[1]
-            for a in athletes:
-                v = to_num(stat_of(a, names, category, field))
-                gp = to_num(stat_of(a, names, "general", "gamesPlayed")) or 0
-                volume = gp
-                if makes != "":
-                    # ESPN gives WNBA makes per game only, so total = avg x games.
-                    volume = (to_num(stat_of(a, names, "offensive", makes)) or 0) * gp + 0.01
-                if v == None or volume < need:
-                    continue
-                rows.append([v, volume, a])
-            if len(rows) >= len(ROW_Y) or got[2] < PLAYOFF_PAGE:
-                break
+        # The whole playoff list, shared by all 8 pages and sorted here.
+        got = fetch_pool(year, "3", conf, False, PLAYOFF_PAGE)
+        if got == None:
+            header(c, conf, titles, "", True)
+            return message(c, "STATS OFFLINE", "TRYING AGAIN SOON", AMBER)
+        athletes, names = got[0], got[1]
+        for a in athletes:
+            v = to_num(stat_of(a, names, category, field))
+            gp = to_num(stat_of(a, names, "general", "gamesPlayed")) or 0
+            volume = gp
+            if makes != "":
+                # ESPN gives WNBA makes per game only, so total = avg x games.
+                volume = (to_num(stat_of(a, names, "offensive", makes)) or 0) * gp + 0.01
+            if v == None or volume < need:
+                continue
+            rows.append([v, volume, a])
+    elif makes == "":
+        # The per-game pages share one qualified list (ESPN's per-game bar is
+        # games played, the same for every per-game stat), sorted here.
+        got = fetch_pool(year, "2", conf, True, REG_PAGE)
+        if got == None:
+            header(c, conf, titles, "", False)
+            return message(c, "STATS OFFLINE", "TRYING AGAIN SOON", AMBER)
+        athletes, names = got[0], got[1]
+        for a in athletes:
+            v = to_num(stat_of(a, names, category, field))
+            if v != None:
+                rows.append([v, to_num(stat_of(a, names, "general", "gamesPlayed")) or 0, a])
     else:
-        # ESPN's qualified list, already sorted on this stat.
+        # The shooting pages each have their own makes bar, so each reads
+        # ESPN's qualified list for its stat, already sorted.
         # A conference board filters the league list, so read deeper for it.
         got = fetch_athletes(year, "2", conf, category + "." + field, True, 30 if conf in CONFERENCE_TEAMS else 10)
         if got == None:
