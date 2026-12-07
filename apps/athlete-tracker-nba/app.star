@@ -491,6 +491,7 @@ PLAYERS = {
     "Drew Peterson": 4397689,
     "Drew Timme": 4431695,
     "Dru Smith": 4066993,
+    "Duane Washington Jr.": 4397235,
     "Duncan Robinson": 3157465,
     "Duop Reath": 4066268,
     "Dwight Buycks": 6503,
