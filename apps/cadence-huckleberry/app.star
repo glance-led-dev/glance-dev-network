@@ -141,13 +141,16 @@ def main(c, ctx):
     token = str(ctx.inputs.get("bridgetoken", "")).strip()
 
     if bridgeurl == "" or token == "":
-        _nodata(c, "NO SETUP", "ADD BRIDGE URL + TOKEN")
+        _nodata(c, "NO SETUP", "SEE SETTINGS")
         return
 
     # No trailing slash on the bridge URL, so /cadence joins cleanly.
     # (No negative indexing in Starlark — use endswith/len instead.)
     if bridgeurl.endswith("/"):
         bridgeurl = bridgeurl[:len(bridgeurl) - 1]
+    # Accept a bare host ("x.run.app") as well as a full https:// URL.
+    if "://" not in bridgeurl:
+        bridgeurl = "https://" + bridgeurl
 
     resp = http.get(
         bridgeurl + "/cadence",

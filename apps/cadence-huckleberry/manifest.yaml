@@ -1,6 +1,7 @@
 gdn: 1
-id: cadence
+id: cadence-huckleberry
 version: 0.1.0
+author: godbreath
 name: Cadence Feed & Poop
 description: Cadence's last bottle feed and last poop, from Huckleberry via the huckleberry-bridge.
 category: Lifestyle
@@ -13,12 +14,12 @@ inputs:
   - key: bridgeurl
     app_input_type: free-text
     type: string
-    label: Bridge URL
+    label: Huckleberry Bridge Web Address
     default: ""
-    help: The public Cloud Run URL of the huckleberry-bridge, e.g. https://...run.app — no trailing slash.
+    help: "The web address of your own huckleberry-bridge server (e.g. https://huckleberry-bridge-abc123.a.run.app). Paste the whole address; https:// and a trailing slash are fine. This app does not connect to Huckleberry directly — it needs that bridge running first."
   - key: bridgetoken
     app_input_type: api-key
     type: string
-    label: Bridge token
+    label: Huckleberry Bridge Password (BRIDGE_TOKEN)
     required: true
-    help: The BRIDGE_TOKEN the bridge was deployed with. Stored encrypted.
+    help: "The secret BRIDGE_TOKEN value you set when you deployed your huckleberry-bridge. Not your Huckleberry login. Stored encrypted."
