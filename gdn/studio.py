@@ -809,6 +809,10 @@ button.accent .sp { border-color: rgba(0,0,0,.3); border-top-color: #0b0f14; }
    stays usable and every modal keeps its own stacking order. */
 .lander { flex: 1; min-height: 0; overflow-y: auto;
           background: radial-gradient(1200px 560px at 50% -10%, rgba(0,255,0,.06), transparent 70%), var(--bg); }
+.modesw { display: inline-flex; border: 1px solid var(--border2); border-radius: 8px; overflow: hidden; flex-shrink: 0; }
+.modesw a { padding: 5px 12px; font-size: 12.5px; font-weight: 600; color: var(--muted); text-decoration: none; cursor: pointer; }
+.modesw a:hover { color: var(--text); }
+.modesw a.on { background: rgba(43,255,110,.14); color: var(--green); cursor: default; }
 header button:disabled, header input:disabled { opacity: .4; cursor: default; }
 header button:disabled:hover { border-color: var(--border2); color: #cfd7d2; }
 .landwrap { max-width: 980px; margin: 0 auto; padding: 26px 24px 40px;
@@ -3432,6 +3436,7 @@ _HTML = """<!doctype html><html><head><meta charset="utf-8">
 
 <header>
   <span class="brand"><span class="dot"></span> Glance Dev Studio</span>
+  <span class="modesw"><a class="on">Apps</a><a href="gif/" title="Make an animated GIF for your Glance">GIFs</a></span>
   <label class="applbl">App
     <span class="appwrap">
       <input id="appsel" placeholder="Search apps&hellip;" autocomplete="off"
@@ -4374,6 +4379,18 @@ def create_server(app_dir: Path):
         return jsonify({"ok": True,
                         "pr_url": info["pr_url"], "fork": info["fork"], "branch": info["branch"],
                         "message": f"{forked}opened your pull request on {info['fork']}."})
+
+    # GIFs live in the same Studio: the header's "Apps | GIFs" switch opens GIF Studio at
+    # /gif/ (gdn/studio_gif.py), saving to the project's gifs/ folder next to apps/.
+    try:
+        from werkzeug.middleware.dispatcher import DispatcherMiddleware
+        from .studio_gif import create_server as _gif_server, _find_gifs_root
+        gif_app = _gif_server(_find_gifs_root(base.parent if base.name == "apps" else app_dir),
+                              mounted=True)
+        server.wsgi_app = DispatcherMiddleware(server.wsgi_app, {"/gif": gif_app.wsgi_app})
+
+    except Exception:  # noqa: BLE001
+        pass           # never let the GIF side stop the app Studio from starting
 
     return server
 

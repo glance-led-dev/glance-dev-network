@@ -158,8 +158,35 @@ def submit_via_fork(app_dir, log=None) -> dict:
     user-facing message on any problem."""
     note = (lambda m: log(m)) if log else (lambda m: None)
     app_dir, root, rel, slug = _app_paths(app_dir)
+
+    def previews():
+        # Render the catalog preview images so preview/<page>.png ships with the app.
+        note("Rendering preview images…")
+        try:
+            from .preview import write_previews
+            write_previews(app_dir)
+        except Exception:  # noqa: BLE001
+            pass           # previews are a nice-to-have, never block a submit on them
+
+    return _publish(app_dir, root, rel, f"submit-{slug}", f"Add {slug}",
+                    f"Adds the `{slug}` app.\n\nSubmitted from Glance Dev Studio.",
+                    "app", note, before=previews)
+
+
+def submit_gif_via_fork(pkg_dir, root, slug, log=None) -> dict:
+    """Publish a packaged community GIF (see gdn/gifpack.py) as gifs/<slug>/ in a pull
+    request, the same way an app is published. Returns the same dict as submit_via_fork."""
+    note = (lambda m: log(m)) if log else (lambda m: None)
+    return _publish(Path(pkg_dir), Path(root), f"gifs/{slug}", f"submit-gif-{slug}",
+                    f"Add GIF {slug}",
+                    f"Adds the `{slug}` GIF.\n\nSubmitted from Glance Dev Studio (GIFs).",
+                    "GIF", note)
+
+
+def _publish(src_dir, root, rel, branch, title, body, kind, note, before=None) -> dict:
+    """Copy src_dir to <rel> on a fresh branch off the catalog main, push it to the
+    developer's fork, and open the PR."""
     up_owner, up_repo = UPSTREAM.split("/")
-    branch = f"submit-{slug}"
 
     # Check the GitHub sign-in FIRST, before any slow work, so a not-signed-in
     # machine fails in seconds with a clear message instead of after a long wait.
@@ -170,13 +197,8 @@ def submit_via_fork(app_dir, log=None) -> dict:
         raise SubmitError("Couldn't confirm your GitHub account from your sign-in. Sign in again and retry.")
     login = me["login"]
 
-    # Render the catalog preview images so preview/<page>.png ships with the app.
-    note("Rendering preview images…")
-    try:
-        from .preview import write_previews
-        write_previews(app_dir)
-    except Exception:  # noqa: BLE001
-        pass           # previews are a nice-to-have, never block a submit on them
+    if before:
+        before()
 
     if login.lower() == up_owner.lower():
         # You can't fork your own repo; push the branch straight to it (maintainer path).
@@ -198,7 +220,7 @@ def submit_via_fork(app_dir, log=None) -> dict:
 
     wt = Path(tempfile.mkdtemp(prefix="gdn-submit-"))
     try:
-        note("Preparing your app on a fresh branch…")
+        note(f"Preparing your {kind} on a fresh branch…")
         aw = _git(root, "worktree", "add", "--detach", str(wt), "FETCH_HEAD", timeout=60)
         if aw.returncode != 0:
             raise SubmitError("Couldn't prepare a workspace for your submission:\n" + aw.stderr.strip())
@@ -206,20 +228,20 @@ def submit_via_fork(app_dir, log=None) -> dict:
         if dest.exists():
             shutil.rmtree(dest, ignore_errors=True)
         dest.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copytree(app_dir, dest,
+        shutil.copytree(src_dir, dest,
                         ignore=shutil.ignore_patterns(".git", "__pycache__", "*.pyc", "build", ".gdn"))
         _git(wt, "checkout", "-B", branch)
         _git(wt, "add", "--", rel)
         if _git(wt, "diff", "--cached", "--quiet").returncode == 0:
-            raise SubmitError("There's nothing new to publish, this app already matches the catalog.")
+            raise SubmitError(f"There's nothing new to publish, this {kind} already matches the catalog.")
         cm = _git(wt, "-c", f"user.name={login}", "-c", f"user.email={login}@users.noreply.github.com",
-                  "commit", "-m", f"Add {slug}")
+                  "commit", "-m", title)
         if cm.returncode != 0:
-            raise SubmitError("Couldn't commit your app:\n" + (cm.stderr.strip() or cm.stdout.strip()))
-        note("Pushing your app to your fork…")
+            raise SubmitError(f"Couldn't commit your {kind}:\n" + (cm.stderr.strip() or cm.stdout.strip()))
+        note(f"Pushing your {kind} to your fork…")
         push = _git(wt, "push", "--force", fork_url, f"{branch}:{branch}", timeout=180)
         if push.returncode != 0:
-            raise SubmitError("Couldn't push your app to your fork. Make sure you're signed in to git, "
+            raise SubmitError(f"Couldn't push your {kind} to your fork. Make sure you're signed in to git, "
                               "then publish again.\n" + (push.stderr.strip() or push.stdout.strip()))
     finally:
         _git(root, "worktree", "remove", "--force", str(wt))
@@ -227,8 +249,7 @@ def submit_via_fork(app_dir, log=None) -> dict:
 
     note("Opening your pull request…")
     st, pr = _api("POST", f"/repos/{up_owner}/{up_repo}/pulls", token,
-                  {"title": f"Add {slug}", "head": head, "base": "main",
-                   "body": f"Adds the `{slug}` app.\n\nSubmitted from Glance Dev Studio.",
+                  {"title": title, "head": head, "base": "main", "body": body,
                    "maintainer_can_modify": True})
     if st == 201 and pr.get("html_url"):
         pr_url = pr["html_url"]

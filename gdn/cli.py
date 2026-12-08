@@ -202,9 +202,41 @@ def cmd_translate(args) -> int:
     return 0
 
 
+def _validate_gifs(args) -> int:
+    """Community GIFs: frames, sizes and the device-size limit (see gdn/gifpack.py)."""
+    from .gifpack import check_gif, label
+    if args.gifs:
+        base = Path("gifs")
+        targets = sorted(p for p in base.iterdir() if (p / "gif.json").exists()) if base.is_dir() else []
+        if not targets:
+            print("no GIFs to validate")
+            return 0
+    else:
+        targets = [Path(args.dir)]
+    fails = 0
+    for d in targets:
+        d = d.resolve()
+        errors, info = check_gif(d)
+        if errors:
+            fails += 1
+            print(f"FAIL gif {d.name}: " + "; ".join(errors))
+        else:
+            sizes = ", ".join(f"{label(int(w))} {v['frames']} frames {v['bytes'] / 1000:.1f} KB"
+                              for w, v in info["versions"].items())
+            print(f"PASS gif {d.name}  ({sizes})")
+    print()
+    if fails:
+        print(f"{fails} GIF(s) failed validation.", file=sys.stderr)
+        return 1
+    print(f"All {len(targets)} GIF(s) valid.")
+    return 0
+
+
 def cmd_validate(args) -> int:
     from .starhost import run_star_app_sandboxed, StarError, StarTimeout, app_page_count
     from .scene import render_scene, SceneError
+    if getattr(args, "gifs", False) or (not args.all and (Path(args.dir) / "gif.json").exists()):
+        return _validate_gifs(args)
     if args.all:
         base = Path("apps")
         targets = sorted((p for p in base.iterdir() if (p / "app.star").exists())) if base.is_dir() else []
@@ -366,6 +398,7 @@ def build_parser() -> argparse.ArgumentParser:
     va = sub.add_parser("validate", help="check that app(s) render + pass the safety validator")
     va.add_argument("dir", nargs="?", default=".", help="app folder (default: .)")
     va.add_argument("--all", action="store_true", help="validate every app under apps/")
+    va.add_argument("--gifs", action="store_true", help="validate every community GIF under gifs/")
     va.add_argument("--now", default=None, metavar="ISO",
                     help="validate as if it were this time, e.g. 2027-12-31T23:59")
     va.set_defaults(func=cmd_validate)
