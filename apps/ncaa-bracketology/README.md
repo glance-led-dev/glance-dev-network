@@ -29,7 +29,7 @@ The app refreshes hourly. The approved feed has a 15-minute request cache; suppl
 
 - Overall team records: shared current-season ESPN standings, matched by exact team ID. The approved feed's record snapshot is refreshed independently of the bracket. Valid new values replace individual records; a blank, missing, or failed ESPN response leaves those teams' previous values in place. A confirmed `0-0` is valid. If a school's valid saved record is absent, the app tries the U.S. and then U.K. standings directly, even when other schools have saved records.
 - NET and Q1/Q2 records: NCAA NET table.
-- WAB: NCAA's official NET-based WAB table only, never Torvik WAB. A current-season value must first be published by NCAA; last season's values remain unavailable.
+- WAB: the national rank (for example, `#15`) from the NCAA's official current-season WAB table. The signed wins-above-bubble value and Torvik WAB are not displayed. If the rank is unavailable, the app shows `--`.
 - SOR: ESPN resume table, with the U.K. ESPN table as an alternate source.
 - SOS: this app's ranking of Bart Torvik's played-schedule SOS values, not a projected or NCAA SOS rank.
 
@@ -37,7 +37,7 @@ All ESPN-backed data in this app (currently records and SOR) must have a validat
 
 Missing, malformed, prior-season, or not-yet-published statistics remain `--`. Source coverage does not guarantee every provider publishes every supported school: Saint Francis is absent from the checked ESPN standings and Torvik export. No other school's values or fabricated zero records are substituted. Seasonal provider changes can temporarily make metrics unavailable without removing the approved projection.
 
-The retained-metrics reader uses the existing approved feed's `team_resume` snapshot. Its background publisher merges valid SOR and official NCAA WAB values per school, retaining an absent school's previous value and its original verification timestamp. It rejects the wrong season/provider, duplicate identities, malformed values, and NCAA table date rollbacks. Saved values are preferred consistently across pages; missing saved fields may still try their direct sources. No new visual labels, layouts, or projection revision changes are introduced by metric retention.
+The retained SOR reader uses the approved feed's `team_resume` snapshot and falls back to the direct ESPN sources for missing rows. The snapshot's older signed NCAA WAB values are deliberately ignored; WAB rank is read from the current-season NCAA table instead. This does not change projection revision, layouts, or the metric labels.
 
 The matching publisher was installed and verified November 21, 2026: ESPN U.S. returned HTTP 202 with no usable rows, ESPN U.K. recovered 365 SOR values, and the anonymous approved feed exposed all 365 saved values. Official NCAA WAB still had no current-season rows and was not published. Projection date, revision and content hash stayed unchanged. The existing two triggers were retained, with supplemental fetches still gated to one three-hour window.
 
