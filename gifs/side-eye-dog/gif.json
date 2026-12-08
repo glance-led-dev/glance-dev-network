@@ -1,0 +1,130 @@
+{
+  "version": 2,
+  "name": "Side Eye Dog",
+  "targets": [
+    "led"
+  ],
+  "background": "#000000",
+  "delay": 100,
+  "cycles": 3,
+  "versions": {
+    "64": {
+      "frames": [
+        {
+          "file": "frames/64/0001.png"
+        },
+        {
+          "file": "frames/64/0002.png"
+        },
+        {
+          "file": "frames/64/0003.png"
+        },
+        {
+          "file": "frames/64/0004.png"
+        },
+        {
+          "file": "frames/64/0005.png"
+        },
+        {
+          "file": "frames/64/0006.png"
+        },
+        {
+          "file": "frames/64/0007.png"
+        },
+        {
+          "file": "frames/64/0008.png"
+        },
+        {
+          "file": "frames/64/0009.png"
+        },
+        {
+          "file": "frames/64/0010.png"
+        },
+        {
+          "file": "frames/64/0011.png"
+        },
+        {
+          "file": "frames/64/0012.png"
+        },
+        {
+          "file": "frames/64/0013.png"
+        },
+        {
+          "file": "frames/64/0014.png"
+        },
+        {
+          "file": "frames/64/0015.png"
+        },
+        {
+          "file": "frames/64/0016.png"
+        },
+        {
+          "file": "frames/64/0017.png"
+        },
+        {
+          "file": "frames/64/0018.png"
+        },
+        {
+          "file": "frames/64/0019.png"
+        },
+        {
+          "file": "frames/64/0020.png"
+        },
+        {
+          "file": "frames/64/0021.png"
+        },
+        {
+          "file": "frames/64/0022.png"
+        },
+        {
+          "file": "frames/64/0023.png"
+        },
+        {
+          "file": "frames/64/0024.png"
+        },
+        {
+          "file": "frames/64/0025.png"
+        },
+        {
+          "file": "frames/64/0026.png"
+        },
+        {
+          "file": "frames/64/0027.png"
+        },
+        {
+          "file": "frames/64/0028.png"
+        },
+        {
+          "file": "frames/64/0029.png"
+        },
+        {
+          "file": "frames/64/0030.png"
+        },
+        {
+          "file": "frames/64/0031.png"
+        },
+        {
+          "file": "frames/64/0032.png"
+        },
+        {
+          "file": "frames/64/0033.png"
+        },
+        {
+          "file": "frames/64/0034.png"
+        },
+        {
+          "file": "frames/64/0035.png"
+        },
+        {
+          "file": "frames/64/0036.png"
+        },
+        {
+          "file": "frames/64/0037.png"
+        },
+        {
+          "file": "frames/64/0038.png"
+        }
+      ]
+    }
+  }
+}
