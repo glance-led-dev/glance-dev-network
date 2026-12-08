@@ -1078,6 +1078,8 @@ body { overflow: hidden; }
   touch-action: none; flex: 0 0 auto; }
 .gs-empty { text-align: center; color: var(--muted); }
 .gs-empty b { display: block; color: var(--text); font-size: 15px; margin-bottom: 6px; }
+.gs-empty span { display: block; max-width: 560px; margin: 0 auto; line-height: 1.5; }
+.gs-empty a { color: var(--green-soft); }
 .gs-empty .row { display: flex; gap: 8px; justify-content: center; margin-top: 14px; flex-wrap: wrap; }
 
 .gs-side { grid-row: 2 / 4; grid-column: 3; border-left: 1px solid var(--border); overflow-y: auto;
@@ -1360,7 +1362,7 @@ _GIF_HTML = """<!doctype html><html><head><meta charset="utf-8">
         <div id="edbox"><canvas id="gsed" width="10" height="10"></canvas><div id="hov"></div></div>
         <div class="gs-empty gs-hidden" id="vempty">
           <b id="vempty-title">This version has no frames yet</b>
-          <span>Start drawing on a blank frame, import images, or copy another size as a starting point.</span>
+          <span>Start drawing on a blank frame, import images, or copy another size as a starting point. Making an animation from scratch? We recommend building it in an animation app like Adobe After Effects, Aseprite, or the free <a href="https://www.piskelapp.com" target="_blank" rel="noopener">Piskel</a>, then importing the finished GIF here.</span>
           <div class="row">
             <button class="accent" id="e-blank">+ Blank frame</button>
             <button class="ghost" id="e-import">Import images</button>
