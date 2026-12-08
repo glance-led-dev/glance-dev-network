@@ -134,8 +134,13 @@ def _widths_for(targets):
     return out
 
 
-def _default_config(name, targets):
-    return {"version": 2, "name": name, "targets": list(targets), "background": "#000000",
+def _author(v) -> str:
+    """Optional display name shown in the Glance app (blank = the submitter's GitHub name)."""
+    return re.sub(r"[\x00-\x1f\x7f]", "", str(v or "")).strip()[:40]
+
+
+def _default_config(name, targets, author=""):
+    return {"version": 2, "name": name, "author": _author(author), "targets": list(targets), "background": "#000000",
             "delay": 100, "cycles": 3,
             "versions": {str(w): {"frames": []} for w in _widths_for(targets)}}
 
@@ -156,6 +161,7 @@ def _load_config(proj: Path):
                "versions": {str(w): {"frames": [{"file": "frames/" + f["file"]}
                                                 for f in cfg.get("frames", []) if f.get("file")]}}}
     cfg.setdefault("name", proj.name)
+    cfg["author"] = _author(cfg.get("author"))
     targets = [t for t in cfg.get("targets") or [] if t in TARGETS]
     cfg["targets"] = targets or ["scroll"]
     if not re.match(r"^#[0-9a-fA-F]{6}$", str(cfg.get("background") or "")):
@@ -512,7 +518,7 @@ def create_server(gifs_root: Path, mounted: bool = False):
         if proj.exists():
             return jsonify({"ok": False, "error": f"A GIF named {slug!r} already exists."})
         proj.mkdir(parents=True)
-        _save_config(proj, _default_config(name, targets))
+        _save_config(proj, _default_config(name, targets, data.get("author")))
         return jsonify({"ok": True, "gif": slug})
 
     @server.get("/project.json")
@@ -534,7 +540,7 @@ def create_server(gifs_root: Path, mounted: bool = False):
                     frames.append({"file": f["file"], "dataUri": uri})
             versions[str(w)] = frames
         return jsonify({"ok": True, "gif": {
-            "slug": proj.name, "name": cfg["name"], "targets": cfg["targets"],
+            "slug": proj.name, "name": cfg["name"], "author": cfg["author"], "targets": cfg["targets"],
             "background": cfg["background"], "delay": cfg["delay"], "cycles": cfg["cycles"]},
             "versions": versions})
 
@@ -823,6 +829,8 @@ def create_server(gifs_root: Path, mounted: bool = False):
         data = request.get_json(force=True, silent=True) or {}
         if "name" in data and str(data["name"] or "").strip():
             cfg["name"] = str(data["name"]).strip()[:60]
+        if "author" in data:
+            cfg["author"] = _author(data["author"])
         if "delay" in data:
             cfg["delay"] = _clamp(_int(data["delay"], 100), DELAY_MIN, DELAY_MAX)
         if "cycles" in data:
@@ -1090,6 +1098,7 @@ body { overflow: hidden; }
 .kv { display: grid; grid-template-columns: 1fr auto; gap: 6px 10px; align-items: center; font-size: 12.5px; }
 .kv input[type=number] { width: 84px; padding: 5px 8px; border-radius: 7px; background: var(--surface2);
   border: 1px solid var(--border2); color: var(--text); font: inherit; }
+.kv input[type=text] { width: 140px; padding: 5px 8px; border-radius: 7px; background: var(--surface2); border: 1px solid var(--border2); color: var(--text); font: inherit; }
 .kv input[type=color] { width: 44px; height: 28px; border: 1px solid var(--border2); border-radius: 6px; background: none; padding: 0; }
 .note { font-size: 11.5px; color: var(--dim); margin: 8px 0 0; line-height: 1.45; }
 .bud { margin-bottom: 12px; }
@@ -1288,6 +1297,8 @@ _GIF_HTML = """<!doctype html><html><head><meta charset="utf-8">
         <h3>New GIF</h3>
         <label class="gs-field"><span>Name</span>
           <input class="gs-input" id="w-name" placeholder="e.g. Rocket Launch" maxlength="60"></label>
+        <label class="gs-field"><span>Author <span class="dim">(optional, shown in the Glance app; blank uses your GitHub name)</span></span>
+          <input class="gs-input" id="w-author" placeholder="e.g. your name" maxlength="40"></label>
         <div class="gs-field"><span>Made for</span>
           <div class="gs-targets">
             <label class="gs-target on" data-t="scroll"><input type="checkbox" value="scroll" checked>
@@ -1378,6 +1389,7 @@ _GIF_HTML = """<!doctype html><html><head><meta charset="utf-8">
       <div class="gs-sec">
         <h4>Settings</h4>
         <div class="kv">
+          <label for="s-author">Author</label><input type="text" id="s-author" maxlength="40" placeholder="Your GitHub name">
           <label for="s-delay">Scroll frame time (ms)</label><input type="number" id="s-delay" min="10" max="1000" step="10">
           <label for="s-cycles">Plays per turn</label><input type="number" id="s-cycles" min="1" max="20">
           <label for="s-bg">Background</label><input type="color" id="s-bg" value="#000000">
@@ -1501,28 +1513,32 @@ $('gifpick').addEventListener('change', (e) => { if (e.target.value) openGif(e.t
 document.querySelectorAll('.gs-target').forEach(l => l.addEventListener('change', () =>
   l.classList.toggle('on', l.querySelector('input').checked)));
 
-async function createGif(name, targets, errEl) {
+function lastAuthor() { try { return localStorage.getItem('gs-author') || ''; } catch (e) { return ''; } }
+function rememberAuthor(a) { try { localStorage.setItem('gs-author', a); } catch (e) {} }
+async function createGif(name, targets, errEl, author) {
   errEl.textContent = '';
+  author = (author || '').trim(); rememberAuthor(author);
   const r = await (await fetch(BASE + '/new', {method: 'POST', headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({name, targets})})).json();
+    body: JSON.stringify({name, targets, author})})).json();
   if (!r.ok) { errEl.textContent = r.error; return false; }
   await refreshList(); await openGif(r.gif); return true;
 }
 $('w-create').addEventListener('click', () => {
   const t = [...document.querySelectorAll('.gs-target input:checked')].map(i => i.value);
-  createGif($('w-name').value.trim(), t, $('w-err'));
+  createGif($('w-name').value.trim(), t, $('w-err'), $('w-author').value);
 });
 $('w-name').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('w-create').click(); });
 $('newbtn').addEventListener('click', () => {
   modal(`<h2>New GIF</h2><p>Scroll GIFs are drawn twice, at 384 and at 192 wide. LED GIFs are 64 wide. Pick one or both.</p>
     <label class="gs-field"><span>Name</span><input class="gs-input" id="m-name" maxlength="60" placeholder="e.g. Rocket Launch"></label>
+    <label class="gs-field"><span>Author <span class="dim">(optional; blank uses your GitHub name)</span></span><input class="gs-input" id="m-author" maxlength="40" placeholder="e.g. your name"></label>
     <label class="toggle"><input type="checkbox" id="m-scroll" checked> Scroll (384 + 192)</label>&nbsp;&nbsp;
     <label class="toggle"><input type="checkbox" id="m-led"> LED (64)</label>
     <p class="gs-err" id="m-err"></p>
     <div class="btns"><button class="ghost" onclick="closeModal()">Cancel</button><button class="accent" id="m-go">Create</button></div>`);
-  $('m-name').focus();
+  $('m-author').value = lastAuthor(); $('m-name').focus();
   const go = async () => { const t = []; if ($('m-scroll').checked) t.push('scroll'); if ($('m-led').checked) t.push('led');
-    if (await createGif($('m-name').value.trim(), t, $('m-err'))) closeModal(); };
+    if (await createGif($('m-name').value.trim(), t, $('m-err'), $('m-author').value)) closeModal(); };
   $('m-go').onclick = go; $('m-name').onkeydown = (e) => { if (e.key === 'Enter') go(); };
 });
 
@@ -2543,6 +2559,7 @@ $('e-copy').onclick = askCopy; $('f-copy').onclick = askCopy;
 // ---------- settings ---------------------------------------------------------
 function fillSettings() {
   const m = S.meta;
+  $('s-author').value = m.author || '';
   $('s-delay').value = m.delay; $('s-cycles').value = m.cycles; $('s-bg').value = m.background.toLowerCase();
   $('s-scroll').checked = m.targets.includes('scroll'); $('s-led').checked = m.targets.includes('led');
   const fps = (1000 / m.delay).toFixed(m.delay >= 100 ? 0 : 1);
@@ -2559,6 +2576,7 @@ async function saveMeta(patch) {
   if (patch.cycles !== undefined) S.meta.cycles = Math.max(RULES.cyclesMin, Math.min(RULES.cyclesMax, Number(patch.cycles) || 3));
   fillSettings(); status('Saved', 'ok'); return true;
 }
+$('s-author').onchange = (e) => { rememberAuthor(e.target.value.trim()); saveMeta({author: e.target.value.trim()}); };
 $('s-delay').onchange = (e) => saveMeta({delay: Number(e.target.value)});
 $('s-cycles').onchange = (e) => saveMeta({cycles: Number(e.target.value)});
 $('s-bg').onchange = (e) => saveMeta({background: e.target.value.toUpperCase()});
@@ -2708,6 +2726,7 @@ window.addEventListener('beforeunload', () => { if (S.dirty.size) flushSaves(); 
 // ---------- boot -------------------------------------------------------------
 function renderAll() { renderTabs(); renderEditor(); renderStrip(); pvI = 0; tick(); }
 if (MOUNTED) { $('modesw').hidden = false; $('brandtxt').textContent = 'Glance Dev Studio'; document.title = 'GIFs, Glance Dev Studio'; }
+$('w-author').value = lastAuthor();
 setTool('pencil'); setColor('#00FF00');
 refreshList().then(() => { const last = new URLSearchParams(location.search).get('gif'); if (last) openGif(last); });
 """

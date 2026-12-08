@@ -2,7 +2,7 @@
 
 A submitted GIF is one folder in the catalog repo, ``gifs/<slug>/``:
 
-    gif.json                 name, targets, delay, cycles, and each version's frame list
+    gif.json                 name, optional author, targets, delay, cycles, each version's frames
     frames/<width>/NNNN.png  every frame, exactly <width> x 32, colors already RGB565-safe
     preview/<slug>_<w>.gif   animated previews so reviewers can see it on GitHub
 
@@ -132,6 +132,11 @@ def check_gif(d) -> tuple[list, dict]:
         errors.append("gif.json needs a name.")
     elif len(name) > 60:
         errors.append("The name is longer than 60 characters.")
+    author = cfg.get("author", "")
+    if not isinstance(author, str) or len(author) > 40 or re.search(r"[\x00-\x1f\x7f]", author):
+        errors.append("author must be plain text, at most 40 characters.")
+        author = ""
+    info["author"] = author.strip()
     targets = cfg.get("targets")
     if not isinstance(targets, list) or not targets or any(t not in TARGETS for t in targets):
         errors.append("targets must list 'scroll', 'led', or both.")
@@ -190,7 +195,8 @@ def write_package(src_cfg, frames_by_width, slug, dest: Path):
         shutil.rmtree(dest)
     (dest / "preview").mkdir(parents=True)
     targets = [t for t in src_cfg["targets"] if t in TARGETS]
-    cfg = {"version": 2, "name": str(src_cfg["name"]).strip(), "targets": targets,
+    cfg = {"version": 2, "name": str(src_cfg["name"]).strip(),
+           "author": str(src_cfg.get("author") or "").strip()[:40], "targets": targets,
            "background": src_cfg.get("background", "#000000"),
            "delay": int(src_cfg["delay"]), "cycles": int(src_cfg["cycles"]), "versions": {}}
     for w in widths_for(targets):
@@ -243,7 +249,7 @@ def build_release(d) -> dict:
     if errors:
         raise ValueError("; ".join(errors))
     cfg, _ = _read_json(d)
-    out = {k: info[k] for k in ("name", "slug", "delay", "cycles", "targets")}
+    out = {k: info[k] for k in ("name", "author", "slug", "delay", "cycles", "targets")}
     out["versions"] = {}
     for w in widths_for(info["targets"]):
         imgs = load_frames(d, cfg, w)
