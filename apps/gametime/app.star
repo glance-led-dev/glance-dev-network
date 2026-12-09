@@ -7,7 +7,8 @@
 #                    records, rankings, betting line, kickoff time and network.
 #   Page 2 MY TEAMS: every team you follow on one screen - live score, tonight's
 #                    game, or last result + next game.
-#   Page 3 PICKS:    the featured matchup + make your picks at gametimewithjordan.com.
+#   Page 3 PICKS:    the next game to pick on the gametimewithjordan.com board (any sport)
+#                    + Jordan's pick for it; your own teams' game if the site can't be reached.
 #
 # Data and team colors come live from ESPN's public scoreboard feed.
 
@@ -790,22 +791,35 @@ def my_teams(c, ctx):
         c.text("NEXT " + when + " " + opponent(info, n), 1, 23, font = "4x5", color = "amber")
 
 
-def picks(c, ctx):
-    c.clear()
-    z = zone(ctx)
-    now = ctx.now.unix
-    infos = all_info(ctx)
-    pick = featured(infos)
-    if pick == None:
-        c.text_center("WHO YOU GOT?", 2, font = "6x8", color = "amber")
-        c.text_center("MAKE YOUR PICKS AT", 13, font = "4x5", color = "white")
-        c.text_center("GAMETIMEWITHJORDAN.COM", 22, font = "4x5", color = "green")
-        return
-    info, g, is_today = pick
-    league = info["league"]
+SITE_NEXT = "https://gametimewithjordan.com/api/glance"
 
+
+def site_next():
+    # The next game fans can pick on the gametimewithjordan.com board (any sport, soonest kickoff)
+    # plus Jordan's pick for it. None when the site can't be reached.
+    data = get_json(SITE_NEXT, {}, 120)
+    if data == None or type(data) != "dict":
+        return None
+    g = data.get("game")
+    if g == None or type(g) != "dict":
+        return None
+    away = g.get("away") or {}
+    home = g.get("home") or {}
+    if not away.get("abbr") or not home.get("abbr"):
+        return None
+    return {
+        "league": (g.get("league") or "").upper(),
+        "date": g.get("date") or "",
+        "detail": "",
+        "jordan": (g.get("jordan") or "").upper(),
+        "away": {"abbr": away.get("abbr").upper(), "color": team_color({"color": away.get("color")})},
+        "home": {"abbr": home.get("abbr").upper(), "color": team_color({"color": home.get("color")})},
+    }
+
+
+def matchup_row(c, league, g):
     # [stripe] AWAY  @  HOME [stripe]
-    ax = mark(c, league, g["away"]["abbr"], 14, 2, g["away"]["color"])
+    ax = mark(c, league, g["away"]["abbr"], 17, 2, g["away"]["color"])
     c.text(g["away"]["abbr"], ax, 3, font = "6x8", color = "white")
     c.text("@", 64, 4, font = "5x7", color = "gray", align = "center")
     home_logo = "logos/" + league.lower() + "-" + g["home"]["abbr"].lower() + ".png"
@@ -815,6 +829,36 @@ def picks(c, ctx):
     else:
         c.progress_bar(111, 2, 3, 9, 100, color = g["home"]["color"])
         c.text(g["home"]["abbr"], 108, 3, font = "6x8", color = "white", align = "right")
+
+
+def picks(c, ctx):
+    c.clear()
+    z = zone(ctx)
+    now = ctx.now.unix
+
+    # 1) The next game to pick on the site's board - not just your teams
+    nxt = site_next()
+    if nxt != None:
+        c.text(nxt["league"], 1, 1, font = "4x5", color = "amber")
+        matchup_row(c, nxt["league"], nxt)
+        when = game_day(nxt, z, now) + " " + game_time(nxt, z)
+        if nxt["jordan"] != "":
+            c.text_center(when + " JORDAN: " + nxt["jordan"], 15, font = "4x5", color = "white")
+        else:
+            c.text_center(when + " - PICK IT", 15, font = "4x5", color = "white")
+        c.text_center("GAMETIMEWITHJORDAN.COM", 24, font = "4x5", color = "green")
+        return
+
+    # 2) Site unreachable: fall back to your own teams' featured game
+    infos = all_info(ctx)
+    pick = featured(infos)
+    if pick == None:
+        c.text_center("WHO YOU GOT?", 2, font = "6x8", color = "amber")
+        c.text_center("MAKE YOUR PICKS AT", 13, font = "4x5", color = "white")
+        c.text_center("GAMETIMEWITHJORDAN.COM", 22, font = "4x5", color = "green")
+        return
+    info, g, is_today = pick
+    matchup_row(c, info["league"], g)
 
     if is_today and g["state"] == "post":
         msg = "HOW DID YOUR PICK DO?"
