@@ -1,0 +1,23 @@
+gdn: 1
+id: who-represents-you
+version: 1.0.0
+name: Who Represents You
+author: cfdmb
+description: "Enter a ZIP code (and, optionally, your street) to see who represents you: your two U.S. senators, U.S. representative, governor and lieutenant governor, state senator, state house member, attorney general and secretary of state, plus a countdown to your next election and what's on that ballot. Districts come from the U.S. Census Bureau's geocoder; officeholders from the congress-legislators project, OpenStates and Wikipedia, rebuilt every morning. Add your street for exact districts - a ZIP code alone uses the ZIP's center point, and some ZIPs cross district lines. Your street is only sent to the Census Bureau's lookup and is never shown on the display."
+category: Education
+entry: app.star
+width: 192
+height: 32
+refresh: 3600
+pages: [intro, us_senate, us_house, governor, state_senate, state_house, state_officers, next_ballot]
+inputs:
+  - key: zip
+    type: string
+    app_input_type: free-text
+    label: ZIP code
+    default: "83702"
+  - key: street
+    type: string
+    app_input_type: free-text
+    label: Street address (optional, for exact districts - e.g. 123 Main St)
+    default: ""
