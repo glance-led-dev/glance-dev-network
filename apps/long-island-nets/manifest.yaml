@@ -1,0 +1,35 @@
+# Glance Developer Network manifest (v2)
+gdn: 1
+id: long-island-nets
+version: 0.1.0
+name: Long Island Nets
+author: mwermes
+description: Long Island Nets NBA G League live scores, last final, next tip-off, and season record with Last-5 form — no API key required.
+category: Sports
+entry: app.star
+
+# Glance Scroll geometry (height is always 32; 192 is the standard Scroll unit).
+width: 192
+height: 32
+
+# Refresh every 2 minutes so live games stay current; schedule lookups cache
+# longer internally via http.get ttl_seconds.
+refresh: 120
+
+# Rotating pages:
+#   game   -> LIVE score + quarter/clock when playing, otherwise NEXT tip-off
+#   last   -> Most recent final score with WIN/LOSS badge
+#   season -> Season W-L record, Eastern Conference standing, and Last-5 form
+pages: [game, last, season]
+
+assets:
+  - lin_logo.png
+
+inputs:
+  - key: timezone
+    type: choice
+    app_input_type: dropdown
+    label: Tip-off time zone
+    default: "US EASTERN"
+    choices: ["US EASTERN", "US CENTRAL", "US MOUNTAIN", "US PACIFIC"]
+    help: Converts upcoming G League tip-off times into your local US time zone (handles DST automatically).
