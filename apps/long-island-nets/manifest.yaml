@@ -3,7 +3,7 @@ gdn: 1
 id: long-island-nets
 version: 0.1.0
 name: Long Island Nets
-author: mwermes
+author: centennialist
 description: Long Island Nets NBA G League live scores, last final, next tip-off, and season record with Last-5 form — no API key required.
 category: Sports
 entry: app.star
