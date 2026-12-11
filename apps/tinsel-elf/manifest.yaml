@@ -1,0 +1,18 @@
+id: tinsel-elf
+
+name: Tinsel's Christmas Escape
+width: 64
+height: 32
+refresh: 300
+
+assets:
+  - Elf-on-the-shelf.png
+
+pages:
+  - kids
+  - stuck
+  - tangled
+  - back
+  - merry
+
+inputs: []
