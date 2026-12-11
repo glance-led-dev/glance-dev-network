@@ -85,6 +85,43 @@ ZONE_PRESETS = {
     "All supported areas": ALL_ZONES,
 }
 
+# Short dropdown values keep the device config string well under the
+# ESP32's 255-byte limit. Each maps to the internal name used below;
+# the older long names are still accepted for saved settings.
+SHORT_VALUES = {
+    "AllWind": "All wind stations",
+    "Calumet": "Calumet Harbor (CMTI2)",
+    "ChiCrib": "Chicago Crib",
+    "NavyPier": "Navy Pier (CNII2)",
+    "ChiBuoy": "Chicago Buoy (45198)",
+    "Wilmette": "Wilmette Buoy (45174)",
+    "MichCity": "Michigan City Buoy (45170)",
+    "AllBuoys": "All wave buoys",
+    "SSpotter": "South Spotter",
+    "ChiToGary": "Chicago to Gary",
+    "ChiShore": "Chicago shoreline",
+    "IndShore": "Indiana shoreline",
+    "ChiToMichCity": "Chicago to Michigan City",
+    "Nearshore": "All nearshore areas",
+    "Offshore": "All offshore areas",
+    "AllAreas": "All supported areas",
+    "NIslandCalumet": "N Island-Calumet",
+    "CalumetGary": "Calumet-Gary",
+    "GaryBurns": "Gary-Burns Hbr",
+    "BurnsMichCity": "Burns Hbr-Mich City",
+    "MichCityNewBuf": "Mich City-New Buffalo",
+    "NewBufStJoe": "New Buffalo-St Joe",
+    "SameAsWarn": "Use my warning areas",
+    "Auto": "Auto (adaptive)",
+    "TmrwNight": "Tomorrow Night",
+    "Rotate": "Rotate periods",
+}
+
+
+def _long(name):
+    return SHORT_VALUES.get(name, name)
+
+
 def _enabled(ctx, key):
     # Legacy saved settings may not include newly added checkboxes.
     default = "false" if key == "level" else "true"
@@ -98,7 +135,7 @@ def _pick(ctx, key, default, mapping, all_label, all_codes):
         raw = default
     chosen = []
     for name in str(raw).split(","):
-        name = name.strip()
+        name = _long(name.strip())
         if name == all_label:
             return all_codes
         code = mapping.get(name)
@@ -114,19 +151,19 @@ def _winds(ctx):
 
 
 def _buoys(ctx):
-    return _pick(ctx, "buoy", "South Michigan Spotter (45214)", BUOY_CHOICES, "All wave buoys", BUOY_ALL)
+    return _pick(ctx, "buoy", "South Spotter", BUOY_CHOICES, "All wave buoys", BUOY_ALL)
 
 
 def _zone_select(ctx, key, default):
     raw = ctx.inputs.get(key, default)
     if raw == None:
         raw = default
-    preset = ZONE_PRESETS.get(str(raw))
+    preset = ZONE_PRESETS.get(_long(str(raw)))
     if preset != None:
         return preset
     selected = []
     for name in str(raw).split(","):
-        name = name.strip()
+        name = _long(name.strip())
         if name == "All supported areas":
             return ALL_ZONES
         if name == "All nearshore areas":
@@ -1427,7 +1464,7 @@ def _orig_details(c, ctx):
 # When >4 distinct NWS groups are selected, rotate those groups.
 
 def _period_focus(ctx):
-    value = str(ctx.inputs.get("period", "Auto (adaptive)"))
+    value = _long(str(ctx.inputs.get("period", "Auto")))
     if value in ["Auto (adaptive)", "Today", "Tonight", "Tomorrow", "Tomorrow Night", "Rotate periods"]:
         return value
     return "Auto (adaptive)"
