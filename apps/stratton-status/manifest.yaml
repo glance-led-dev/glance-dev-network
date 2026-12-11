@@ -9,8 +9,9 @@ entry: app.star
 
 width: 192
 height: 32
-# Panel refresh is 60s so name frames can step every minute (GDN Frames
-# pattern: frame = ctx.now.unix // 60). The feed itself is cached ~3 min
+# Panel refresh is 120s. Name frames step on that same interval (GDN
+# Frames pattern: frame = ctx.now.unix // 120, see PAGE_STEP in app.star)
+# so a render never skips a chunk. The feed itself is cached ~3 min
 # (Cache-Control max-age=180); http.get ttl stays 180s so we do not
 # refetch faster than the source updates. See FEED_TTL in app.star.
 refresh: 120
@@ -32,4 +33,4 @@ inputs:
     label: Show
     default: ALL
     choices: ["ALL", "OPEN"]
-    help: ALL lists every lift and every difficulty row, and uses the extra trail pages for open trail names. OPEN lists only open lift names, and spreads open trail names across the trail pages (up to three per rotation, 12 names each), stepping every minute. When nothing is running, the panel shows a calm "NO LIFTS OPEN" or "NO TRAILS OPEN" screen — useful at night, when the mountain is often closed.
+    help: ALL lists every lift and every difficulty row, and uses the extra trail pages for open trail names. OPEN lists only open lift names, and spreads open trail names across the trail pages (up to three per rotation, 12 names each), stepping every 2 minutes. When nothing is running, the panel shows a calm "NO LIFTS OPEN" or "NO TRAILS OPEN" screen — useful at night, when the mountain is often closed.
