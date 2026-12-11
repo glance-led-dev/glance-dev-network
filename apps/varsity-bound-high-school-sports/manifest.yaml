@@ -1,0 +1,53 @@
+gdn: 1
+id: varsity-bound-high-school-sports
+version: 0.1.0
+name: "Varsity bound high school sports"
+author: "Logan Everitt"
+description: A new Glance app.
+category: Sports
+entry: app.star
+width: 192
+height: 32
+refresh: 300
+pages: [main, scores]
+
+inputs:
+  - key: sport
+    type: choice
+    app_input_type: dropdown
+    label: Sport
+    default: B
+    choices: [B]
+    help: Boys varsity basketball is currently supported.
+  - key: state
+    type: string
+    app_input_type: free-text
+    label: State abbreviation
+    default: IA
+    help: Two-letter state abbreviation used in Bound's team URL (for example IA).
+  - key: city
+    type: string
+    app_input_type: free-text
+    label: City
+    default: ELKADER
+    help: City name shown in the app heading.
+  - key: school
+    type: string
+    app_input_type: free-text
+    label: Bound school slug
+    default: centralelkader
+    help: Enter the school's Bound slug, not its display name. For Central Elkader this is centralelkader.
+  - key: timezone
+    type: choice
+    app_input_type: dropdown
+    label: Display time zone
+    default: C
+    choices: [E, C, M, P, Z, A, H]
+    help: E Eastern, C Central, M Mountain, P Pacific, Z Arizona, A Alaska, H Hawaii.
+  - key: frequency
+    type: choice
+    app_input_type: dropdown
+    label: Live frequency in minutes
+    default: "30"
+    choices: ["5", "10", "15", "20", "30"]
+    help: How often the app refreshes its cached Bound data.
