@@ -1,0 +1,116 @@
+gdn: 1
+id: lake-michigan-marine-v2
+version: 2.10.14
+name: Chicago NWI Marine Conditions V2
+author: G Goodwin
+description: Southern Lake Michigan marine observations, multi-zone warnings, multi-period forecasts and optional
+  lake-level trends.
+category: Weather
+entry: app.star
+width: 64
+height: 32
+refresh: 300
+pages:
+- slide1
+- slide2
+- slide3
+- slide4
+- slide5
+- slide6
+- slide7
+inputs:
+- key: cond
+  type: string
+  app_input_type: checkbox
+  label: Show current conditions
+  default: 'true'
+- key: warn
+  type: string
+  app_input_type: checkbox
+  label: Show marine warnings
+  default: 'true'
+- key: fcst
+  type: string
+  app_input_type: checkbox
+  label: Show marine forecasts
+  default: 'true'
+- key: level
+  type: string
+  app_input_type: checkbox
+  label: Show lake level
+  default: 'false'
+- key: wind
+  type: choice
+  app_input_type: dropdown
+  label: Wind stations
+  default: Calumet
+  choices:
+  - AllWind
+  - Calumet
+  - ChiCrib
+  - NavyPier
+  - ChiBuoy
+  - Wilmette
+  - MichCity
+- key: buoy
+  type: choice
+  app_input_type: dropdown
+  label: Wave and water buoys
+  default: SSpotter
+  choices:
+  - AllBuoys
+  - SSpotter
+  - ChiBuoy
+  - Wilmette
+  - MichCity
+- key: wzones
+  type: choice
+  app_input_type: dropdown
+  label: Warning waters
+  default: ChiToMichCity
+  choices:
+  - ChiToGary
+  - ChiShore
+  - IndShore
+  - ChiToMichCity
+  - Nearshore
+  - Offshore
+  - AllAreas
+  - NIslandCalumet
+  - CalumetGary
+  - GaryBurns
+  - BurnsMichCity
+  - MichCityNewBuf
+  - NewBufStJoe
+- key: fzones
+  type: choice
+  app_input_type: dropdown
+  label: Forecast waters
+  default: ChiToMichCity
+  choices:
+  - SameAsWarn
+  - ChiToGary
+  - ChiShore
+  - IndShore
+  - ChiToMichCity
+  - Nearshore
+  - Offshore
+  - AllAreas
+  - NIslandCalumet
+  - CalumetGary
+  - GaryBurns
+  - BurnsMichCity
+  - MichCityNewBuf
+  - NewBufStJoe
+- key: period
+  type: choice
+  app_input_type: dropdown
+  label: Forecast timing
+  default: Auto
+  choices:
+  - Auto
+  - Today
+  - Tonight
+  - Tomorrow
+  - TmrwNight
+  - Rotate
