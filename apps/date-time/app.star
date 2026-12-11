@@ -17,7 +17,7 @@
 # Temperatures show in F or C (a dropdown). The date's color comes from a
 # dropdown; the place and condition are white, and the current temperature always takes
 # weather-map colors by value, white at its coldest. The labels are gray, the
-# dividers dim gray.
+# dividers dim gray. The page is black unless the weather background is on.
 
 MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN",
           "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"]
@@ -593,6 +593,139 @@ def condition_label(code, is_day, cover):
         return "SVR STORMS"
     return "CLOUDY"
 
+# ---------- weather background ----------
+#
+# An optional backdrop for the current conditions, kept dark so every color
+# drawn over it still reads: a blue sky, a starry night, a low cloud deck,
+# fog lying low, slanted rain, flecks of snow, or a storm's heavy rain lit
+# from above with a pale yellow bolt. The texture sits at fixed pseudo-random
+# spots, so it does not shift between refreshes.
+
+def _hex(v):
+    d = "0123456789ABCDEF"
+    return d[v // 16] + d[v % 16]
+
+def _mix(a, b, t):
+    # a, b: [r, g, b] ints; t 0..1.
+    return "#" + "".join([_hex(int(a[i] + (b[i] - a[i]) * t)) for i in range(3)])
+
+def _grad(c, top, bot):
+    for y in range(32):
+        c.line(0, y, 191, y, _mix(top, bot, y / 31.0))
+
+def _hash(i):
+    return (i * 2654435761) % 4294967296
+
+def bg_kind(code, is_day, cover):
+    if code in [0, 1]:
+        return "clear"
+    if code == 2:
+        return "partly"
+    if code in [45, 48]:
+        return "fog"
+    if code >= 95:
+        return "storm"
+    if code in SNOW_CODES:
+        return "snow"
+    if code in RAIN_CODES:
+        return "rain"
+    return "cloudy"
+
+def _streaks(c, n, seed, c1, c2):
+    # Slanted rain: 2-3px diagonal streaks at fixed spots.
+    for i in range(n):
+        h = _hash(i + seed)
+        x = h % 192
+        y = (h // 192) % 30
+        c.pixel(x, y, c1)
+        c.pixel(x - 1, y + 1, c2)
+        if i % 2:
+            c.pixel(x - 2, y + 2, c2)
+
+STORM_BOLT = [
+    [0, 0, 0, 1, 1],
+    [0, 0, 1, 1, 0],
+    [0, 0, 1, 0, 0],
+    [0, 1, 1, 0, 0],
+    [0, 1, 1, 1, 1],
+    [0, 0, 0, 1, 0],
+    [0, 0, 1, 1, 0],
+    [0, 0, 1, 0, 0],
+    [0, 1, 0, 0, 0],
+]
+
+def weather_bg(c, code, is_day, cover, bolt_x):
+    k = bg_kind(code, is_day, cover)
+    if k == "clear":
+        if is_day:
+            _grad(c, [4, 30, 80], [14, 60, 110])
+        else:
+            _grad(c, [0, 0, 10], [6, 10, 34])
+            for i in range(40):
+                h = _hash(i + 7)
+                c.pixel(h % 192, (h // 192) % 24, "#3C3C50" if i % 3 else "#64647A")
+    elif k == "partly":
+        # Blue sky going gray toward the bottom: half sky, half cloud.
+        if is_day:
+            _grad(c, [14, 52, 110], [40, 52, 68])
+        else:
+            _grad(c, [2, 4, 20], [22, 24, 32])
+            for i in range(16):
+                h = _hash(i + 7)
+                c.pixel(h % 192, (h // 192) % 10, "#3C3C50")
+    elif k == "cloudy":
+        # A low, dark ceiling: a lumpy cloud deck along the top over a
+        # darker sky, so the gray cloud icon still stands off it.
+        if is_day:
+            _grad(c, [18, 20, 26], [8, 9, 12])
+            deck = "#23262E"
+        else:
+            _grad(c, [10, 10, 14], [3, 3, 5])
+            deck = "#15161B"
+        for x in range(192):
+            h = _hash(x // 6 + 900)
+            c.line(x, 0, x, 1 + h % 3, deck)
+    elif k == "fog":
+        # Fog lies low: dark above, a soft haze thickening toward the ground,
+        # with a few broken wisps.
+        if is_day:
+            _grad(c, [8, 8, 10], [30, 30, 32])
+            wisp = "#26262A"
+        else:
+            _grad(c, [3, 3, 4], [16, 16, 18])
+            wisp = "#141416"
+        for i in range(14):
+            h = _hash(i + 700)
+            x = h % 180
+            y = 12 + (h // 180) % 18
+            c.line(x, y, x + 8 + (h // 5000) % 14, y, wisp)
+    elif k == "rain":
+        _grad(c, [10, 18, 30] if is_day else [4, 8, 16], [14, 24, 38] if is_day else [6, 12, 22])
+        _streaks(c, 70, 300, "#1E3A5A", "#16304C")
+    elif k == "snow":
+        _grad(c, [22, 26, 34] if is_day else [8, 10, 16], [32, 36, 46] if is_day else [14, 16, 24])
+        for i in range(60):
+            h = _hash(i + 500)
+            c.pixel(h % 192, (h // 192) % 32, "#4A4E5C")
+    elif k == "storm":
+        # Heavier, darker rain than "rain", lit from above by a flash, with a
+        # faint bolt in open sky.
+        _grad(c, [30, 26, 44], [6, 8, 16])
+        _streaks(c, 110, 300, "#26304A", "#1C2438")
+        if bolt_x != None:
+            _bmp(c, STORM_BOLT, bolt_x, 4, "#8C8040", 2)
+
+def paint_bg(c, ctx, wxj, bolt_x):
+    # Off by default: the plain black page. On, the current conditions tint
+    # the whole page behind everything else.
+    if _s(ctx, "weatherbg", "Off") != "On":
+        return
+    cur = wxj.get("current", None) if wxj != None else None
+    if cur == None:
+        return
+    weather_bg(c, int(cur.get("weather_code", 3)), int(cur.get("is_day", 1)) == 1,
+               cur.get("cloud_cover", None), bolt_x)
+
 # ---------- text helpers ----------
 
 def clip(c, text, font, maxw):
@@ -650,6 +783,9 @@ def today(c, ctx):
     if not geo["ok"] and geo["fatal"]:
         nodata(c, geo["title"], geo["sub"])
         return
+
+    # x 144 is open sky between the temperature and the H/L column.
+    paint_bg(c, ctx, wxj, 144)
 
     # Left zone: weekday (5x7, y 3-9) over the big date (10x16, y 12-27).
     date_color = _color(ctx, "datecolor")
@@ -793,6 +929,8 @@ def sky(c, ctx):
     if daily == None:
         nodata(c, "NO WEATHER", "CHECK BACK SOON")
         return
+
+    paint_bg(c, ctx, wxj, None)
 
     # The sun zone, sized to its widest text: sunrise stacked over sunset. It
     # sits on the right beside the hours, and moves to the left for the days.
