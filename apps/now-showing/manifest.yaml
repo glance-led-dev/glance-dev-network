@@ -38,7 +38,7 @@ inputs:
     app_input_type: free-text
     label: Title
     default: ""
-    help: Exact title of the movie or show.
+    help: "Title of the movie or show. Leave out colons (Mission Impossible, not Mission: Impossible)."
 
   - key: year
     required: false

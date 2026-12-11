@@ -60,6 +60,28 @@ def omdb_get(params):
         return None, str(j.get("Error", "LOOKUP FAILED")).upper()
     return j, None
 
+# Look up a movie or series by its typed title. Colons are stripped from the
+# title (the panel's settings string uses ":" as a field separator), so an
+# exact-title match can miss "Mission Impossible" vs "Mission: Impossible";
+# when it does, fall back to OMDb's search and take the top hit by IMDb ID.
+def omdb_lookup(omdbkey, title, year, kind):
+    params = {"apikey": omdbkey, "t": title, "type": kind}
+    if year:
+        params["y"] = year
+    j, err = omdb_get(params)
+    if j != None or err == "KEY" or err.startswith("HTTP") or "API KEY" in err:
+        return j, err
+    sparams = {"apikey": omdbkey, "s": title, "type": kind}
+    if year:
+        sparams["y"] = year
+    sj, serr = omdb_get(sparams)
+    if sj == None:
+        return None, err
+    hits = sj.get("Search", []) or []
+    if len(hits) == 0 or not hits[0].get("imdbID"):
+        return None, err
+    return omdb_get({"apikey": omdbkey, "i": hits[0]["imdbID"]})
+
 # Turn an omdb_get error into the two-line error screen.
 def _fail(err):
     if err == "KEY" or "API KEY" in err:
@@ -69,10 +91,8 @@ def _fail(err):
     return {"ok": False, "title": "TITLE NOT FOUND", "sub": "CHECK TITLE OR YEAR"}
 
 # One season's episode list from OMDb's season endpoint, or None.
-def season_episodes(omdbkey, title, year, n):
-    params = {"apikey": omdbkey, "t": title, "Season": str(n)}
-    if year:
-        params["y"] = year
+def season_episodes(omdbkey, imdbid, n):
+    params = {"apikey": omdbkey, "i": imdbid, "Season": str(n)}
     j, err = omdb_get(params)
     if j == None:
         return None
@@ -95,10 +115,10 @@ def season_imdb(episodes):
 
 # Episodes across every season (OMDb has no total field, so each season's
 # list is fetched and counted; each is cached for a day).
-def total_episodes(omdbkey, title, year, seasons):
+def total_episodes(omdbkey, imdbid, seasons):
     count = 0
     for n in range(1, min(seasons, 60) + 1):
-        eps = season_episodes(omdbkey, title, year, n)
+        eps = season_episodes(omdbkey, imdbid, n)
         if eps != None:
             count += len(eps)
     return count
@@ -143,7 +163,8 @@ def fetch_info(ctx):
             info["name"] = _s(ctx, "title", "").upper()
         return info
 
-    title = _s(ctx, "title", "")
+    # No colons: ":" is the field separator in the panel's settings string.
+    title = " ".join(_s(ctx, "title", "").replace(":", " ").split())
     omdbkey = _s(ctx, "omdbkey", "")
     if not title and not omdbkey:
         return _mock_info("movie")
@@ -158,10 +179,7 @@ def fetch_info(ctx):
     episode = _opt(ctx, "episode")
 
     if not is_show:
-        params = {"apikey": omdbkey, "t": title, "type": "movie"}
-        if year:
-            params["y"] = year
-        j, err = omdb_get(params)
+        j, err = omdb_lookup(omdbkey, title, year, "movie")
         if j == None:
             return _fail(err)
         return {
@@ -179,12 +197,10 @@ def fetch_info(ctx):
 
     # Show: fetch series-level data first — it has the canonical title and
     # genre, which an episode-specific lookup often doesn't carry.
-    series_params = {"apikey": omdbkey, "t": title, "type": "series"}
-    if year:
-        series_params["y"] = year
-    sj, serr = omdb_get(series_params)
+    sj, serr = omdb_lookup(omdbkey, title, year, "series")
     if sj == None:
         return _fail(serr)
+    imdbid = str(sj.get("imdbID", ""))
 
     name = str(sj.get("Title", title)).upper()
     # Default to the series' full run; a specific episode below narrows this
@@ -201,7 +217,7 @@ def fetch_info(ctx):
         # A whole season: its averaged IMDb rating; the RT score stays the
         # series' (OMDb carries no per-season critics score).
         headline = "SEASON " + season
-        eps = season_episodes(omdbkey, title, year, season)
+        eps = season_episodes(omdbkey, imdbid, season)
         if eps == None:
             headline = "SEASON " + season + " (NOT FOUND)"
         else:
@@ -209,9 +225,7 @@ def fetch_info(ctx):
             if avg != "N/A":
                 imdb = avg
     elif season and episode:
-        ep_params = {"apikey": omdbkey, "t": title, "Season": season, "Episode": episode}
-        if year:
-            ep_params["y"] = year
+        ep_params = {"apikey": omdbkey, "i": imdbid, "Season": season, "Episode": episode}
         ej, eerr = omdb_get(ep_params)
         if ej == None:
             headline = "S" + season + ":E" + episode + " (NOT FOUND)"
@@ -237,7 +251,7 @@ def fetch_info(ctx):
     # No runtime: the details page shows the series' size in its place.
     episodes = 0
     if runtime == "N/A" and seasons > 0:
-        episodes = total_episodes(omdbkey, title, year, seasons)
+        episodes = total_episodes(omdbkey, imdbid, seasons)
 
     return {
         "ok": True,
