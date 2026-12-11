@@ -3,8 +3,10 @@
 # Two pages, so each half gets a bigger font than a 192-wide single line
 # could ever hold:
 #   title   - NOW SHOWING label, then NAME (YEAR) as the hero, then GENRE
-#   details - S#:E# EPISODE + RUNTIME, then IMDB rating + RT rating
-#             (each color-coded red/amber/green)
+#   details - RUNTIME, then IMDB rating + RT rating (each color-coded
+#             red/amber/green). A show with no runtime gets SEASONS +
+#             EPISODES totals instead; a single season (episode on All)
+#             shows that season's average episode IMDb rating.
 #
 # One lookup: omdbapi.com — title (+year, +season/episode) -> ratings, genre,
 # runtime. Needs the user's own free API key (omdbapi.com/apikey.aspx).
@@ -58,6 +60,28 @@ def omdb_get(params):
         return None, str(j.get("Error", "LOOKUP FAILED")).upper()
     return j, None
 
+# Look up a movie or series by its typed title. Colons are stripped from the
+# title (the panel's settings string uses ":" as a field separator), so an
+# exact-title match can miss "Mission Impossible" vs "Mission: Impossible";
+# when it does, fall back to OMDb's search and take the top hit by IMDb ID.
+def omdb_lookup(omdbkey, title, year, kind):
+    params = {"apikey": omdbkey, "t": title, "type": kind}
+    if year:
+        params["y"] = year
+    j, err = omdb_get(params)
+    if j != None or err == "KEY" or err.startswith("HTTP") or "API KEY" in err:
+        return j, err
+    sparams = {"apikey": omdbkey, "s": title, "type": kind}
+    if year:
+        sparams["y"] = year
+    sj, serr = omdb_get(sparams)
+    if sj == None:
+        return None, err
+    hits = sj.get("Search", []) or []
+    if len(hits) == 0 or not hits[0].get("imdbID"):
+        return None, err
+    return omdb_get({"apikey": omdbkey, "i": hits[0]["imdbID"]})
+
 # Turn an omdb_get error into the two-line error screen.
 def _fail(err):
     if err == "KEY" or "API KEY" in err:
@@ -65,6 +89,43 @@ def _fail(err):
     if err.startswith("HTTP"):
         return {"ok": False, "title": "OMDB UNAVAILABLE", "sub": "WILL RETRY"}
     return {"ok": False, "title": "TITLE NOT FOUND", "sub": "CHECK TITLE OR YEAR"}
+
+# One season's episode list from OMDb's season endpoint, or None.
+def season_episodes(omdbkey, imdbid, n):
+    params = {"apikey": omdbkey, "i": imdbid, "Season": str(n)}
+    j, err = omdb_get(params)
+    if j == None:
+        return None
+    return j.get("Episodes", []) or []
+
+# A season's IMDb rating: OMDb has no official one, so it's the mean of the
+# season's rated episodes, to one decimal. "N/A" if none are rated yet.
+def season_imdb(episodes):
+    total = 0.0
+    n = 0
+    for e in episodes:
+        r = str(e.get("imdbRating", "N/A"))
+        if r != "N/A" and r.replace(".", "").isdigit():
+            total += float(r)
+            n += 1
+    if n == 0:
+        return "N/A"
+    tenths = int(total * 10 / n + 0.5)
+    return str(tenths // 10) + "." + str(tenths % 10)
+
+# Episodes across every season (OMDb has no total field, so each season's
+# list is fetched and counted; each is cached for a day).
+def total_episodes(omdbkey, imdbid, seasons):
+    count = 0
+    for n in range(1, min(seasons, 60) + 1):
+        eps = season_episodes(omdbkey, imdbid, n)
+        if eps != None:
+            count += len(eps)
+    return count
+
+def _int(v):
+    v = str(v if v != None else "").strip()
+    return int(v) if v.isdigit() else 0
 
 def find_rt(ratings):
     for i in range(len(ratings)):
@@ -80,21 +141,30 @@ def _mock_info(kind):
         return {
             "ok": True, "demo": True, "name": "THE BEAR", "year": "2022", "genre": "COMEDY, DRAMA",
             "headline": "S1:E7 REVIEW", "runtime": "20 MIN", "imdb": "9.4", "rt": "94%",
+            "seasons": 0, "episodes": 0,
+        }
+    if kind == "series":
+        return {
+            "ok": True, "demo": True, "name": "BREAKING BAD", "year": "2008-2013", "genre": "CRIME, DRAMA, THRILLER",
+            "headline": "", "runtime": "N/A", "imdb": "9.5", "rt": "96%",
+            "seasons": 5, "episodes": 62,
         }
     return {
         "ok": True, "demo": True, "name": "INTERSTELLAR", "year": "2014", "genre": "ADVENTURE, DRAMA, SCI-FI",
         "headline": "", "runtime": "169 MIN", "imdb": "8.7", "rt": "73%",
+        "seasons": 0, "episodes": 0,
     }
 
 def fetch_info(ctx):
     dbg = _s(ctx, "_debug", "")
-    if dbg == "movie" or dbg == "show":
+    if dbg == "movie" or dbg == "show" or dbg == "series":
         info = _mock_info(dbg)
         if _s(ctx, "title", ""):
             info["name"] = _s(ctx, "title", "").upper()
         return info
 
-    title = _s(ctx, "title", "")
+    # No colons: ":" is the field separator in the panel's settings string.
+    title = " ".join(_s(ctx, "title", "").replace(":", " ").split())
     omdbkey = _s(ctx, "omdbkey", "")
     if not title and not omdbkey:
         return _mock_info("movie")
@@ -109,10 +179,7 @@ def fetch_info(ctx):
     episode = _opt(ctx, "episode")
 
     if not is_show:
-        params = {"apikey": omdbkey, "t": title, "type": "movie"}
-        if year:
-            params["y"] = year
-        j, err = omdb_get(params)
+        j, err = omdb_lookup(omdbkey, title, year, "movie")
         if j == None:
             return _fail(err)
         return {
@@ -124,16 +191,16 @@ def fetch_info(ctx):
             "genre": _clean(j.get("Genre"), "N/A").upper(),
             "imdb": _clean(j.get("imdbRating"), "N/A"),
             "rt": find_rt(j.get("Ratings", [])),
+            "seasons": 0,
+            "episodes": 0,
         }
 
     # Show: fetch series-level data first — it has the canonical title and
     # genre, which an episode-specific lookup often doesn't carry.
-    series_params = {"apikey": omdbkey, "t": title, "type": "series"}
-    if year:
-        series_params["y"] = year
-    sj, serr = omdb_get(series_params)
+    sj, serr = omdb_lookup(omdbkey, title, year, "series")
     if sj == None:
         return _fail(serr)
+    imdbid = str(sj.get("imdbID", ""))
 
     name = str(sj.get("Title", title)).upper()
     # Default to the series' full run; a specific episode below narrows this
@@ -144,11 +211,21 @@ def fetch_info(ctx):
     imdb = _clean(sj.get("imdbRating"), "N/A")
     rt = find_rt(sj.get("Ratings", []))
     headline = ""
+    seasons = _int(sj.get("totalSeasons"))
 
-    if season and episode:
-        ep_params = {"apikey": omdbkey, "t": title, "Season": season, "Episode": episode}
-        if year:
-            ep_params["y"] = year
+    if season and not episode:
+        # A whole season: its averaged IMDb rating; the RT score stays the
+        # series' (OMDb carries no per-season critics score).
+        headline = "SEASON " + season
+        eps = season_episodes(omdbkey, imdbid, season)
+        if eps == None:
+            headline = "SEASON " + season + " (NOT FOUND)"
+        else:
+            avg = season_imdb(eps)
+            if avg != "N/A":
+                imdb = avg
+    elif season and episode:
+        ep_params = {"apikey": omdbkey, "i": imdbid, "Season": season, "Episode": episode}
         ej, eerr = omdb_get(ep_params)
         if ej == None:
             headline = "S" + season + ":E" + episode + " (NOT FOUND)"
@@ -171,6 +248,11 @@ def fetch_info(ctx):
             if ep_year:
                 display_year = ep_year
 
+    # No runtime: the details page shows the series' size in its place.
+    episodes = 0
+    if runtime == "N/A" and seasons > 0:
+        episodes = total_episodes(omdbkey, imdbid, seasons)
+
     return {
         "ok": True,
         "name": name,
@@ -180,6 +262,8 @@ def fetch_info(ctx):
         "genre": genre,
         "imdb": imdb,
         "rt": rt,
+        "seasons": seasons,
+        "episodes": episodes,
     }
 
 # ---------- rating colors ----------
@@ -422,6 +506,12 @@ def _hdr_rt(c, cx, y):
     c.bitmap(TOMATO_BODY, x, y + 1, "red")
     c.text("CRITICS", x + 10, y + 1, font = "4x5", color = "gray")
 
+def _hdr_seasons(c, cx, y):
+    c.text("SEASONS", cx, y + 1, font = "4x5", color = "gray", align = "center")
+
+def _hdr_episodes(c, cx, y):
+    c.text("EPISODES", cx, y + 1, font = "4x5", color = "gray", align = "center")
+
 def details(c, ctx):
     c.fill("black")
     info = fetch_info(ctx)
@@ -432,6 +522,11 @@ def details(c, ctx):
     cols = []
     if info["runtime"] != "N/A":
         cols.append((_hdr_runtime, _runtime(info["runtime"]), "white"))
+    elif info.get("seasons", 0) > 0:
+        # A show with no runtime: its season and episode totals instead.
+        cols.append((_hdr_seasons, str(info["seasons"]), "white"))
+        if info.get("episodes", 0) > 0:
+            cols.append((_hdr_episodes, str(info["episodes"]), "white"))
     if info["imdb"] != "N/A":
         cols.append((_hdr_imdb, info["imdb"], imdb_color(info["imdb"])))
     if info["rt"] != "N/A":
