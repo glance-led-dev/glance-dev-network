@@ -1,8 +1,9 @@
 # Date & Weather — today's date and weather for a US zip code. (192x32)
 
-**TODAY:** the weekday over a big date on the left; on the right, the place,
-a drawn condition icon, the temperature with what it feels like beside it,
-today's high, low, and current humidity in a column, and the condition by name.
+**TODAY:** the weekday over a big date on the left; on the right, the town,
+a drawn condition icon, the temperature,
+today's high, low, feels-like (FLS), and current humidity in a column, and the
+condition by name.
 
 **SKY:** sunrise (yellow) stacked over sunset (orange) beside the forecast you
 pick. **Next 6 hours** puts the hours three over three, each with its hour, a
@@ -24,6 +25,12 @@ At night the icon is the moon in its current phase, pale cream with its dark
 seas filling in as it waxes. Partly cloudy puts a low cloud under it; mostly
 cloudy (under 88% cloud cover) leaves only its top peeking over a big cloud;
 overcast is cloud alone.
+
+**Weather background** (off by default) tints both pages with the current
+conditions, kept dark so everything still reads: a blue sky by day and a
+starry one at night, blue fading to gray when partly cloudy, a low cloud deck
+when cloudy, haze lying low in fog, slanted rain, flecks of snow, and for
+thunderstorms heavy rain lit from above with a faint pale yellow bolt.
 
 It refreshes every 15 minutes, so it shows no clock: a time drawn at that rate
 would be up to 15 minutes stale. Sunrise and sunset are fixed for the day.

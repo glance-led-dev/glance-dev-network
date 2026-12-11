@@ -3,7 +3,7 @@
 # DESIGN. The date is the anchor. TODAY puts the weekday over a big 10x16 date
 # on the left, so the panel reads as a date app first rather than as another
 # weather app, and gives the right zone to the weather at a glance: the place,
-# the drawn condition, a 10x16 temperature, today's high, low, and humidity
+# the drawn condition, a 10x16 temperature, today's high, low, feels-like, and humidity
 # in a column, and the condition by name. SKY stacks sunrise over sunset beside
 # a forecast picked from a dropdown: the next six hours, three over three, each
 # an hour, drawn condition, temperature, and chance of rain, with the sun times
@@ -17,7 +17,7 @@
 # Temperatures show in F or C (a dropdown). The date's color comes from a
 # dropdown; the place and condition are white, and the current temperature always takes
 # weather-map colors by value, white at its coldest. The labels are gray, the
-# dividers dim gray.
+# dividers dim gray. The page is black unless the weather background is on.
 
 MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN",
           "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"]
@@ -31,6 +31,9 @@ RIGHT = 187
 GAP = 6              # empty space on each side of a divider
 DIVIDER = "#444444"  # dim gray rule between zones; fixed, not a setting
 LABEL = "#969696"    # gray, for the place name and the SKY labels
+HIGH_RED = "#FF3030"   # the H label on TODAY
+LOW_BLUE = "#3399FF"   # the L label on TODAY
+HUM_GREEN = "#33CC66"  # the HUM label on TODAY
 MOON_LIT = "#FFF4C8"   # the moon's lit side, a pale cream
 MOON_MARE = "#9C9682"  # the dark seas on the lit side
 MOON_DIM = "#2C2C30"   # the moon's unlit side
@@ -590,6 +593,139 @@ def condition_label(code, is_day, cover):
         return "SVR STORMS"
     return "CLOUDY"
 
+# ---------- weather background ----------
+#
+# An optional backdrop for the current conditions, kept dark so every color
+# drawn over it still reads: a blue sky, a starry night, a low cloud deck,
+# fog lying low, slanted rain, flecks of snow, or a storm's heavy rain lit
+# from above with a pale yellow bolt. The texture sits at fixed pseudo-random
+# spots, so it does not shift between refreshes.
+
+def _hex(v):
+    d = "0123456789ABCDEF"
+    return d[v // 16] + d[v % 16]
+
+def _mix(a, b, t):
+    # a, b: [r, g, b] ints; t 0..1.
+    return "#" + "".join([_hex(int(a[i] + (b[i] - a[i]) * t)) for i in range(3)])
+
+def _grad(c, top, bot):
+    for y in range(32):
+        c.line(0, y, 191, y, _mix(top, bot, y / 31.0))
+
+def _hash(i):
+    return (i * 2654435761) % 4294967296
+
+def bg_kind(code, is_day, cover):
+    if code in [0, 1]:
+        return "clear"
+    if code == 2:
+        return "partly"
+    if code in [45, 48]:
+        return "fog"
+    if code >= 95:
+        return "storm"
+    if code in SNOW_CODES:
+        return "snow"
+    if code in RAIN_CODES:
+        return "rain"
+    return "cloudy"
+
+def _streaks(c, n, seed, c1, c2):
+    # Slanted rain: 2-3px diagonal streaks at fixed spots.
+    for i in range(n):
+        h = _hash(i + seed)
+        x = h % 192
+        y = (h // 192) % 30
+        c.pixel(x, y, c1)
+        c.pixel(x - 1, y + 1, c2)
+        if i % 2:
+            c.pixel(x - 2, y + 2, c2)
+
+STORM_BOLT = [
+    [0, 0, 0, 1, 1],
+    [0, 0, 1, 1, 0],
+    [0, 0, 1, 0, 0],
+    [0, 1, 1, 0, 0],
+    [0, 1, 1, 1, 1],
+    [0, 0, 0, 1, 0],
+    [0, 0, 1, 1, 0],
+    [0, 0, 1, 0, 0],
+    [0, 1, 0, 0, 0],
+]
+
+def weather_bg(c, code, is_day, cover, bolt_x):
+    k = bg_kind(code, is_day, cover)
+    if k == "clear":
+        if is_day:
+            _grad(c, [4, 30, 80], [14, 60, 110])
+        else:
+            _grad(c, [0, 0, 10], [6, 10, 34])
+            for i in range(40):
+                h = _hash(i + 7)
+                c.pixel(h % 192, (h // 192) % 24, "#3C3C50" if i % 3 else "#64647A")
+    elif k == "partly":
+        # Blue sky going gray toward the bottom: half sky, half cloud.
+        if is_day:
+            _grad(c, [14, 52, 110], [40, 52, 68])
+        else:
+            _grad(c, [2, 4, 20], [22, 24, 32])
+            for i in range(16):
+                h = _hash(i + 7)
+                c.pixel(h % 192, (h // 192) % 10, "#3C3C50")
+    elif k == "cloudy":
+        # A low, dark ceiling: a lumpy cloud deck along the top over a
+        # darker sky, so the gray cloud icon still stands off it.
+        if is_day:
+            _grad(c, [18, 20, 26], [8, 9, 12])
+            deck = "#23262E"
+        else:
+            _grad(c, [10, 10, 14], [3, 3, 5])
+            deck = "#15161B"
+        for x in range(192):
+            h = _hash(x // 6 + 900)
+            c.line(x, 0, x, 1 + h % 3, deck)
+    elif k == "fog":
+        # Fog lies low: dark above, a soft haze thickening toward the ground,
+        # with a few broken wisps.
+        if is_day:
+            _grad(c, [8, 8, 10], [30, 30, 32])
+            wisp = "#26262A"
+        else:
+            _grad(c, [3, 3, 4], [16, 16, 18])
+            wisp = "#141416"
+        for i in range(14):
+            h = _hash(i + 700)
+            x = h % 180
+            y = 12 + (h // 180) % 18
+            c.line(x, y, x + 8 + (h // 5000) % 14, y, wisp)
+    elif k == "rain":
+        _grad(c, [10, 18, 30] if is_day else [4, 8, 16], [14, 24, 38] if is_day else [6, 12, 22])
+        _streaks(c, 70, 300, "#1E3A5A", "#16304C")
+    elif k == "snow":
+        _grad(c, [22, 26, 34] if is_day else [8, 10, 16], [32, 36, 46] if is_day else [14, 16, 24])
+        for i in range(60):
+            h = _hash(i + 500)
+            c.pixel(h % 192, (h // 192) % 32, "#4A4E5C")
+    elif k == "storm":
+        # Heavier, darker rain than "rain", lit from above by a flash, with a
+        # faint bolt in open sky.
+        _grad(c, [30, 26, 44], [6, 8, 16])
+        _streaks(c, 110, 300, "#26304A", "#1C2438")
+        if bolt_x != None:
+            _bmp(c, STORM_BOLT, bolt_x, 4, "#8C8040", 2)
+
+def paint_bg(c, ctx, wxj, bolt_x):
+    # Off by default: the plain black page. On, the current conditions tint
+    # the whole page behind everything else.
+    if _s(ctx, "weatherbg", "Off") != "On":
+        return
+    cur = wxj.get("current", None) if wxj != None else None
+    if cur == None:
+        return
+    weather_bg(c, int(cur.get("weather_code", 3)), int(cur.get("is_day", 1)) == 1,
+               cur.get("cloud_cover", None), bolt_x)
+
 # ---------- text helpers ----------
 
 def clip(c, text, font, maxw):
@@ -602,13 +738,28 @@ def clip(c, text, font, maxw):
             return s
     return ""
 
-def place_text(c, geo, maxw):
-    # 'RANCHO SANTA MARGARITA, CA' is 119px at 4x5, past the ~90px weather
-    # zone: drop the state first, then clip the town.
-    full = geo["place"] + ", " + geo["state"]
-    if c.text_width(full, "4x5") <= maxw:
-        return full
-    return clip(c, geo["place"], "4x5", maxw)
+def place_lines(c, place, maxw):
+    # Just the town (the panel already knows its state), in 4x5. A name too
+    # long for one line wraps at the word break that balances the two lines
+    # best; only a name that can't fit even then is clipped.
+    if c.text_width(place, "4x5") <= maxw:
+        return [place]
+    words = place.split(" ")
+    best = None
+    best_w = 0
+    for i in range(1, len(words)):
+        a = " ".join(words[:i])
+        b = " ".join(words[i:])
+        w = max(c.text_width(a, "4x5"), c.text_width(b, "4x5"))
+        if w <= maxw and (best == None or w < best_w):
+            best = [a, b]
+            best_w = w
+    if best != None:
+        return best
+    if len(words) < 2:
+        return [clip(c, place, "4x5", maxw)]
+    half = len(words) // 2
+    return [clip(c, " ".join(words[:half]), "4x5", maxw), clip(c, " ".join(words[half:]), "4x5", maxw)]
 
 def nodata(c, title, sub):
     cx = (LEFT + RIGHT + 1) // 2
@@ -633,6 +784,9 @@ def today(c, ctx):
         nodata(c, geo["title"], geo["sub"])
         return
 
+    # x 144 is open sky between the temperature and the H/L column.
+    paint_bg(c, ctx, wxj, 144)
+
     # Left zone: weekday (5x7, y 3-9) over the big date (10x16, y 12-27).
     date_color = _color(ctx, "datecolor")
     lw = left_zone_w(c)
@@ -651,66 +805,61 @@ def today(c, ctx):
         c.text("NO WEATHER", rx + rw // 2, 12, font = "6x8", color = LABEL, align = "center")
         return
 
-    # Right zone rows: place y 1-5 · icon y 7-24 beside the 10x16 temperature
-    # (y 8-23) and high/low/humidity · condition y 26-30.
-    c.text(place_text(c, geo, rw), rx, 1, font = "4x5", color = "white")
-
-    code = int(cur.get("weather_code", 3))
-    is_day = int(cur.get("is_day", 1)) == 1
-    cover = cur.get("cloud_cover", None)
-    draw_condition(c, code, is_day, _moon_phase(ctx), cover, rx, 7, 2)
-
-    tcolor = temp_scale_color(whole(temp))
-    ts = str(deg(ctx, temp))
-    tx = rx + 18 + 4
-    # A 3-digit or below-zero reading drops to the narrower 7x16, same
-    # height, so it leaves room for FEELS beside it.
-    tfont = "10x16" if len(ts) < 3 else "7x16"
-    c.text(ts, tx, 8, font = tfont, color = tcolor)
-    ring_x = tx + c.text_width(ts, tfont) + 1
-    _bmp(c, RING, ring_x, 8, tcolor, 1)
-
-    # High, low, and humidity share one right-hand column at an even 8px
-    # pitch: labels right-aligned on HUM's M, values left-aligned after them.
-    # The column is sized for "HUM 100%"; the condition gets everything left
-    # of it.
-    col = max(RIGHT + 1 - c.text_width("HUM 100%", "4x5"), ring_x + len(RING[0]) + 4)
+    # High, low, feels-like (FLS) and humidity fill a right-hand column top
+    # to bottom at an even 8px pitch, the last row on the condition's line:
+    # labels right-aligned on HUM's M, values left-aligned after them. The
+    # column is sized for "HUM 100%"; the town, icon, temperature and
+    # condition get everything left of it.
+    col = RIGHT + 1 - c.text_width("HUM 100%", "4x5")
     daily = wxj.get("daily", None)
     hi = _first(daily, "temperature_2m_max")
     lo = _first(daily, "temperature_2m_min")
     rows = []
     if hi != None and lo != None:
-        rows.append(["H", str(deg(ctx, hi)), 10])
-        rows.append(["L", str(deg(ctx, lo)), 18])
-    hum = cur.get("relative_humidity_2m", None)
-    if hum != None:
-        rows.append(["HUM", str(whole(hum)) + "%", 26])
-    vx = RIGHT + 1 - c.text_width("100%", "4x5")
-    for row in rows:
-        c.text(row[0], vx - 2 - c.text_width(row[0], "4x5"), row[2],
-               font = "4x5", color = LABEL)
-        c.text(row[1], vx, row[2], font = "4x5", color = "white")
-
-    # Feels like: FEELS over the value, both in the small 4x5 the H and L use
-    # and on their rows, centered in the gap between the big temperature's
-    # ring and the H and L labels. A 3-digit or below-zero reading widens the
-    # big temperature by a digit; FEELS then shortens to FEEL, and if even
-    # that won't fit the block is left out rather than crowd H and L.
+        rows.append(["H", str(deg(ctx, hi)), HIGH_RED])
+        rows.append(["L", str(deg(ctx, lo)), LOW_BLUE])
     feels = cur.get("apparent_temperature", None)
     if feels != None:
-        gx = ring_x + len(RING[0]) + 3
-        stop = vx - 2 - c.text_width("H", "4x5") - 3
-        fs = str(deg(ctx, feels))
-        for label in ["FEELS", "FEEL"]:
-            bw = max(c.text_width(label, "4x5"), c.text_width(fs, "4x5"))
-            if gx + bw <= stop:
-                mid = (gx + stop) // 2
-                c.text(label, mid, 10, font = "4x5", color = LABEL, align = "center")
-                c.text(fs, mid, 18, font = "4x5", color = "white", align = "center")
-                break
-    cw = (col - 4 - rx) if hum != None else rw
+        rows.append(["FLS", str(deg(ctx, feels)), LABEL])
+    hum = cur.get("relative_humidity_2m", None)
+    if hum != None:
+        rows.append(["HUM", str(whole(hum)) + "%", HUM_GREEN])
+    vx = RIGHT + 1 - c.text_width("100%", "4x5")
+    for i in range(len(rows)):
+        row = rows[i]
+        y = 26 - 8 * (len(rows) - 1 - i)
+        c.text(row[0], vx - 2 - c.text_width(row[0], "4x5"), y, font = "4x5", color = row[2])
+        c.text(row[1], vx, y, font = "4x5", color = "white")
+        if row[0] in ["H", "L", "FLS"]:
+            # Degrees: a single dot, level with the top of the digits.
+            c.pixel(vx + c.text_width(row[1], "4x5") + 1, y, "white")
+    zw = (col - 4 - rx) if len(rows) > 0 else rw
 
-    c.text(clip(c, condition_label(code, is_day, cover), "4x5", cw), rx, 26,
+    # The town: one line (y 1-5) with the 2x icon (y 7-24) beside the 10x16
+    # temperature (y 8-23). A town that wraps to two lines (y 1-11) shrinks
+    # the icon to 1x (y 14-22) and the temperature to 8x10 (y 13-22).
+    # The condition stays on y 26-30 either way.
+    lines = place_lines(c, geo["place"], zw)
+    for i in range(len(lines)):
+        c.text(lines[i], rx, 1 + 6 * i, font = "4x5", color = "white")
+    small = len(lines) > 1
+
+    code = int(cur.get("weather_code", 3))
+    is_day = int(cur.get("is_day", 1)) == 1
+    cover = cur.get("cloud_cover", None)
+    tcolor = temp_scale_color(whole(temp))
+    ts = str(deg(ctx, temp))
+    if small:
+        draw_condition(c, code, is_day, _moon_phase(ctx), cover, rx, 14, 1)
+        tx, ty, tfont = rx + 9 + 3, 13, "8x10"
+    else:
+        draw_condition(c, code, is_day, _moon_phase(ctx), cover, rx, 7, 2)
+        # A 3-digit or below-zero reading drops to the narrower 7x16.
+        tx, ty, tfont = rx + 18 + 4, 8, ("10x16" if len(ts) < 3 else "7x16")
+    c.text(ts, tx, ty, font = tfont, color = tcolor)
+    _bmp(c, RING, tx + c.text_width(ts, tfont) + 1, ty, tcolor, 1)
+
+    c.text(clip(c, condition_label(code, is_day, cover), "4x5", zw), rx, 26,
            font = "4x5", color = "white")
 
 
@@ -780,6 +929,8 @@ def sky(c, ctx):
     if daily == None:
         nodata(c, "NO WEATHER", "CHECK BACK SOON")
         return
+
+    paint_bg(c, ctx, wxj, None)
 
     # The sun zone, sized to its widest text: sunrise stacked over sunset. It
     # sits on the right beside the hours, and moves to the left for the days.
