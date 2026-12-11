@@ -2,7 +2,7 @@
 # configured and reviewed. Edit it in VS Code or the Studio.
 gdn: 1
 id: now-showing
-version: 0.4.0
+version: 0.5.0
 name: Now Showing
 author: jdhine02
 description: One title, always on the panel. Set a movie or a show (with an optional season/episode); one page shows the title and genre, the next shows episode/runtime and IMDb + Rotten Tomatoes ratings.
