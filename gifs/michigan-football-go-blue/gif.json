@@ -1,0 +1,476 @@
+{
+  "version": 2,
+  "name": "Michigan Football Go Blue",
+  "author": "Reyos86",
+  "targets": [
+    "scroll",
+    "led"
+  ],
+  "background": "#000000",
+  "delay": 100,
+  "cycles": 2,
+  "versions": {
+    "384": {
+      "frames": [
+        {
+          "file": "frames/384/0001.png"
+        },
+        {
+          "file": "frames/384/0002.png"
+        },
+        {
+          "file": "frames/384/0003.png"
+        },
+        {
+          "file": "frames/384/0004.png"
+        },
+        {
+          "file": "frames/384/0005.png"
+        },
+        {
+          "file": "frames/384/0006.png"
+        },
+        {
+          "file": "frames/384/0007.png"
+        },
+        {
+          "file": "frames/384/0008.png"
+        },
+        {
+          "file": "frames/384/0009.png"
+        },
+        {
+          "file": "frames/384/0010.png"
+        },
+        {
+          "file": "frames/384/0011.png"
+        },
+        {
+          "file": "frames/384/0012.png"
+        },
+        {
+          "file": "frames/384/0013.png"
+        },
+        {
+          "file": "frames/384/0014.png"
+        },
+        {
+          "file": "frames/384/0015.png"
+        },
+        {
+          "file": "frames/384/0016.png"
+        },
+        {
+          "file": "frames/384/0017.png"
+        },
+        {
+          "file": "frames/384/0018.png"
+        },
+        {
+          "file": "frames/384/0019.png"
+        },
+        {
+          "file": "frames/384/0020.png"
+        },
+        {
+          "file": "frames/384/0021.png"
+        },
+        {
+          "file": "frames/384/0022.png"
+        },
+        {
+          "file": "frames/384/0023.png"
+        },
+        {
+          "file": "frames/384/0024.png"
+        },
+        {
+          "file": "frames/384/0025.png"
+        },
+        {
+          "file": "frames/384/0026.png"
+        },
+        {
+          "file": "frames/384/0027.png"
+        },
+        {
+          "file": "frames/384/0028.png"
+        },
+        {
+          "file": "frames/384/0029.png"
+        },
+        {
+          "file": "frames/384/0030.png"
+        },
+        {
+          "file": "frames/384/0031.png"
+        },
+        {
+          "file": "frames/384/0032.png"
+        },
+        {
+          "file": "frames/384/0033.png"
+        },
+        {
+          "file": "frames/384/0034.png"
+        },
+        {
+          "file": "frames/384/0035.png"
+        },
+        {
+          "file": "frames/384/0036.png"
+        },
+        {
+          "file": "frames/384/0037.png"
+        },
+        {
+          "file": "frames/384/0038.png"
+        },
+        {
+          "file": "frames/384/0039.png"
+        },
+        {
+          "file": "frames/384/0040.png"
+        },
+        {
+          "file": "frames/384/0041.png"
+        },
+        {
+          "file": "frames/384/0042.png"
+        },
+        {
+          "file": "frames/384/0043.png"
+        },
+        {
+          "file": "frames/384/0044.png"
+        },
+        {
+          "file": "frames/384/0045.png"
+        },
+        {
+          "file": "frames/384/0046.png"
+        },
+        {
+          "file": "frames/384/0047.png"
+        },
+        {
+          "file": "frames/384/0048.png"
+        },
+        {
+          "file": "frames/384/0049.png"
+        },
+        {
+          "file": "frames/384/0050.png"
+        }
+      ]
+    },
+    "192": {
+      "frames": [
+        {
+          "file": "frames/192/0001.png"
+        },
+        {
+          "file": "frames/192/0002.png"
+        },
+        {
+          "file": "frames/192/0003.png"
+        },
+        {
+          "file": "frames/192/0004.png"
+        },
+        {
+          "file": "frames/192/0005.png"
+        },
+        {
+          "file": "frames/192/0006.png"
+        },
+        {
+          "file": "frames/192/0007.png"
+        },
+        {
+          "file": "frames/192/0008.png"
+        },
+        {
+          "file": "frames/192/0009.png"
+        },
+        {
+          "file": "frames/192/0010.png"
+        },
+        {
+          "file": "frames/192/0011.png"
+        },
+        {
+          "file": "frames/192/0012.png"
+        },
+        {
+          "file": "frames/192/0013.png"
+        },
+        {
+          "file": "frames/192/0014.png"
+        },
+        {
+          "file": "frames/192/0015.png"
+        },
+        {
+          "file": "frames/192/0016.png"
+        },
+        {
+          "file": "frames/192/0017.png"
+        },
+        {
+          "file": "frames/192/0018.png"
+        },
+        {
+          "file": "frames/192/0019.png"
+        },
+        {
+          "file": "frames/192/0020.png"
+        },
+        {
+          "file": "frames/192/0021.png"
+        },
+        {
+          "file": "frames/192/0022.png"
+        },
+        {
+          "file": "frames/192/0023.png"
+        },
+        {
+          "file": "frames/192/0024.png"
+        },
+        {
+          "file": "frames/192/0025.png"
+        },
+        {
+          "file": "frames/192/0026.png"
+        },
+        {
+          "file": "frames/192/0027.png"
+        },
+        {
+          "file": "frames/192/0028.png"
+        },
+        {
+          "file": "frames/192/0029.png"
+        },
+        {
+          "file": "frames/192/0030.png"
+        },
+        {
+          "file": "frames/192/0031.png"
+        },
+        {
+          "file": "frames/192/0032.png"
+        },
+        {
+          "file": "frames/192/0033.png"
+        },
+        {
+          "file": "frames/192/0034.png"
+        },
+        {
+          "file": "frames/192/0035.png"
+        },
+        {
+          "file": "frames/192/0036.png"
+        },
+        {
+          "file": "frames/192/0037.png"
+        },
+        {
+          "file": "frames/192/0038.png"
+        },
+        {
+          "file": "frames/192/0039.png"
+        },
+        {
+          "file": "frames/192/0040.png"
+        },
+        {
+          "file": "frames/192/0041.png"
+        },
+        {
+          "file": "frames/192/0042.png"
+        },
+        {
+          "file": "frames/192/0043.png"
+        },
+        {
+          "file": "frames/192/0044.png"
+        },
+        {
+          "file": "frames/192/0045.png"
+        },
+        {
+          "file": "frames/192/0046.png"
+        },
+        {
+          "file": "frames/192/0047.png"
+        },
+        {
+          "file": "frames/192/0048.png"
+        },
+        {
+          "file": "frames/192/0049.png"
+        },
+        {
+          "file": "frames/192/0050.png"
+        }
+      ]
+    },
+    "64": {
+      "frames": [
+        {
+          "file": "frames/64/0001.png"
+        },
+        {
+          "file": "frames/64/0002.png"
+        },
+        {
+          "file": "frames/64/0003.png"
+        },
+        {
+          "file": "frames/64/0004.png"
+        },
+        {
+          "file": "frames/64/0005.png"
+        },
+        {
+          "file": "frames/64/0006.png"
+        },
+        {
+          "file": "frames/64/0007.png"
+        },
+        {
+          "file": "frames/64/0008.png"
+        },
+        {
+          "file": "frames/64/0009.png"
+        },
+        {
+          "file": "frames/64/0010.png"
+        },
+        {
+          "file": "frames/64/0011.png"
+        },
+        {
+          "file": "frames/64/0012.png"
+        },
+        {
+          "file": "frames/64/0013.png"
+        },
+        {
+          "file": "frames/64/0014.png"
+        },
+        {
+          "file": "frames/64/0015.png"
+        },
+        {
+          "file": "frames/64/0016.png"
+        },
+        {
+          "file": "frames/64/0017.png"
+        },
+        {
+          "file": "frames/64/0018.png"
+        },
+        {
+          "file": "frames/64/0019.png"
+        },
+        {
+          "file": "frames/64/0020.png"
+        },
+        {
+          "file": "frames/64/0021.png"
+        },
+        {
+          "file": "frames/64/0022.png"
+        },
+        {
+          "file": "frames/64/0023.png"
+        },
+        {
+          "file": "frames/64/0024.png"
+        },
+        {
+          "file": "frames/64/0025.png"
+        },
+        {
+          "file": "frames/64/0026.png"
+        },
+        {
+          "file": "frames/64/0027.png"
+        },
+        {
+          "file": "frames/64/0028.png"
+        },
+        {
+          "file": "frames/64/0029.png"
+        },
+        {
+          "file": "frames/64/0030.png"
+        },
+        {
+          "file": "frames/64/0031.png"
+        },
+        {
+          "file": "frames/64/0032.png"
+        },
+        {
+          "file": "frames/64/0033.png"
+        },
+        {
+          "file": "frames/64/0034.png"
+        },
+        {
+          "file": "frames/64/0035.png"
+        },
+        {
+          "file": "frames/64/0036.png"
+        },
+        {
+          "file": "frames/64/0037.png"
+        },
+        {
+          "file": "frames/64/0038.png"
+        },
+        {
+          "file": "frames/64/0039.png"
+        },
+        {
+          "file": "frames/64/0040.png"
+        },
+        {
+          "file": "frames/64/0041.png"
+        },
+        {
+          "file": "frames/64/0042.png"
+        },
+        {
+          "file": "frames/64/0043.png"
+        },
+        {
+          "file": "frames/64/0044.png"
+        },
+        {
+          "file": "frames/64/0045.png"
+        },
+        {
+          "file": "frames/64/0046.png"
+        },
+        {
+          "file": "frames/64/0047.png"
+        },
+        {
+          "file": "frames/64/0048.png"
+        },
+        {
+          "file": "frames/64/0049.png"
+        },
+        {
+          "file": "frames/64/0050.png"
+        }
+      ]
+    }
+  }
+}
