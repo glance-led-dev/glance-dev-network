@@ -1,0 +1,23 @@
+gdn: 1
+id: ready-set-round
+version: 0.1.0
+name: "Ready Set Round"
+author: "Louis Costanzo, MD"
+description: >-
+  Ready Set Round brings the science of medicine beyond
+  the hospital walls. Inspired by real-world inpatient
+  medicine and bedside teaching, RSR delivers a daily
+  question exploring human physiology, pharmacology
+  and clinical medicine.
+  Created by Louis Costanzo, MD, a board-certified
+  internal medicine physician practicing in Florida.
+  Designed by a physician for curious minds, medical
+  students, healthcare professionals and lifelong learners.
+  Learn something new. Round smarter.
+  For educational purposes only. Not medical advice.
+category: Science
+entry: app.star
+width: 128
+height: 32
+refresh: 300
+pages: [main, answer]
