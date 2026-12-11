@@ -975,8 +975,19 @@ def season_state(ctx, season, opener):
     if opener == None:
         tbl = race_table("https://api.jolpi.ca/ergast/f1/" + str(season + 1) + "/1.json", 86400)
         races = tbl.get("Races", []) if tbl != None else []
-        opener = races[0] if len(races) > 0 else None
+        opener = races[0] if len(races) > 0 else OPENER_FALLBACK.get(season + 1, None)
     return {"mode": "season", "season": season, "opener": opener}
+
+# Openers F1 has announced before Jolpica publishes the season
+# (formula1.com/en/racing/2027). Jolpica's own data wins once it appears.
+OPENER_FALLBACK = {
+    2027: {
+        "raceName": "Bahrain Grand Prix",
+        "date": "2027-03-14",
+        "time": "15:00:00Z",
+        "Circuit": {"circuitId": "bahrain"},
+    },
+}
 
 def final_standings(season, kind):
     # The season's final driver or constructor standings, or [].
