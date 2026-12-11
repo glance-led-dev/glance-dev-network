@@ -1,6 +1,9 @@
 id: tinsel-elf
 
-name: Tinsel's Christmas Escape
+name: Christmas Elf Escape
+author: BADJAG801
+description: A cheeky Christmas elf leaves your kids a note about its escape, signed with the elf's name.
+category: Fun
 width: 64
 height: 32
 refresh: 300
@@ -15,4 +18,24 @@ pages:
   - back
   - merry
 
-inputs: []
+inputs:
+  - key: name1
+    app_input_type: free-text
+    type: string
+    label: Child's name
+    default: ""
+  - key: name2
+    app_input_type: free-text
+    type: string
+    label: Second child's name (optional)
+    default: ""
+  - key: name3
+    app_input_type: free-text
+    type: string
+    label: Third child's name (optional)
+    default: ""
+  - key: elfname
+    app_input_type: free-text
+    type: string
+    label: Elf's name
+    default: TINSEL

@@ -95,6 +95,23 @@ def back(c, ctx):
         align="center"
     )
 
+NAME_COLORS = ["red", "white", "green"]
+
+def clean(value, limit):
+    return value.strip().upper()[:limit]
+
+def kid_lines(ctx):
+    names = []
+    for key in ["name1", "name2", "name3"]:
+        n = clean(ctx.inputs.get(key, "") or "", 12)
+        if n:
+            names.append(n)
+    if not names:
+        return ["GOOD BOYS", "& GIRLS"]
+    if len(names) > 1:
+        names[-1] = ("& " + names[-1])[:12]
+    return names
+
 def kids(c, ctx):
     c.fill("black")
 
@@ -110,7 +127,7 @@ def kids(c, ctx):
     c.pixel(61, 29, "red")
 
     c.text(
-        "HELLO!".upper(),
+        "HELLO!",
         32,
         2,
         font="6x8",
@@ -118,33 +135,18 @@ def kids(c, ctx):
         align="center"
     )
 
-    c.text(
-        "LIAM".upper(),
-        32,
-        13,
-        font="4x5",
-        color="red",
-        align="center"
-    )
+    lines = kid_lines(ctx)
+    ys = {1: [17], 2: [14, 22], 3: [13, 20, 26]}[len(lines)]
+    for i, line in enumerate(lines):
+        c.text(
+            line,
+            32,
+            ys[i],
+            font="4x5",
+            color=NAME_COLORS[i],
+            align="center"
+        )
 
-    c.text(
-        "ISLA".upper(),
-        32,
-        20,
-        font="4x5",
-        color="white",
-        align="center"
-    )
-
-    c.text(
-        "& RAE".upper(),
-        32,
-        26,
-        font="4x5",
-        color="green",
-        align="center"
-    )
-  
 
 def merry(c, ctx):
     c.fill("black")
@@ -188,7 +190,7 @@ def merry(c, ctx):
     )
 
     c.text(
-        "TINSEL".upper(),
+        clean(ctx.inputs.get("elfname", "") or "", 12) or "TINSEL",
         32,
         26,
         font="4x5",
