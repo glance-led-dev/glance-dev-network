@@ -2,9 +2,9 @@ gdn: 1
 
 id: tennessee-hs-sports-scores
 version: "1.0.0"
-name: Tennessee High School Football
+name: Tennessee HS Sports Scores
 author: Justin Morrison
-description: Statewide Tennessee high school football scores and schedules.
+description: Tennessee high school football, basketball, baseball and softball scores. Pick a region to follow one district.
 category: Sports
 entry: app.star
 
@@ -402,7 +402,7 @@ inputs:
   - key: region
     type: choice
     app_input_type: dropdown
-    label: Region / Division
+    label: Region (sets the sport)
     default: "ALL REGIONS"
     choices:
       - "ALL REGIONS"
