@@ -667,6 +667,8 @@ def main(c, ctx):
                 details = details.replace("<span>", "").replace("</span>", "")
                 details = details.strip()
 
+        if status == "contest-in-progress":
+            status = "in-progress"
         if status == "boxscore" and "final" in details.lower():
             status = "final"
         games.append({
@@ -716,6 +718,12 @@ def main(c, ctx):
             c.text(sport, 2, 22, font="4x5", color="#888888")
         return
 
+    # When games with live scores are on, rotate through only those.
+    # (MaxPreps often marks a game in progress without posting a score.)
+    live_games = [g for g in games if g["status"] == "in-progress" and g["score1"] != "" and g["score2"] != ""]
+    if len(live_games) > 0:
+        games = live_games
+
     page_index = int(ctx.now.unix // 60) % len(games)
     game = games[page_index]
 
@@ -758,9 +766,13 @@ def main(c, ctx):
     if status == "final":
         footer = "FINAL " + sport_label + " " + date_short
     elif status == "in-progress":
-        footer = "LIVE " + sport_label + " " + date_short
+        detail = game["details"]
+        if detail == "" or detail.lower() == "in progress":
+            detail = date_short
+        footer = "LIVE " + sport_label + " " + detail
 
-    c.text(footer.upper()[:16], 20, 26, font="4x5", color="#888888")
+    footer_color = "#FF0000" if status == "in-progress" else "#888888"
+    c.text(footer.upper()[:16], 20, 26, font="4x5", color=footer_color)
 
 
 def school_year(unix_seconds):
