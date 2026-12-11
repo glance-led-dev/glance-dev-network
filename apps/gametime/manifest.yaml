@@ -5,7 +5,7 @@ description: "Follow up to 3 NFL, NBA, NHL or college football teams. Live score
 author: GirlDadMVD LLC (GameTime with Jordan)
 width: 128
 height: 32
-refresh: 300            # live scores: re-render every 2 minutes
+refresh: 120            # live scores: re-render every 2 minutes
 pages: [game, my_teams, picks]
 inputs:
   - key: team1
@@ -524,4 +524,3 @@ inputs:
     default: "Eastern"
     help: Game times show in this zone. Daylight saving is handled for you.
     choices: [Eastern, Central, Mountain, Arizona, Pacific, Alaska, Hawaii]
-category: Sports
