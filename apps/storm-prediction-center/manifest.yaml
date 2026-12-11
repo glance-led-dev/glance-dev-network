@@ -1,6 +1,6 @@
 id: storm-prediction-center
 name: SPC Convective Outlook
-category: weather
+category: Weather
 author: "uel"
 description: NWS Storm Prediction Center convective outlook for your ZIP code. Days 1-3 risk categories, Day 1 and Day 2 tornado, wind and hail probabilities with CIG levels, and an MD badge when a Mesoscale Discussion covers you.
 width: 64
