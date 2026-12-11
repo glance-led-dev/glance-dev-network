@@ -42,39 +42,39 @@ inputs:
   type: choice
   app_input_type: dropdown
   label: Wind stations
-  default: Calumet Harbor (CMTI2)
+  default: Calumet Harbor
   choices:
-  - All wind stations
-  - Calumet Harbor (CMTI2)
+  - All stations
+  - Calumet Harbor
   - Chicago Crib
-  - Navy Pier (CNII2)
-  - Chicago Buoy (45198)
-  - Wilmette Buoy (45174)
-  - Michigan City Buoy (45170)
+  - Navy Pier
+  - Chicago Buoy
+  - Wilmette Buoy
+  - Mich City Buoy
 - key: buoy
   type: choice
   app_input_type: dropdown
   label: Wave and water buoys
   default: South Spotter
   choices:
-  - All wave buoys
+  - All buoys
   - South Spotter
-  - Chicago Buoy (45198)
-  - Wilmette Buoy (45174)
-  - Michigan City Buoy (45170)
+  - Chicago Buoy
+  - Wilmette Buoy
+  - Mich City Buoy
 - key: wzones
   type: choice
   app_input_type: dropdown
   label: Warning waters
-  default: Chicago to Michigan City
+  default: Chicago to Mich City
   choices:
   - Chicago to Gary
-  - Chicago shoreline
-  - Indiana shoreline
-  - Chicago to Michigan City
-  - All nearshore areas
-  - All offshore areas
-  - All supported areas
+  - Chicago shore
+  - Indiana shore
+  - Chicago to Mich City
+  - All nearshore
+  - All offshore
+  - All areas
   - N Island-Calumet
   - Calumet-Gary
   - Gary-Burns Hbr
@@ -85,16 +85,16 @@ inputs:
   type: choice
   app_input_type: dropdown
   label: Forecast waters
-  default: Chicago to Michigan City
+  default: Chicago to Mich City
   choices:
-  - Use my warning areas
+  - Same as warnings
   - Chicago to Gary
-  - Chicago shoreline
-  - Indiana shoreline
-  - Chicago to Michigan City
-  - All nearshore areas
-  - All offshore areas
-  - All supported areas
+  - Chicago shore
+  - Indiana shore
+  - Chicago to Mich City
+  - All nearshore
+  - All offshore
+  - All areas
   - N Island-Calumet
   - Calumet-Gary
   - Gary-Burns Hbr
@@ -105,11 +105,11 @@ inputs:
   type: choice
   app_input_type: dropdown
   label: Forecast timing
-  default: Auto (adaptive)
+  default: Auto
   choices:
-  - Auto (adaptive)
+  - Auto
   - Today
   - Tonight
   - Tomorrow
   - Tomorrow Night
-  - Rotate periods
+  - Rotate

@@ -38,7 +38,14 @@ NEAR_ZONES = LOT_ZONES + IWX_ZONES
 ALL_ZONES = NEAR_ZONES + OPEN_ZONES
 OUTLOOK_PAGES = 4
 
+# Short dropdown values keep the panel's input string under 255 bytes;
+# the older long values stay as aliases so saved settings keep working.
 WIND_CHOICES = {
+    "Calumet Harbor": "CMTI2",
+    "Navy Pier": "CNII2",
+    "Chicago Buoy": "45198",
+    "Wilmette Buoy": "45174",
+    "Mich City Buoy": "45170",
     "Calumet Harbor (CMTI2)": "CMTI2",
     "Harrison-Dever Crib (CHII2)": "CHII2",
     "Chicago Crib": "CHII2",
@@ -48,6 +55,9 @@ WIND_CHOICES = {
     "Michigan City Buoy (45170)": "45170",
 }
 BUOY_CHOICES = {
+    "Chicago Buoy": "45198",
+    "Wilmette Buoy": "45174",
+    "Mich City Buoy": "45170",
     "South Michigan Spotter (45214)": "45214",
     "South Spotter": "45214",
     "Chicago Buoy (45198)": "45198",
@@ -76,6 +86,12 @@ ZONE_CHOICES = {
 
 
 ZONE_PRESETS = {
+    "Chicago shore": ["LMZ740", "LMZ741", "LMZ742"],
+    "Indiana shore": ["LMZ743", "LMZ744", "LMZ745", "LMZ046"],
+    "Chicago to Mich City": ["LMZ741", "LMZ742", "LMZ743", "LMZ744", "LMZ745"],
+    "All nearshore": NEAR_ZONES,
+    "All offshore": OPEN_ZONES,
+    "All areas": ALL_ZONES,
     "Chicago to Gary": ["LMZ742", "LMZ743"],
     "Chicago shoreline": ["LMZ740", "LMZ741", "LMZ742"],
     "Indiana shoreline": ["LMZ743", "LMZ744", "LMZ745", "LMZ046"],
@@ -92,14 +108,14 @@ def _enabled(ctx, key):
     return v == "true" or v == "yes" or v == "on" or v == "1"
 
 
-def _pick(ctx, key, default, mapping, all_label, all_codes):
+def _pick(ctx, key, default, mapping, all_labels, all_codes):
     raw = ctx.inputs.get(key, default)
     if raw == None:
         raw = default
     chosen = []
     for name in str(raw).split(","):
         name = name.strip()
-        if name == all_label:
+        if name in all_labels:
             return all_codes
         code = mapping.get(name)
         if code != None and code not in chosen:
@@ -110,11 +126,11 @@ def _pick(ctx, key, default, mapping, all_label, all_codes):
 
 
 def _winds(ctx):
-    return _pick(ctx, "wind", "Calumet Harbor (CMTI2)", WIND_CHOICES, "All wind stations", WIND_ALL)
+    return _pick(ctx, "wind", "Calumet Harbor", WIND_CHOICES, ["All stations", "All wind stations"], WIND_ALL)
 
 
 def _buoys(ctx):
-    return _pick(ctx, "buoy", "South Michigan Spotter (45214)", BUOY_CHOICES, "All wave buoys", BUOY_ALL)
+    return _pick(ctx, "buoy", "South Spotter", BUOY_CHOICES, ["All buoys", "All wave buoys"], BUOY_ALL)
 
 
 def _zone_select(ctx, key, default):
@@ -141,7 +157,7 @@ def _zone_select(ctx, key, default):
             for code in LOT_ZONES:
                 if code not in selected:
                     selected.append(code)
-        elif name == "Use my warning areas":
+        elif name == "Same as warnings" or name == "Use my warning areas":
             for code in _warnings_zones(ctx):
                 if code not in selected:
                     selected.append(code)
@@ -160,10 +176,10 @@ def _zone_select(ctx, key, default):
 
 
 def _warnings_zones(ctx):
-    return _zone_select(ctx, "wzones", "Chicago to Michigan City")
+    return _zone_select(ctx, "wzones", "Chicago to Mich City")
 
 def _forecast_zones(ctx):
-    return _zone_select(ctx, "fzones", "Chicago to Michigan City")
+    return _zone_select(ctx, "fzones", "Chicago to Mich City")
 
 def _station_label(code):
     return {
@@ -1427,7 +1443,9 @@ def _orig_details(c, ctx):
 # When >4 distinct NWS groups are selected, rotate those groups.
 
 def _period_focus(ctx):
-    value = str(ctx.inputs.get("period", "Auto (adaptive)"))
+    value = str(ctx.inputs.get("period", "Auto"))
+    # Short dropdown values map onto the internal period names.
+    value = {"Auto": "Auto (adaptive)", "Rotate": "Rotate periods"}.get(value, value)
     if value in ["Auto (adaptive)", "Today", "Tonight", "Tomorrow", "Tomorrow Night", "Rotate periods"]:
         return value
     return "Auto (adaptive)"
