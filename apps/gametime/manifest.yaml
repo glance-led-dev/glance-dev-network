@@ -3,6 +3,7 @@ id: gametime
 name: GameTime
 description: "Follow up to 3 NFL, NBA, NHL or college football teams. Live scores, down and distance, win chance, betting lines, records and kickoff times in your time zone - then make your picks at gametimewithjordan.com."
 author: GirlDadMVD LLC (GameTime with Jordan)
+category: Sports
 width: 128
 height: 32
 refresh: 120            # live scores: re-render every 2 minutes
