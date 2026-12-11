@@ -1,0 +1,27 @@
+gdn: 1
+id: ncaa-all-time-wins
+version: 0.1.0
+name: NCAA All-Time Wins
+author: cfdmb
+category: Sports
+description: The winningest programs in NCAA Division I basketball history, men's or women's - the top 10 plus four schools knocking on the door, with this season's record, how far each trails the school ahead, and green, red and NEW markers for every move since the morning before. Official NCAA all-time totals (vacated and forfeited games removed) plus this season's results, updated every morning.
+entry: app.star
+width: 192
+height: 32
+refresh: 7200
+pages:
+  - intro
+  - ranks_1
+  - ranks_2
+  - ranks_3
+  - ranks_4
+  - ranks_5
+  - ranks_6
+  - ranks_7
+inputs:
+  - key: sport
+    type: string
+    app_input_type: dropdown
+    label: Sport
+    default: "Men's Basketball"
+    choices: ["Men's Basketball", "Women's Basketball"]
