@@ -3,7 +3,7 @@
 # DESIGN. The date is the anchor. TODAY puts the weekday over a big 10x16 date
 # on the left, so the panel reads as a date app first rather than as another
 # weather app, and gives the right zone to the weather at a glance: the place,
-# the drawn condition, a 10x16 temperature, today's high, low, and humidity
+# the drawn condition, a 10x16 temperature, today's high, low, feels-like, and humidity
 # in a column, and the condition by name. SKY stacks sunrise over sunset beside
 # a forecast picked from a dropdown: the next six hours, three over three, each
 # an hour, drawn condition, temperature, and chance of rain, with the sun times
@@ -31,6 +31,9 @@ RIGHT = 187
 GAP = 6              # empty space on each side of a divider
 DIVIDER = "#444444"  # dim gray rule between zones; fixed, not a setting
 LABEL = "#969696"    # gray, for the place name and the SKY labels
+HIGH_RED = "#FF3030"   # the H label on TODAY
+LOW_BLUE = "#3399FF"   # the L label on TODAY
+HUM_GREEN = "#33CC66"  # the HUM label on TODAY
 MOON_LIT = "#FFF4C8"   # the moon's lit side, a pale cream
 MOON_MARE = "#9C9682"  # the dark seas on the lit side
 MOON_DIM = "#2C2C30"   # the moon's unlit side
@@ -602,13 +605,28 @@ def clip(c, text, font, maxw):
             return s
     return ""
 
-def place_text(c, geo, maxw):
-    # 'RANCHO SANTA MARGARITA, CA' is 119px at 4x5, past the ~90px weather
-    # zone: drop the state first, then clip the town.
-    full = geo["place"] + ", " + geo["state"]
-    if c.text_width(full, "4x5") <= maxw:
-        return full
-    return clip(c, geo["place"], "4x5", maxw)
+def place_lines(c, place, maxw):
+    # Just the town (the panel already knows its state), in 4x5. A name too
+    # long for one line wraps at the word break that balances the two lines
+    # best; only a name that can't fit even then is clipped.
+    if c.text_width(place, "4x5") <= maxw:
+        return [place]
+    words = place.split(" ")
+    best = None
+    best_w = 0
+    for i in range(1, len(words)):
+        a = " ".join(words[:i])
+        b = " ".join(words[i:])
+        w = max(c.text_width(a, "4x5"), c.text_width(b, "4x5"))
+        if w <= maxw and (best == None or w < best_w):
+            best = [a, b]
+            best_w = w
+    if best != None:
+        return best
+    if len(words) < 2:
+        return [clip(c, place, "4x5", maxw)]
+    half = len(words) // 2
+    return [clip(c, " ".join(words[:half]), "4x5", maxw), clip(c, " ".join(words[half:]), "4x5", maxw)]
 
 def nodata(c, title, sub):
     cx = (LEFT + RIGHT + 1) // 2
@@ -651,66 +669,61 @@ def today(c, ctx):
         c.text("NO WEATHER", rx + rw // 2, 12, font = "6x8", color = LABEL, align = "center")
         return
 
-    # Right zone rows: place y 1-5 · icon y 7-24 beside the 10x16 temperature
-    # (y 8-23) and high/low/humidity · condition y 26-30.
-    c.text(place_text(c, geo, rw), rx, 1, font = "4x5", color = "white")
-
-    code = int(cur.get("weather_code", 3))
-    is_day = int(cur.get("is_day", 1)) == 1
-    cover = cur.get("cloud_cover", None)
-    draw_condition(c, code, is_day, _moon_phase(ctx), cover, rx, 7, 2)
-
-    tcolor = temp_scale_color(whole(temp))
-    ts = str(deg(ctx, temp))
-    tx = rx + 18 + 4
-    # A 3-digit or below-zero reading drops to the narrower 7x16, same
-    # height, so it leaves room for FEELS beside it.
-    tfont = "10x16" if len(ts) < 3 else "7x16"
-    c.text(ts, tx, 8, font = tfont, color = tcolor)
-    ring_x = tx + c.text_width(ts, tfont) + 1
-    _bmp(c, RING, ring_x, 8, tcolor, 1)
-
-    # High, low, and humidity share one right-hand column at an even 8px
-    # pitch: labels right-aligned on HUM's M, values left-aligned after them.
-    # The column is sized for "HUM 100%"; the condition gets everything left
-    # of it.
-    col = max(RIGHT + 1 - c.text_width("HUM 100%", "4x5"), ring_x + len(RING[0]) + 4)
+    # High, low, feels-like (FLS) and humidity fill a right-hand column top
+    # to bottom at an even 8px pitch, the last row on the condition's line:
+    # labels right-aligned on HUM's M, values left-aligned after them. The
+    # column is sized for "HUM 100%"; the town, icon, temperature and
+    # condition get everything left of it.
+    col = RIGHT + 1 - c.text_width("HUM 100%", "4x5")
     daily = wxj.get("daily", None)
     hi = _first(daily, "temperature_2m_max")
     lo = _first(daily, "temperature_2m_min")
     rows = []
     if hi != None and lo != None:
-        rows.append(["H", str(deg(ctx, hi)), 10])
-        rows.append(["L", str(deg(ctx, lo)), 18])
-    hum = cur.get("relative_humidity_2m", None)
-    if hum != None:
-        rows.append(["HUM", str(whole(hum)) + "%", 26])
-    vx = RIGHT + 1 - c.text_width("100%", "4x5")
-    for row in rows:
-        c.text(row[0], vx - 2 - c.text_width(row[0], "4x5"), row[2],
-               font = "4x5", color = LABEL)
-        c.text(row[1], vx, row[2], font = "4x5", color = "white")
-
-    # Feels like: FEELS over the value, both in the small 4x5 the H and L use
-    # and on their rows, centered in the gap between the big temperature's
-    # ring and the H and L labels. A 3-digit or below-zero reading widens the
-    # big temperature by a digit; FEELS then shortens to FEEL, and if even
-    # that won't fit the block is left out rather than crowd H and L.
+        rows.append(["H", str(deg(ctx, hi)), HIGH_RED])
+        rows.append(["L", str(deg(ctx, lo)), LOW_BLUE])
     feels = cur.get("apparent_temperature", None)
     if feels != None:
-        gx = ring_x + len(RING[0]) + 3
-        stop = vx - 2 - c.text_width("H", "4x5") - 3
-        fs = str(deg(ctx, feels))
-        for label in ["FEELS", "FEEL"]:
-            bw = max(c.text_width(label, "4x5"), c.text_width(fs, "4x5"))
-            if gx + bw <= stop:
-                mid = (gx + stop) // 2
-                c.text(label, mid, 10, font = "4x5", color = LABEL, align = "center")
-                c.text(fs, mid, 18, font = "4x5", color = "white", align = "center")
-                break
-    cw = (col - 4 - rx) if hum != None else rw
+        rows.append(["FLS", str(deg(ctx, feels)), LABEL])
+    hum = cur.get("relative_humidity_2m", None)
+    if hum != None:
+        rows.append(["HUM", str(whole(hum)) + "%", HUM_GREEN])
+    vx = RIGHT + 1 - c.text_width("100%", "4x5")
+    for i in range(len(rows)):
+        row = rows[i]
+        y = 26 - 8 * (len(rows) - 1 - i)
+        c.text(row[0], vx - 2 - c.text_width(row[0], "4x5"), y, font = "4x5", color = row[2])
+        c.text(row[1], vx, y, font = "4x5", color = "white")
+        if row[0] in ["H", "L", "FLS"]:
+            # Degrees: a single dot, level with the top of the digits.
+            c.pixel(vx + c.text_width(row[1], "4x5") + 1, y, "white")
+    zw = (col - 4 - rx) if len(rows) > 0 else rw
 
-    c.text(clip(c, condition_label(code, is_day, cover), "4x5", cw), rx, 26,
+    # The town: one line (y 1-5) with the 2x icon (y 7-24) beside the 10x16
+    # temperature (y 8-23). A town that wraps to two lines (y 1-11) shrinks
+    # the icon to 1x (y 14-22) and the temperature to 8x10 (y 13-22).
+    # The condition stays on y 26-30 either way.
+    lines = place_lines(c, geo["place"], zw)
+    for i in range(len(lines)):
+        c.text(lines[i], rx, 1 + 6 * i, font = "4x5", color = "white")
+    small = len(lines) > 1
+
+    code = int(cur.get("weather_code", 3))
+    is_day = int(cur.get("is_day", 1)) == 1
+    cover = cur.get("cloud_cover", None)
+    tcolor = temp_scale_color(whole(temp))
+    ts = str(deg(ctx, temp))
+    if small:
+        draw_condition(c, code, is_day, _moon_phase(ctx), cover, rx, 14, 1)
+        tx, ty, tfont = rx + 9 + 3, 13, "8x10"
+    else:
+        draw_condition(c, code, is_day, _moon_phase(ctx), cover, rx, 7, 2)
+        # A 3-digit or below-zero reading drops to the narrower 7x16.
+        tx, ty, tfont = rx + 18 + 4, 8, ("10x16" if len(ts) < 3 else "7x16")
+    c.text(ts, tx, ty, font = tfont, color = tcolor)
+    _bmp(c, RING, tx + c.text_width(ts, tfont) + 1, ty, tcolor, 1)
+
+    c.text(clip(c, condition_label(code, is_day, cover), "4x5", zw), rx, 26,
            font = "4x5", color = "white")
 
 
