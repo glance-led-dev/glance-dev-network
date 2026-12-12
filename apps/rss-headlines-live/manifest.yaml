@@ -1,0 +1,32 @@
+gdn: 1
+id: rss-headlines-live
+version: 0.1.0
+name: RSS Headlines Live
+author: shargil9733
+description: The latest headlines from any RSS or Atom news feed, one story per page.
+category: News
+entry: app.star
+width: 192
+height: 32
+refresh: 300
+pages: [story1, story2, story3, story4, story5]
+inputs:
+  - key: feed
+    app_input_type: dropdown
+    type: choice
+    label: News feed
+    default: NPR News
+    choices: [NPR News, NPR Health, NYT Top Stories, NYT New York, NYT U.S., NYT World, NYT Politics, NYT Business, NYT Technology, NYT Science, NYT Health, NYT Climate, NYT Arts, BBC World]
+    help: Pick a feed, or paste your own link below.
+  - key: customurl
+    app_input_type: free-text
+    type: string
+    label: Custom feed link (optional)
+    help: Any RSS or Atom feed link. If filled in, it replaces the feed above.
+  - key: accent
+    app_input_type: dropdown
+    type: choice
+    label: Label color
+    default: amber
+    choices: [amber, green, skyblue, orange, pink, purple, red, white]
+    help: Color of the feed name tag at the top left.
