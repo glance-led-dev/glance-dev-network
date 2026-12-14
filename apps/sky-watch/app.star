@@ -1,7 +1,7 @@
 # Sky Watch - the next planes you can see from a ZIP code, when each one passes, which way to
 # look and how high, drawn on a sky dial with its path and heading.
 #
-# Live positions from adsb.lol (no key). Each plane's closest pass is predicted from its track
+# Live positions from adsb.lol, or adsb.fi when adsb.lol is down (no key). Each plane's closest pass is predicted from its track
 # and ground speed, so the pages stay useful for the whole refresh window instead of showing
 # where planes were when the data was fetched. Routes (cities) come from adsbdb; airline names
 # come from the table below, so route lookups are spent only where cities are shown.
@@ -468,12 +468,20 @@ def sky(ctx):
     if w == None:
         return None
     r = http.get("https://api.adsb.lol/v2/point/%f/%f/%d" % (w["lat"], w["lon"], RADIUS_NM), ttl_seconds = 60)
-    if r["status_code"] != 200 or type(r["json"]) != "dict":
-        return None
+    lookups = LOOKUPS
+    ac = r["json"].get("ac") if r["status_code"] == 200 and type(r["json"]) == "dict" else None
+    if ac == None:
+        # adsb.lol blips now and then; adsb.fi serves the same readsb records (list under "aircraft").
+        # One route lookup fewer keeps the render inside the 8-request limit.
+        r = http.get("https://opendata.adsb.fi/api/v2/lat/%f/lon/%f/dist/%d" % (w["lat"], w["lon"], RADIUS_NM), ttl_seconds = 60)
+        if r["status_code"] != 200 or type(r["json"]) != "dict" or r["json"].get("aircraft") == None:
+            return None
+        ac = r["json"]["aircraft"]
+        lookups = LOOKUPS - 1
     now = ctx.now.unix
     coslat = math.cos(math.radians(w["lat"]))
     planes = []
-    for a in r["json"].get("ac") or []:
+    for a in ac:
         alt = a.get("alt_baro")
         if a.get("lat") == None or a.get("lon") == None or type(alt) not in ["int", "float"] or alt < 100:
             continue
@@ -531,7 +539,7 @@ def sky(ctx):
         if is_airline_call(p["call"]) and p["call"] not in want:
             want.append(p["call"])
     routes = {}
-    for call in want[:LOOKUPS]:
+    for call in want[:lookups]:
         routes[call] = route(call)
     for p in planes:
         rt = routes.get(p["call"])
