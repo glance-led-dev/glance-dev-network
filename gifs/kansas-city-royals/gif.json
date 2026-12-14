@@ -2,6 +2,7 @@
   "version": 2,
   "name": "Kansas City Royals Boys in Blue",
   "author": "Reyos86",
+  "category": "sports",
   "targets": [
     "scroll",
     "led"
