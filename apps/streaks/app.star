@@ -74,6 +74,8 @@ GREEN = "#5CE27A"
 GRAY = "#8A8A8A"
 SOFT = "#C8C8C8"
 LINE = "#333333"
+LX = 2     # left edge for text, inside the page frame
+RX = 189   # right edge for right-aligned text
 
 # Team chip colors from ESPN (background, text). Text is always the bright team color
 # or white (dark text is unlit on an LED); near-black backgrounds become a dim
@@ -385,7 +387,7 @@ def header(c, left, color, right = "", rcolor = GRAY):
     # Too long for one line: "RECORD" -> "REC", single spaces, "MLB AL ..." -> "AL ...",
     # then 2-digit years.
     for step in range(4):
-        if c.text_width(left, "4x5") + 6 + c.text_width(right, "4x5") <= 191:
+        if LX + c.text_width(left, "4x5") + 6 + c.text_width(right, "4x5") <= RX:
             break
         if step == 0:
             right = right.replace("RECORD ", "REC ")
@@ -396,9 +398,9 @@ def header(c, left, color, right = "", rcolor = GRAY):
                 left = left[4:]
         else:
             right = right.replace(" 19", " ").replace(" 20", " ")
-    c.text(left, 1, 1, font = "4x5", color = color)
+    c.text(left, LX, 1, font = "4x5", color = color)
     if right:
-        c.text(right, 191, 1, font = "4x5", color = rcolor, align = "right")
+        c.text(right, RX, 1, font = "4x5", color = rcolor, align = "right")
     c.line(0, 7, 191, 7, LINE)
 
 def record_for(lg, cf, kind):
@@ -432,7 +434,7 @@ def team_grid(c, rows, kind = "win", cf = None):
     # 2 columns x 3 rows: streak badge, team, then its record - or, near the
     # league's all-time streak, how close it is (in gold).
     for i, r in enumerate(rows[:6]):
-        x = 1 if i < 3 else 97
+        x = LX if i < 3 else 97
         y = 9 + (i % 3) * 8
         w = badge(c, x, y, r["streak"], r.get("badge"))
         cw = chip(c, x + w + 2, y, r["lg"], r["abbr"])
@@ -443,7 +445,7 @@ def team_grid(c, rows, kind = "win", cf = None):
         elif r.get("prev"):
             # Part of the streak came at the end of last season: "3-0 +8 LAST YR",
             # shortened to fit the column.
-            right = 94 if i < 3 else 190
+            right = 94 if i < 3 else RX
             extra = "+%d LAST YR" % r["prev"]
             if tx + c.text_width(r["rec"] + " " + extra, "4x5") <= right:
                 c.text(r["rec"], tx, y + 1, font = "4x5", color = GRAY)
@@ -463,14 +465,14 @@ def no_data(c, title):
 
 # ---------- pages ----------
 
-def intro(c, ctx):
+def intro_body(c, ctx):
     data = get_data(ctx)
     c.fill("#000000")
     draw_icon(c, 4, 3)
     x0 = 32
     c.text("STREAKS", x0, 2, font = "7x10", color = FIRE)
     # Everything here - streaks, records, carry-over - is regular season only.
-    c.text("REGULAR SEASON", 191, 5, font = "4x5", color = GRAY, align = "right")
+    c.text("REGULAR SEASON", RX, 5, font = "4x5", color = GRAY, align = "right")
     x = x0
     if len(data["active"]) == 0:
         c.text("BACK WHEN THE SEASONS START", x0, 15, font = "4x5", color = GRAY)
@@ -484,7 +486,7 @@ def intro(c, ctx):
     need = 0
     for lg, ab, w in tops:
         need += c.text_width(lg, "4x5") + 2 + c.text_width(ab, "5x7") + 4 + 2 + c.text_width(w, "5x7") + 6
-    if x0 + need - 6 > 191:
+    if x0 + need - 6 > RX:
         tags = False
     for lg, ab, w in tops:
         if tags:
@@ -493,7 +495,7 @@ def intro(c, ctx):
         x += chip(c, x, 14, lg, ab) + 2
         c.text(w, x, 14, font = "5x7", color = FIRE)
         x += c.text_width(w, "5x7") + 6
-    c.line(x0, 23, 191, 23, "#2A2A2A")
+    c.line(x0, 23, RX, 23, "#2A2A2A")
     best = headline(data)
     if best != None:
         x = x0 + chip(c, x0, 25, best["lg"], best["abbr"]) + 3
@@ -537,36 +539,37 @@ def view_page(c, ctx, i):
     data = get_data(ctx)
     if i >= len(data["views"]):
         off_season(c)
-        return
+        return GRAY
     lg, cf, kind = data["views"][i]
     if kind == "points":
         rows = data["points"]
         if len(rows) == 0:
             no_data(c, "NHL")
-            return
+            return FIRE
         header(c, "NHL POINT STREAKS", FIRE, RECORDS[("NHL", "points")], GOLD)
         team_grid(c, rows, "points")
-        return
+        return FIRE
     rows = [r for r in data["teams"][lg] if cf == None or r["conf"] == cf]
     name = lg + "  " + ((cf.upper() + " ") if cf else "")
     if kind == "lose":
         header(c, name + "LOSING STREAKS", ICE, record_for(lg, cf, "lose")[0], GOLD)
         team_grid(c, losing(rows), "lose", cf)
-        return
+        return ICE
     header(c, name + "WIN STREAKS", FIRE, record_for(lg, cf, "win")[0], GOLD)
     team_grid(c, hot(rows), "win", cf)
+    return FIRE
 
 def board_1(c, ctx):
-    view_page(c, ctx, 0)
+    frame(c, view_page(c, ctx, 0))
 
 def board_2(c, ctx):
-    view_page(c, ctx, 1)
+    frame(c, view_page(c, ctx, 1))
 
 def board_3(c, ctx):
-    view_page(c, ctx, 2)
+    frame(c, view_page(c, ctx, 2))
 
 def board_4(c, ctx):
-    view_page(c, ctx, 3)
+    frame(c, view_page(c, ctx, 3))
 
 def wins_pct(rec):
     # (win share, wins) from "6-0", "19-3-3" or "8-2-1".
@@ -602,13 +605,13 @@ def two_lists(c, title, color, right, left_rows, right_rows, left_txt, right_txt
     header(c, title, color, right, GRAY)
     for col, lst, n, txt in [(0, left_rows, 1, left_txt), (1, right_rows, 1 if right_hot else -1, right_txt)]:
         for i, r in enumerate(lst[:3]):
-            x = 1 if col == 0 else 97
+            x = LX if col == 0 else 97
             y = 9 + i * 8
             w = badge(c, x, y, n, txt(r))
             cw = chip(c, x + w + 2, y, r["lg"], r["abbr"])
             # stay inside this column: drop the league tag, then the record, before crossing the divider
             tx = x + w + cw + 5
-            room = (94 if col == 0 else 191) - tx
+            room = (94 if col == 0 else RX) - tx
             for t in ([r["lg"] + " " + r["rec"], r["rec"]] if show_lg else [r["rec"]]):
                 if c.text_width(t, "4x5") <= room:
                     c.text(t, tx, y + 1, font = "4x5", color = GRAY)
@@ -619,7 +622,7 @@ def extra_page(c, ctx, i):
     data = get_data(ctx)
     if len(data["active"]) == 0:
         off_season(c)
-        return
+        return GRAY
     kind = extras(data)[i]
     many = len(data["active"]) > 1
     tag = "" if many else data["active"][0] + "  "
@@ -627,13 +630,13 @@ def extra_page(c, ctx, i):
         rows = sorted(losing(all_rows(data)), key = lambda r: r["streak"])
         header(c, "COLD STREAKS", ICE, "LONGEST LOSING STREAKS")
         for i, r in enumerate(rows[:6]):
-            x = 1 if i < 3 else 97
+            x = LX if i < 3 else 97
             y = 9 + (i % 3) * 8
             w = badge(c, x, y, r["streak"])
             cw = chip(c, x + w + 2, y, r["lg"], r["abbr"])
             note = record_note(r["lg"], "lose", r["streak"])
             tx = x + w + cw + 5
-            right = 94 if i < 3 else 190
+            right = 94 if i < 3 else RX
             tail = note if note else r["rec"]
             if note and tx + c.text_width(r["lg"] + " " + note, "4x5") > right:
                 note = short_note(note)
@@ -645,6 +648,7 @@ def extra_page(c, ctx, i):
             if tx + c.text_width(tail, "4x5") <= right:
                 c.text(tail, tx, y + 1, font = "4x5", color = GOLD if note else GRAY)
         c.line(95, 9, 95, 31, "#222222")
+        return ICE
     elif kind == "last10":
         rows = [r for r in all_rows(data) if r["l10w"] >= 0]
         best = sorted(rows, key = lambda r: (-r["l10w"], -r["streak"]))
@@ -663,12 +667,13 @@ def extra_page(c, ctx, i):
         worst = sorted(rows, key = lambda r: wins_pct(r["rec"])[0])
         two_lists(c, tag + "RECORDS", FIRE, "BEST  |  WORST", best, worst,
                   lambda r: r["rec"], lambda r: r["rec"], many)
+    return FIRE
 
 def extra_1(c, ctx):
-    extra_page(c, ctx, 0)
+    frame(c, extra_page(c, ctx, 0))
 
 def extra_2(c, ctx):
-    extra_page(c, ctx, 1)
+    frame(c, extra_page(c, ctx, 1))
 
 def spot_half(c, x, label, color, r, kind, data):
     # One half of the spotlight: label, big streak number, team chip, what kind, record or record watch.
@@ -679,11 +684,11 @@ def spot_half(c, x, label, color, r, kind, data):
     # full city / state name on the team-color chip when it fits this half, else the abbreviation
     name = team_place(data, r["lg"], r["abbr"])
     bg, fg = TEAM_COLORS.get(r["lg"], {}).get(r["abbr"], ("#333333", "#FFFFFF"))
-    if name and bx + c.text_width(name, "5x7") + 4 <= x + 94:
+    if name and bx + c.text_width(name, "5x7") + 4 <= min(x + 94, RX):
         w = c.text_width(name, "5x7") + 4
         c.rect(bx, 9, bx + w - 1, 15, fill = bg)
         c.text(name, bx + 2, 9, font = "5x7", color = fg)
-    elif name and bx + c.text_width(name, "4x5") + 4 <= x + 94:
+    elif name and bx + c.text_width(name, "4x5") + 4 <= min(x + 94, RX):
         w = c.text_width(name, "4x5") + 4
         c.rect(bx, 10, bx + w - 1, 15, fill = bg)
         c.text(name, bx + 2, 10, font = "4x5", color = fg)
@@ -694,17 +699,17 @@ def spot_half(c, x, label, color, r, kind, data):
     note = record_note(r["lg"], kind, r["streak"])
     c.text(r["lg"], bx, 25, font = "4x5", color = GRAY)
     nx = bx + c.text_width(r["lg"] + " ", "4x5")
-    if note and nx + c.text_width(note, "4x5") > x + 93:
+    if note and nx + c.text_width(note, "4x5") > min(x + 93, RX):
         note = short_note(note)
     c.text(note if note else r["rec"], nx, 25, font = "4x5", color = GOLD if note else GRAY)
 
-def spotlight(c, ctx):
+def spotlight_body(c, ctx):
     # The hottest and the coldest streak anywhere, in big type.
     data = get_data(ctx)
     c.fill("#000000")
     if len(data["active"]) == 0:
         off_season(c)
-        return
+        return GRAY
     hots = []
     for i, lg in enumerate(data["active"]):
         h = hot(data["teams"][lg])
@@ -724,3 +729,24 @@ def spotlight(c, ctx):
         top = sorted(colds, key = lambda t: (t[0], t[1]), reverse = True)[0]
         spot_half(c, 97, "COLDEST", ICE, top[2], "lose", data)
     c.line(95, 1, 95, 31, "#222222")
+    return None
+
+# ---------- page frame ----------
+# Each page gets colored side edges, so pages don't run together as they scroll.
+
+def frame(c, left, right = None):
+    if right == None:
+        right = left
+    c.line(0, 0, 0, 31, left)
+    c.line(191, 0, 191, 31, right)
+
+def intro(c, ctx):
+    intro_body(c, ctx)
+    frame(c, FIRE)
+
+def spotlight(c, ctx):
+    # hot side orange, cold side blue
+    if spotlight_body(c, ctx) == GRAY:
+        frame(c, GRAY)
+    else:
+        frame(c, FIRE, ICE)
