@@ -2,6 +2,7 @@
   "version": 2,
   "name": "Seattle Seahawks We Are 12",
   "author": "Reyos86",
+  "category": "sports",
   "targets": [
     "scroll",
     "led"

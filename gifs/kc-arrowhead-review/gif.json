@@ -2,6 +2,7 @@
   "version": 2,
   "name": "KC Game Day 3D Arrowhead",
   "author": "Reyos86",
+  "category": "sports",
   "targets": [
     "scroll",
     "led"

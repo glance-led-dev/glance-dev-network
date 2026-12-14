@@ -2,6 +2,7 @@
   "version": 2,
   "name": "Detroit Lions One Pride",
   "author": "Reyos86",
+  "category": "sports",
   "targets": [
     "scroll",
     "led"

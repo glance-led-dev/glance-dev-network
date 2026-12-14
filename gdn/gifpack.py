@@ -2,7 +2,7 @@
 
 A submitted GIF is one folder in the catalog repo, ``gifs/<slug>/``:
 
-    gif.json                 name, optional author, targets, delay, cycles, each version's frames
+    gif.json                 name, category, optional author, targets, delay, cycles, frames
     frames/<width>/NNNN.png  every frame, exactly <width> x 32, colors already RGB565-safe
     preview/<slug>_<w>.gif   animated previews so reviewers can see it on GitHub
 
@@ -30,6 +30,11 @@ CYCLES_MIN, CYCLES_MAX = 1, 20
 SLUG_MAX = 26                 # device name is c_<slug>_<n>, and the firmware caps names at 31 chars
 MAX_PNG_BYTES = 256 * 1024
 SLUG_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+# The GIF picker's sections in the Glance app. The id is what gif.json and the community index
+# store; the label is what people see.
+CATEGORIES = {"sports": "Sports", "holidays": "Holidays", "messages": "Messages",
+              "games": "Games & Cartoons", "space": "Space", "patterns": "Patterns",
+              "scenes": "Scenes", "other": "Other"}
 _TOP_LEVEL = {"gif.json", "frames", "preview"}
 
 
@@ -113,9 +118,10 @@ def load_frames(d: Path, cfg, width):
     return out
 
 
-def check_gif(d) -> tuple[list, dict]:
+def check_gif(d, require_category=True) -> tuple[list, dict]:
     """Validate a submitted GIF folder. Returns (errors, info). Empty errors == pass.
-    info = {name, slug, targets, delay, cycles, versions: {w: {frames, bytes}}}."""
+    info = {name, slug, category, targets, delay, cycles, versions: {w: {frames, bytes}}}.
+    require_category=False skips the category check, for when a reviewer picks it (validate-pr)."""
     d = Path(d)
     errors, info = [], {"slug": d.name, "versions": {}}
     slug = d.name
@@ -137,6 +143,13 @@ def check_gif(d) -> tuple[list, dict]:
         errors.append("author must be plain text, at most 40 characters.")
         author = ""
     info["author"] = author.strip()
+    category = cfg.get("category", "")
+    if require_category:
+        if category in ("", None):
+            errors.append("category is missing. Pick one: " + ", ".join(CATEGORIES.values()) + ".")
+        elif category not in CATEGORIES:
+            errors.append(f"category {category!r} isn't one of: " + ", ".join(CATEGORIES) + ".")
+    info["category"] = category if category in CATEGORIES else ""
     targets = cfg.get("targets")
     if not isinstance(targets, list) or not targets or any(t not in TARGETS for t in targets):
         errors.append("targets must list 'scroll', 'led', or both.")
@@ -196,7 +209,8 @@ def write_package(src_cfg, frames_by_width, slug, dest: Path):
     (dest / "preview").mkdir(parents=True)
     targets = [t for t in src_cfg["targets"] if t in TARGETS]
     cfg = {"version": 2, "name": str(src_cfg["name"]).strip(),
-           "author": str(src_cfg.get("author") or "").strip()[:40], "targets": targets,
+           "author": str(src_cfg.get("author") or "").strip()[:40],
+           "category": str(src_cfg.get("category") or ""), "targets": targets,
            "background": src_cfg.get("background", "#000000"),
            "delay": int(src_cfg["delay"]), "cycles": int(src_cfg["cycles"]), "versions": {}}
     for w in widths_for(targets):
@@ -240,16 +254,16 @@ def preview_gif(images, width, delay) -> bytes:
     return buf.getvalue()
 
 
-def build_release(d) -> dict:
+def build_release(d, require_category=True) -> dict:
     """Everything an approval publishes, rebuilt from the frames (never trusting the
     submitted previews): {name, slug, delay, cycles, targets,
     versions: {w: {frames, bytes, device: merged.gz bytes, preview: gif bytes}}}."""
     d = Path(d)
-    errors, info = check_gif(d)
+    errors, info = check_gif(d, require_category)
     if errors:
         raise ValueError("; ".join(errors))
     cfg, _ = _read_json(d)
-    out = {k: info[k] for k in ("name", "author", "slug", "delay", "cycles", "targets")}
+    out = {k: info[k] for k in ("name", "author", "category", "slug", "delay", "cycles", "targets")}
     out["versions"] = {}
     for w in widths_for(info["targets"]):
         imgs = load_frames(d, cfg, w)

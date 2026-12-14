@@ -2,6 +2,7 @@
   "version": 2,
   "name": "Dallas Cowboys We Dem Boyz",
   "author": "Reyos86",
+  "category": "sports",
   "targets": [
     "scroll",
     "led"

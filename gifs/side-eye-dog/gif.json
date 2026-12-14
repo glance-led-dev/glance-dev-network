@@ -1,6 +1,7 @@
 {
   "version": 2,
   "name": "Side Eye Dog",
+  "category": "games",
   "targets": [
     "led"
   ],
