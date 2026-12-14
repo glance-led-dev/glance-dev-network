@@ -4952,6 +4952,7 @@ CAST_TOP = {
 # ---------------------------------------------------------------- basics ----
 
 GOLD = "#FFC43D"
+RX = 189   # right edge for right-aligned text, inside the page frame
 GRAY = "#8A8F98"
 FEAT = "#A9B0BA"
 RED = "#FF5A5A"
@@ -5365,7 +5366,7 @@ def header(c, e, label = "", alt = ""):
     left = "S" + str(e[3]) + " E" + str(e[4])
     right = str(e[1]) + "/" + str(e[2]) + "/" + str(e[0])
     txt(c, left, 2, 1, "4x5", "#FFFFFF")
-    txt(c, right, 190, 1, "4x5", "#FFFFFF", "right")
+    txt(c, right, RX, 1, "4x5", "#FFFFFF", "right")
     if label != "":
         lw = tw(c, left, "4x5")
         rw = tw(c, right, "4x5")
@@ -5492,7 +5493,7 @@ def card_host(c, e):
             txt(c, t, 2, y, f, "#FFFFFF")
             if hr > 0:
                 txt(c, "#" + str(hr), 2 + tw(c, t, f) + 4, y, "4x5", GOLD)
-            txt(c, ordinal(n) + " TIME", 190, y, "4x5", GRAY, "right")
+            txt(c, ordinal(n) + " TIME", RX, y, "4x5", GRAY, "right")
         ranked = [h for h in hosts[:3] if host_rank(h) > 0]
         if len(ranked) > 0 and len(hosts) < 3:
             txt(c, "# = SNN GREATEST HOSTS", 96, 26, "4x5", GOLD, "center")
@@ -6495,7 +6496,7 @@ def draw_season_bg(c, season, top = 8):
     era_motif(c, season, bright, top)
     # the season number, huge and faint, tucked to the right
     n = str(season)
-    c.text(n, 190, 7, font = "19x28", color = dim(bright, 22), align = "right")
+    c.text(n, RX, 7, font = "19x28", color = dim(bright, 22), align = "right")
     if season == 50:
         for k in range(12):
             h = scramble(k * 211 + 5)
@@ -6512,7 +6513,7 @@ def draw_cast_bg(c, name, top = 0):
     era_motif(c, season, bright, top)
     parts = name.split(" ")
     ini = parts[0][:1] + last_name(name)[:1]
-    c.text(ini, 190, 3, font = "19x28", color = dim(bright, 20), align = "right")
+    c.text(ini, RX, 3, font = "19x28", color = dim(bright, 20), align = "right")
 
 # ------------------------------------------------------------ specials ----
 
@@ -6573,7 +6574,7 @@ def special_header(c, e, label):
     c.line(0, 7, 191, 7, GOLD)
     right = str(e[1]) + "/" + str(e[2]) + "/" + str(e[0])
     txt(c, e[5], 2, 1, "4x5", GOLD)
-    txt(c, right, 190, 1, "4x5", "#FFFFFF", "right")
+    txt(c, right, RX, 1, "4x5", "#FFFFFF", "right")
     lw = tw(c, e[5], "4x5")
     room = 188 - lw - tw(c, right, "4x5") - 8
     t, f = fit(c, label, ["4x5", "picopixel"], room)
@@ -6634,7 +6635,7 @@ def special_page(c, ctx, e, k):
 
 # ----------------------------------------------------------------- pages ----
 
-def episode(c, ctx):
+def episode_body(c, ctx):
     e = pick_episode(ctx)
     if e == None:
         empty_card(c, ctx, 0)
@@ -6644,7 +6645,7 @@ def episode(c, ctx):
         return
     card_episode(c, e)
 
-def host(c, ctx):
+def host_body(c, ctx):
     e = pick_episode(ctx)
     if e == None:
         empty_card(c, ctx, 1)
@@ -6654,7 +6655,7 @@ def host(c, ctx):
         return
     card_host(c, e)
 
-def season(c, ctx):
+def season_body(c, ctx):
     e = pick_episode(ctx)
     if e == None:
         empty_card(c, ctx, 2)
@@ -6674,16 +6675,16 @@ def more_page(c, ctx, k):
         return
     draw_episode_card(c, ctx, e, episode_cards(ctx, e)[k])
 
-def more1(c, ctx):
+def more1_body(c, ctx):
     more_page(c, ctx, 0)
 
-def more2(c, ctx):
+def more2_body(c, ctx):
     more_page(c, ctx, 1)
 
-def more3(c, ctx):
+def more3_body(c, ctx):
     more_page(c, ctx, 2)
 
-def more4(c, ctx):
+def more4_body(c, ctx):
     more_page(c, ctx, 3)
 
 
@@ -6691,7 +6692,7 @@ def more4(c, ctx):
 
 # Studio-marquee title card: the skyline repeats to both edges, the logo and TODAY IN / HISTORY sit centered, and the kicker
 # row carries today's date.
-def title(c, ctx):
+def title_body(c, ctx):
     phase = (ctx.now.unix // 60) % 3
     sky = ["#05020F", "#070314", "#090419", "#0B051E", "#0E0624", "#11072A", "#140830", "#170936",
            "#1A0A3B", "#1D0B40", "#200C45", "#230D49", "#260E4D", "#290F50", "#2C1053", "#2F1155"]
@@ -6770,8 +6771,8 @@ def draw_timeline(c, name, y):
     for st in p[9].split("|"):
         ab = st.split("-")
         ranges.append((int(ab[0]), int(ab[1])))
-    txt(c, "1975", 1, y - 1, "picopixel", GRAY)
-    txt(c, "2026", 190, y - 1, "picopixel", GRAY, "right")
+    txt(c, "1975", 2, y - 1, "picopixel", GRAY)
+    txt(c, "2026", RX, y - 1, "picopixel", GRAY, "right")
     for s in range(1, 52):
         x = 20 + (s - 1) * 3
         lit = False
@@ -6785,12 +6786,12 @@ def card192_profile(c, name):
     bright, _ = era_colors(p[0])
     c.fill("#000000")
     draw_cast_bg(c, name)
-    txt(c, "CAST PROFILE", 1, 1, "4x5", GRAY)
+    txt(c, "CAST PROFILE", 2, 1, "4x5", GRAY)
     cr = cast_rank(name)
     if cr > 0:
         tag = "SNN GREATEST CAST #" + str(cr)
-        draw_star(c, 190 - tw(c, tag, "4x5") - 7, 1, GOLD)
-        txt(c, tag, 190, 1, "4x5", GOLD, "right")
+        draw_star(c, RX - tw(c, tag, "4x5") - 7, 1, GOLD)
+        txt(c, tag, RX, 1, "4x5", GOLD, "right")
     t, f = fit(c, name, ["6x8", "5x7", "4x5"], 188)
     txt(c, t, W2, 8, f, "#FFFFFF", "center")
     seas = "SEASON " + str(p[0]) if p[0] == p[1] else "SEASONS " + str(p[0]) + "-" + str(p[1])
@@ -6935,16 +6936,16 @@ def card192_roles(c, name):
         txt(c, fmt_date(fy, fm, fd), 151, 19, "4x5", "#FFFFFF", "center")
     else:
         txt(c, "DEBUT", 116, 13, "picopixel", GRAY)
-        txt(c, fmt_date(fy, fm, fd), 190, 13, "4x5", "#FFFFFF", "right")
+        txt(c, fmt_date(fy, fm, fd), RX, 13, "4x5", "#FFFFFF", "right")
     last = last_episode_as_cast(name)
     if one_night:
         pass
     elif p[3] == 0 or last == None:
         txt(c, "NOW", 116, 22, "picopixel", GRAY)
-        txt(c, "IN THE CAST", 190, 22, "4x5", GREEN, "right")
+        txt(c, "IN THE CAST", RX, 22, "4x5", GREEN, "right")
     else:
         txt(c, "FINALE", 116, 22, "picopixel", GRAY)
-        txt(c, fmt_date(last[0], last[1], last[2]), 190, 22, "4x5", "#FFFFFF", "right")
+        txt(c, fmt_date(last[0], last[1], last[2]), RX, 22, "4x5", "#FFFFFF", "right")
     if len(items) == 0:
         eps = run_episodes(name)
         if len(eps) == 1:
@@ -7297,3 +7298,52 @@ def empty_card(c, ctx, slot):
         card192_their_run(c, name)
     else:
         card192_status(c, name, ctx)
+
+
+# ------------------------------------------------------------ page frame ----
+# Each page gets colored side edges in its era color, so pages don't run together as they scroll.
+
+def page_color(ctx):
+    e = pick_episode(ctx)
+    if e == None:
+        p = CAST.get(pick_member(ctx))
+        return era_colors(p[0] if p != None else 1)[0]
+    if is_special(e):
+        return GOLD
+    return era_colors(e[3])[0]
+
+def frame(c, col):
+    c.line(0, 0, 0, 31, col)
+    c.line(191, 0, 191, 31, col)
+
+def title(c, ctx):
+    title_body(c, ctx)
+    frame(c, GOLD)
+
+def episode(c, ctx):
+    episode_body(c, ctx)
+    frame(c, page_color(ctx))
+
+def host(c, ctx):
+    host_body(c, ctx)
+    frame(c, page_color(ctx))
+
+def season(c, ctx):
+    season_body(c, ctx)
+    frame(c, page_color(ctx))
+
+def more1(c, ctx):
+    more1_body(c, ctx)
+    frame(c, page_color(ctx))
+
+def more2(c, ctx):
+    more2_body(c, ctx)
+    frame(c, page_color(ctx))
+
+def more3(c, ctx):
+    more3_body(c, ctx)
+    frame(c, page_color(ctx))
+
+def more4(c, ctx):
+    more4_body(c, ctx)
+    frame(c, page_color(ctx))
