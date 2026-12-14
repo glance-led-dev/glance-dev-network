@@ -1,6 +1,7 @@
 {
   "version": 2,
   "name": "Chicago Blackhawks One Goal",
+  "category": "sports",
   "author": "Reyos86",
   "targets": [
     "scroll",

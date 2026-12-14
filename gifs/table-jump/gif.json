@@ -1,6 +1,7 @@
 {
   "version": 2,
   "name": "Bills Table Jump",
+  "category": "sports",
   "author": "432Slate",
   "targets": [
     "scroll"

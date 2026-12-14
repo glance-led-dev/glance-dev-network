@@ -1,6 +1,7 @@
 {
   "version": 2,
   "name": "Detroit Tigers Eat 'Em Up",
+  "category": "sports",
   "author": "Reyos86",
   "targets": [
     "scroll",

@@ -1,6 +1,7 @@
 {
   "version": 2,
   "name": "Chicago Bears Bear Down",
+  "category": "sports",
   "author": "Reyos86",
   "targets": [
     "scroll",

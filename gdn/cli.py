@@ -13,6 +13,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import shutil
 import subprocess
@@ -202,9 +203,16 @@ def cmd_translate(args) -> int:
     return 0
 
 
+def _gif_raw_category(d):
+    try:
+        return json.loads((Path(d) / "gif.json").read_text(encoding="utf-8")).get("category")
+    except Exception:  # noqa: BLE001  (check_gif already reported a bad gif.json)
+        return None
+
+
 def _validate_gifs(args) -> int:
     """Community GIFs: frames, sizes and the device-size limit (see gdn/gifpack.py)."""
-    from .gifpack import check_gif, label
+    from .gifpack import check_gif, label, CATEGORIES
     if args.gifs:
         base = Path("gifs")
         targets = sorted(p for p in base.iterdir() if (p / "gif.json").exists()) if base.is_dir() else []
@@ -216,7 +224,16 @@ def _validate_gifs(args) -> int:
     fails = 0
     for d in targets:
         d = d.resolve()
-        errors, info = check_gif(d)
+        # Checking every GIF (CI): a missing category only warns, so one merged GIF without
+        # one can't fail every other PR. The reviewer picks it before merging (validate-pr).
+        errors, info = check_gif(d, require_category=not args.gifs)
+        if args.gifs and not errors:
+            cat = info.get("category") or ""
+            raw = _gif_raw_category(d)
+            if raw not in ("", None) and not cat:
+                errors.append(f"category {raw!r} isn't one of: " + ", ".join(CATEGORIES) + ".")
+            elif not cat:
+                print(f"warn gif {d.name}: no category yet (pick one when reviewing)")
         if errors:
             fails += 1
             print(f"FAIL gif {d.name}: " + "; ".join(errors))
