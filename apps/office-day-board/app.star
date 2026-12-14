@@ -165,7 +165,11 @@ def board_data(ctx):
 
 # ---- drawing -------------------------------------------------------------
 # Content block: at most 128 wide, centered on wider panels.
-# Eyebrow y 1..5, hairline y 7, hero y 10..25, sub y 26..31.
+# Rows: eyebrow y 1..5, hairline y 7, hero y 9..22, sub-line y 25..31.
+# Nothing overlaps: the hero never grows past 14px tall.
+
+HERO_FONTS = ["11x14", "9x12", "8x10", "6x8"]
+HERO_H = {"11x14": 14, "9x12": 12, "8x10": 10, "6x8": 8}
 
 def _block(c):
     w = c.width if c.width < 128 else 128
@@ -179,52 +183,65 @@ def chrome(c, ctx, data):
     right = x0 + w - 2
     date = MONTHS[ctx.now.month - 1] + " " + str(ctx.now.day)
     dw = c.text_width(date, "4x5")
-    c.text(date, right - dw, 1, font = "4x5", color = COLOR_QUIET)
     # Amber dot: feed configured but unreachable, showing manual numbers.
     dot = 5 if data["stale"] else 0
-    if data["stale"]:
-        c.rect(right - dw - 5, 2, 3, 3, fill = COLOR_WAIT)
     room = right - dw - dot - 4 - left
-    lf, lt = fit_clip(c, data["firm"], ["4x5"], room)
+    ff = fit_font(c, data["firm"], ["4x5", "picopixel"], room)
+    if c.text_width(data["firm"], ff) > room:
+        # Firm name wins over the date when both cannot fit.
+        dw = 0
+        date = ""
+        room = right - dot - left
+    lf, lt = fit_clip(c, data["firm"], ["4x5", "picopixel"], room)
     c.text(lt, left, 1, font = lf, color = COLOR_BRAND)
+    if date != "":
+        c.text(date, right - dw, 1, font = "4x5", color = COLOR_QUIET)
+    if data["stale"]:
+        c.rect(right - dw - 5, 2, right - dw - 3, 4, fill = COLOR_WAIT)
     c.hline(left, right - 1, 7, color = COLOR_TRACK)
     return [left, right]
 
-def hero_row(c, left, right, hero, hero_col, label):
-    # Big hero left, its label stacked beside it, vertically centered
-    # in y 10..25. Falls back to hero-only if the label cannot fit.
-    maxw = right - left
-    hf = fit_font(c, hero, ["16x20", "10x16", "7x12", "6x8"], maxw)
+def hero_row(c, left, right, hero, hero_col, lines):
+    # Hero left, a two-line label stacked beside it. Returns False when
+    # the label could not fit, so the page can show it on the sub-line.
+    hf = fit_font(c, hero, HERO_FONTS, right - left)
     hw = c.text_width(hero, hf)
-    heights = {"16x20": 20, "10x16": 16, "7x12": 12, "6x8": 8}
-    hy = 10 + (16 - heights[hf]) // 2
-    if hy < 9:
-        hy = 9
+    hy = 9 + (14 - HERO_H[hf]) // 2
     c.text(hero, left, hy, font = hf, color = hero_col)
-    lx = left + hw + 5
+    lx = left + hw + 4
     lw = right - lx
-    if lw >= 18:
-        words = label.split(" ")
-        y = 12
-        for word in words:
-            wf = fit_font(c, word, ["6x8", "5x7", "4x5"], lw)
-            c.text(word, lx, y, font = wf, color = COLOR_QUIET)
-            y = y + 8
-            if y > 22:
-                break
+    for lf in ["5x7", "4x5"]:
+        ok = True
+        for ln in lines:
+            if c.text_width(ln, lf) > lw:
+                ok = False
+        if ok:
+            ys = [9, 17] if lf == "5x7" else [10, 17]
+            for i in range(len(lines)):
+                c.text(lines[i], lx, ys[i], font = lf, color = COLOR_QUIET)
+            return True
+    return False
 
 def sub_line(c, left, right, text, col):
     sf, st = fit_clip(c, text, ["5x7", "4x5"], right - left)
-    c.text(st, left, 26, font = sf, color = col)
+    c.text(st, left, 25 if sf == "5x7" else 26, font = sf, color = col)
 
 def callbacks_sub(data):
     n = data["callbacks"]
     if n <= 0:
-        return ["NO CALLBACKS WAITING", COLOR_OK]
+        return ["NO CALLBACKS", COLOR_OK]
     if n == 1:
-        return ["1 CALLBACK WAITING", COLOR_WAIT]
+        return ["1 CALLBACK", COLOR_WAIT]
     col = COLOR_HOT if n >= 5 else COLOR_WAIT
-    return [str(n) + " CALLBACKS WAITING", col]
+    return [str(n) + " CALLBACKS", col]
+
+def _show_time(t):
+    # Settings cannot hold a colon, so times are typed 9-30 AM.
+    # Show them as 9:30 AM when the dash sits between digits.
+    i = t.find("-")
+    if i > 0 and i < len(t) - 1 and t[i - 1].isdigit() and t[i + 1].isdigit():
+        return t[:i] + ":" + t[i + 1:]
+    return t
 
 # ---- pages ---------------------------------------------------------------
 
@@ -232,41 +249,41 @@ def today(c, ctx):
     data = board_data(ctx)
     left, right = chrome(c, ctx, data)
     n = data["appts"]
-    label = "APPT TODAY" if n == 1 else "APPTS TODAY"
-    hero_row(c, left, right, str(n), COLOR_HERO, label)
+    lines = ["APPT", "TODAY"] if n == 1 else ["APPTS", "TODAY"]
     text, col = callbacks_sub(data)
+    if not hero_row(c, left, right, str(n), COLOR_HERO, lines):
+        text, col = "APPTS TODAY", COLOR_QUIET
     sub_line(c, left, right, text, col)
 
 def next(c, ctx):
     data = board_data(ctx)
     left, right = chrome(c, ctx, data)
-    nxt = data["nextappt"]
+    nxt = _show_time(data["nextappt"])
     if nxt == "":
-        hero_row(c, left, right, "NONE", COLOR_QUIET, "NEXT APPT")
+        hero_row(c, left, right, "NONE", COLOR_QUIET, [])
     else:
-        hero_row(c, left, right, nxt, COLOR_HERO, "NEXT APPT")
-    text, col = callbacks_sub(data)
-    sub_line(c, left, right, text, col)
+        hero_row(c, left, right, nxt, COLOR_HERO, [])
+    sub_line(c, left, right, "NEXT APPT", COLOR_QUIET)
 
 def deadline(c, ctx):
     data = board_data(ctx)
     left, right = chrome(c, ctx, data)
     target = _deadline_ymd(ctx)
     if target == None:
-        hero_row(c, left, right, "SET", COLOR_HOT, "DEADLINE DATE")
-        sub_line(c, left, right, "CHECK APP SETTINGS", COLOR_QUIET)
+        hero_row(c, left, right, "SET", COLOR_HOT, ["DUE", "DATE"])
+        sub_line(c, left, right, "IN SETTINGS", COLOR_QUIET)
         return
     ty, tm, td = target[0], target[1], target[2]
     left_days = _days_from_civil(ty, tm, td) - _days_from_civil(
         ctx.now.year, ctx.now.month, ctx.now.day)
     when = MONTHS[tm - 1] + " " + str(td)
     if left_days < 0:
-        hero_row(c, left, right, "DONE", COLOR_OK, "TAX SEASON")
-        sub_line(c, left, right, "DEADLINE WAS " + when, COLOR_QUIET)
+        hero_row(c, left, right, "DONE", COLOR_OK, [])
+        sub_line(c, left, right, "PAST " + when, COLOR_QUIET)
         return
     if left_days == 0:
-        hero_row(c, left, right, "TODAY", COLOR_HOT, "TAX DEADLINE")
-        sub_line(c, left, right, when + " - FILE OR EXTEND", COLOR_WAIT)
+        hero_row(c, left, right, "TODAY", COLOR_HOT, [])
+        sub_line(c, left, right, "TAX DEADLINE", COLOR_WAIT)
         return
     if left_days <= 7:
         col = COLOR_HOT
@@ -274,7 +291,6 @@ def deadline(c, ctx):
         col = COLOR_WAIT
     else:
         col = "yellow"
-    label = "DAY TO " + when if left_days == 1 else "DAYS TO " + when
-    hero_row(c, left, right, str(left_days), col, label)
-    text, scol = callbacks_sub(data)
-    sub_line(c, left, right, text, scol)
+    lines = ["DAY", "LEFT"] if left_days == 1 else ["DAYS", "LEFT"]
+    hero_row(c, left, right, str(left_days), col, lines)
+    sub_line(c, left, right, "DUE " + when, COLOR_QUIET)
