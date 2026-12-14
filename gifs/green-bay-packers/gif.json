@@ -2,6 +2,7 @@
   "version": 2,
   "name": "Green Bay Packers Go Pack Go",
   "author": "Reyos86",
+  "category": "sports",
   "targets": [
     "scroll",
     "led"

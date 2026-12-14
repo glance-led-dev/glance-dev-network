@@ -2,6 +2,7 @@
   "version": 2,
   "name": "Starlight Spruce",
   "author": "Reyos86",
+  "category": "holidays",
   "targets": [
     "scroll",
     "led"

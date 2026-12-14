@@ -2,6 +2,7 @@
   "version": 2,
   "name": "Minnesota Skol Vikings",
   "author": "Reyos86",
+  "category": "sports",
   "targets": [
     "scroll",
     "led"

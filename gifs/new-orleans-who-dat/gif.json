@@ -2,6 +2,7 @@
   "version": 2,
   "name": "New Orleans Saints Who Dat",
   "author": "Reyos86",
+  "category": "sports",
   "targets": [
     "scroll",
     "led"

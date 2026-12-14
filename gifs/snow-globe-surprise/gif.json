@@ -2,6 +2,7 @@
   "version": 2,
   "name": "Snow Globe Surprise",
   "author": "Reyos86",
+  "category": "holidays",
   "targets": [
     "scroll",
     "led"
