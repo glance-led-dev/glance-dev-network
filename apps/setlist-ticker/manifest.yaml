@@ -1,0 +1,34 @@
+gdn: 1
+id: setlist-ticker
+version: 0.1.0
+name: Setlist Ticker
+author: cujodrool
+description: Your artist's most recent concert setlist from setlist.fm - venue, city and date, then the songs in order with encores marked. Bring your own free setlist.fm API key.
+category: Entertainment
+entry: app.star
+
+# 64x32 (LED V2). The same app.star uses the extra width on SCROLL
+# panels (block capped at 128), so song titles truncate less there.
+width: 64
+height: 32
+
+# 30 minutes. Setlists change at most once a day, and this keeps the
+# app well inside setlist.fm's free-tier limits (~1440 calls/day).
+# GDN minimum for free-text / api-key inputs is 300s; this respects it.
+refresh: 1800
+
+pages: [show, songs_1, songs_2, songs_3, songs_4, songs_5]
+
+inputs:
+  - key: artist
+    type: string
+    app_input_type: free-text
+    label: Artist name
+    default: AC/DC
+    help: Exactly as listed on setlist.fm, e.g. AC/DC or The Rolling Stones. The closest match wins if there is no exact one.
+  - key: apikey
+    type: string
+    app_input_type: api-key
+    label: setlist.fm API key
+    default: ""
+    help: "Free key from https://www.setlist.fm/settings/api after creating a setlist.fm account. Required - the panel shows setup help until one is entered."
