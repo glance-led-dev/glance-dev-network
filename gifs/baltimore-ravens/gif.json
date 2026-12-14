@@ -1,6 +1,7 @@
 {
   "version": 2,
   "name": "Baltimore Ravens Ravens Flock",
+  "category": "sports",
   "author": "Reyos86",
   "targets": [
     "scroll",

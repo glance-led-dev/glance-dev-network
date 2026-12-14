@@ -1,6 +1,7 @@
 {
   "version": 2,
   "name": "Las Vegas Raiders Just Win, Baby",
+  "category": "sports",
   "author": "Reyos86",
   "targets": [
     "scroll",

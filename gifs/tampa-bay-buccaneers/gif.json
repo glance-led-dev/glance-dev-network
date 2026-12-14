@@ -1,6 +1,7 @@
 {
   "version": 2,
   "name": "Tampa Bay Buccaneers Fire The Cannons",
+  "category": "sports",
   "author": "Reyos86",
   "targets": [
     "scroll",

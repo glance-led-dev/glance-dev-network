@@ -1,6 +1,7 @@
 {
   "version": 2,
   "name": "Denver Broncos Broncos Country",
+  "category": "sports",
   "author": "Reyos86",
   "targets": [
     "scroll",

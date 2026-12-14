@@ -1,6 +1,7 @@
 {
   "version": 2,
   "name": "Oklahoma State Cowboys Ride 'Em Cowboys",
+  "category": "sports",
   "author": "Reyos86",
   "targets": [
     "scroll",

@@ -1,6 +1,7 @@
 {
   "version": 2,
   "name": "San Francisco 49ers Faithful To The Bay",
+  "category": "sports",
   "author": "Reyos86",
   "targets": [
     "scroll",

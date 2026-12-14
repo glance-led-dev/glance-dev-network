@@ -1,6 +1,7 @@
 {
   "version": 2,
   "name": "New York Jets Take Flight",
+  "category": "sports",
   "author": "Reyos86",
   "targets": [
     "scroll",
