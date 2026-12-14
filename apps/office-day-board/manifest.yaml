@@ -1,0 +1,61 @@
+gdn: 1
+id: office-day-board
+version: 0.1.0
+name: Office Day Board
+author: office-day
+description: Business live board for your office - appointments today, next appointment, callbacks waiting, and days to the tax deadline. Manual settings, or live JSON from your own endpoint.
+category: Lifestyle
+entry: app.star
+
+# 64x32 (LED V2). The same app.star centers its block on wider SCROLL panels.
+width: 64
+height: 32
+
+# 5 minutes: the fastest refresh allowed with free-text / api-key inputs.
+refresh: 300
+
+pages: [today, next, deadline]
+
+inputs:
+  - key: firm
+    type: string
+    app_input_type: free-text
+    label: Firm name
+    default: YOUR OFFICE
+    help: Shown on every page. Panel fonts are uppercase only.
+  - key: appts
+    type: number
+    app_input_type: free-text
+    label: Appointments today
+    default: 0
+    help: Manual count. Ignored when a live feed below is returning data.
+  - key: nextappt
+    type: string
+    app_input_type: free-text
+    label: Next appointment
+    default: ""
+    help: e.g. 9-30 AM or 2 PM. Use a dash, not a colon - colons do not survive Glance settings. Blank shows NONE.
+  - key: callbacks
+    type: number
+    app_input_type: free-text
+    label: Calls needing callback
+    default: 0
+    help: Manual count. Ignored when a live feed below is returning data.
+  - key: deadline
+    type: string
+    app_input_type: date
+    label: Tax deadline
+    default: "2027-04-15"
+    help: Countdown target. Update each year (watch for weekend/holiday shifts).
+  - key: feed
+    type: string
+    app_input_type: free-text
+    label: Live feed (host/path, no https://)
+    default: ""
+    help: Optional. Host and path of a JSON endpoint you control, e.g. example.com/board.json - the app adds https://. Leave blank to use the manual counts above.
+  - key: feedkey
+    type: string
+    app_input_type: api-key
+    label: Feed key (optional)
+    default: ""
+    help: Sent as the X-Board-Key header when fetching the live feed. Leave blank if your endpoint needs no key.
