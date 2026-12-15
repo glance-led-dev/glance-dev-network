@@ -54,6 +54,11 @@ STATE_ABBR = {
 
 # ---------- helpers ----------
 
+X0 = 0 if SMALL else 2     # left inset for maps and the flag
+LX = 0 if SMALL else 2     # left edge for text
+RX = 63 if SMALL else 189  # right edge for right-aligned text
+
+
 def hexc(rgb):
     s = "#"
     for v in rgb:
@@ -130,12 +135,12 @@ def amt(v):
         s = s[1:] if SMALL and len(s) > 4 else s
     return s
 
-def rainbow(c, t, x, y, font, stroke = True):
+def rainbow(c, t, x, y, font, stroke = True, squeeze = 0):
     n = len(t)
     for i in range(n):
         if t[i] == " ":
             continue
-        px = x + (c.text_width(t[:i], font) + 1 if i > 0 else 0)
+        px = x + (c.text_width(t[:i], font) + 1 if i > 0 else 0) - (squeeze if " " in t[:i] else 0)
         col = ramp(TITLE_COLS, i / (n - 1.0))
         if stroke:
             c.text_stroke(t[i], px, y, font = font, color = col, stroke = "#1A1A1A")
@@ -194,8 +199,8 @@ def no_feed(c, s):
         c.text("DATA", 0, 18, font = "4x5", color = DIM)
         c.text("UNAVAILABLE", 0, 25, font = "4x5", color = DIM)
         return
-    rainbow(c, "STATE EXTREMES", 1, 1, "10x16_bold")
-    c.text(s["name"] + ": DATA UNAVAILABLE - TRY AGAIN SOON", 1, 22, font = "4x5", color = DIM)
+    rainbow(c, "STATE EXTREMES", LX, 1, "10x16_bold")
+    c.text(s["name"] + ": DATA UNAVAILABLE - TRY AGAIN SOON", LX, 22, font = "4x5", color = DIM)
 
 def empty(c, s, title, col):
     # early morning or a feed hiccup: nothing measured yet for this page
@@ -207,11 +212,11 @@ def empty(c, s, title, col):
         c.text("YET TODAY", 0, 19, font = "4x5", color = WHITE)
         return
     head(c, s, title, col)
-    c.text("NO READINGS YET TODAY", 1, 15, font = "5x7", color = WHITE)
+    c.text("NO READINGS YET TODAY", LX, 15, font = "5x7", color = WHITE)
 
 def head(c, s, title, col):
-    c.text(title, 1, 0, font = "5x7", color = col)
-    c.text(s["abbr"] + "  AS OF " + clock(s["as_of"]), 191, 1, font = "4x5", color = DIM, align = "right")
+    c.text(title, LX, 0, font = "5x7", color = col)
+    c.text(s["abbr"] + "  AS OF " + clock(s["as_of"]), RX, 1, font = "4x5", color = DIM, align = "right")
     c.line(0, 8, 191, 8, LINE)
 
 def s_head(c, title, col, right):
@@ -227,7 +232,7 @@ def outline_map(c, s, x0, y0, big):
 
 # ---------- pages ----------
 
-def intro(c, ctx):
+def intro_body(c, ctx):
     s = feed(ctx)
     if s["v"] != 1:
         return no_feed(c, s)
@@ -251,13 +256,13 @@ def intro(c, ctx):
         return
     f = fl.get("L")
     if f:
-        draw_flag(c, f, (36 - f["w"]) // 2, (32 - f["h"]) // 2)
-    rainbow(c, "STATE EXTREMES", 38, 1, "10x16_bold")
+        draw_flag(c, f, X0 + (36 - f["w"]) // 2, (32 - f["h"]) // 2)
+    rainbow(c, "STATE EXTREMES", 38 + X0, 1, "10x16_bold", squeeze = 4)
     n, nf = fit(c, s["name"], 110, ["5x7", "4x5"])
-    c.text(n, 38, 20, font = nf, color = WHITE)
-    c.text(date_text(s["date"]), 191, 20, font = "5x7", color = GOLD, align = "right")
-    for i in range(154):
-        c.line(38 + i, 29, 38 + i, 30, ramp(DAY_RAMP, i / 153.0))
+    c.text(n, 38 + X0, 20, font = nf, color = WHITE)
+    c.text(date_text(s["date"]), RX, 20, font = "5x7", color = GOLD, align = "right")
+    for i in range(RX + 1 - 38 - X0):
+        c.line(38 + X0 + i, 29, 38 + X0 + i, 30, ramp(DAY_RAMP, i / (RX - 38.0 - X0)))
 
 def leader(c, ctx, kind):
     s = feed(ctx)
@@ -282,10 +287,10 @@ def leader(c, ctx, kind):
         return
     head(c, s, title, col)
     v = str(e["v"])
-    c.text(v, 1, 11, font = "16x20_bold", color = col)
+    c.text(v, LX, 11, font = "16x20_bold", color = col)
     w = c.text_width(v, "16x20_bold")
-    deg(c, 2 + w, 11, col, True)
-    tx = w + 10
+    deg(c, LX + 1 + w, 11, col, True)
+    tx = w + 9 + LX
     n, nf = fit(c, e["name"], 102 - tx, ["5x7", "4x5"], e.get("s"))
     c.text(n, tx, 12, font = nf, color = WHITE)
     c.text("AT " + clock(e["t"]), tx, 22, font = "4x5", color = DIM)
@@ -296,14 +301,14 @@ def leader(c, ctx, kind):
         c.text(v, 108, y, font = "4x5", color = col)
         vw = c.text_width(v, "4x5")
         deg(c, 108 + vw + 1, y, col)
-        n, nf = fit(c, r["name"], 191 - 113 - vw, ["4x5"], r.get("s"))
+        n, nf = fit(c, r["name"], RX - 113 - vw, ["4x5"], r.get("s"))
         c.text(n, 113 + vw, y, font = nf, color = WHITE)
         y += 7
 
-def high(c, ctx):
+def high_body(c, ctx):
     leader(c, ctx, "high")
 
-def low(c, ctx):
+def low_body(c, ctx):
     leader(c, ctx, "low")
 
 def temp_map(c, ctx, kind):
@@ -352,11 +357,11 @@ def temp_map(c, ctx, kind):
         return
     mw, mh = s["mapL"][0], s["mapL"][1]
     y0 = map_y(mh)
-    draw_grid(c, 0, y0, s[kind + "L"], fn)
-    mark(c, a["L"][0], y0 + a["L"][1], ca)
+    draw_grid(c, X0, y0, s[kind + "L"], fn)
+    mark(c, X0 + a["L"][0], y0 + a["L"][1], ca)
     if L2:
-        mark(c, b["L"][0], y0 + b["L"][1], cb)
-    tx = mw + 5
+        mark(c, X0 + b["L"][0], y0 + b["L"][1], cb)
+    tx = mw + 5 + X0
     c.text(title, tx, 0, font = "5x7", color = GOLD)
     y = 9
     for lab, e, col in [(la, a, ca), (lb, b, cb)]:
@@ -368,18 +373,18 @@ def temp_map(c, ctx, kind):
         c.text(v, tx + lw + 4, y, font = "4x5", color = col)
         vw = c.text_width(v, "4x5")
         deg(c, tx + lw + 5 + vw, y, col)
-        c.text(clock(e["t"], True), 191, y, font = "4x5", color = DIM, align = "right")
-        n, nf = fit(c, e["name"], 191 - tx, ["4x5"], e.get("s"))
+        c.text(clock(e["t"], True), RX, y, font = "4x5", color = DIM, align = "right")
+        n, nf = fit(c, e["name"], RX - tx, ["4x5"], e.get("s"))
         c.text(n, tx, y + 6, font = nf, color = WHITE)
         y += 12
 
-def hi_map(c, ctx):
+def hi_map_body(c, ctx):
     temp_map(c, ctx, "hi")
 
-def lo_map(c, ctx):
+def lo_map_body(c, ctx):
     temp_map(c, ctx, "lo")
 
-def more(c, ctx):
+def more_body(c, ctx):
     s = feed(ctx)
     if s["v"] != 1:
         return no_feed(c, s)
@@ -399,38 +404,38 @@ def more(c, ctx):
     head(c, s, "MORE EXTREMES", GOLD)
     y = 11
     for lab, v, col, name, extra in rows:
-        c.text(lab, 1, y, font = "4x5", color = DIM)
+        c.text(lab, LX, y, font = "4x5", color = DIM)
         c.text(v, 46, y, font = "4x5", color = col)
         ew = c.text_width(extra, "4x5")
-        n, nf = fit(c, name, 191 - 88 - ew - 4, ["4x5"])
+        n, nf = fit(c, name, RX - 88 - ew - 4, ["4x5"])
         c.text(n, 88, y, font = nf, color = WHITE)
-        c.text(extra, 191, y, font = "4x5", color = DIM, align = "right")
+        c.text(extra, RX, y, font = "4x5", color = DIM, align = "right")
         y += 7
 
 def wx_map(c, s, title, col, grid, fn, dots, top, rows, unit, count):
     mw, mh = s["mapL"][0], s["mapL"][1]
     y0 = map_y(mh)
     if grid:
-        draw_grid(c, 0, y0, grid, fn)
+        draw_grid(c, X0, y0, grid, fn)
     else:
-        outline_map(c, s, 0, y0, True)
+        outline_map(c, s, X0, y0, True)
         for d in dots:
-            c.pixel(d[0], y0 + d[1], ramp(SNOW_RAMP, d[2]))
-    mark(c, top["L"][0], y0 + top["L"][1], col)
-    tx = mw + 5
+            c.pixel(X0 + d[0], y0 + d[1], ramp(SNOW_RAMP, d[2]))
+    mark(c, X0 + top["L"][0], y0 + top["L"][1], col)
+    tx = mw + 5 + X0
     c.text(title, tx, 0, font = "5x7", color = col)
-    c.text(count, 191, 1, font = "4x5", color = DIM, align = "right")
+    c.text(count, RX, 1, font = "4x5", color = DIM, align = "right")
     v = amt(top["v"]) + unit
     c.text(v, tx, 9, font = "5x7", color = col)
     vw = c.text_width(v, "5x7")
-    n, nf = fit(c, top["name"], 191 - tx - vw - 3, ["5x7", "4x5"], top.get("s"))
+    n, nf = fit(c, top["name"], RX - tx - vw - 3, ["5x7", "4x5"], top.get("s"))
     c.text(n, tx + vw + 3, 9 if nf == "5x7" else 10, font = nf, color = WHITE)
     y = 19
     for r in rows:
         v = amt(r["v"])
         c.text(v, tx, y, font = "4x5", color = col)
         vw = c.text_width(v, "4x5")
-        n, nf = fit(c, r["name"], 191 - tx - vw - 3, ["4x5"], r.get("s"))
+        n, nf = fit(c, r["name"], RX - tx - vw - 3, ["4x5"], r.get("s"))
         c.text(n, tx + vw + 3, y, font = nf, color = WHITE)
         y += 6
 
@@ -453,19 +458,19 @@ def none_today(c, s, lab, col, what, last):
         c.text("TODAY", 0, 24, font = "5x7", color = WHITE)
         return
     mw, mh = s["mapL"][0], s["mapL"][1]
-    outline_map(c, s, 0, map_y(mh), True)
-    tx = mw + 5
+    outline_map(c, s, X0, map_y(mh), True)
+    tx = mw + 5 + X0
     c.text(lab, tx, 0, font = "5x7", color = col)
-    c.text(s["abbr"], 191, 1, font = "4x5", color = DIM, align = "right")
+    c.text(s["abbr"], RX, 1, font = "4x5", color = DIM, align = "right")
     line = "NO " + what + " TODAY"
-    n, nf = fit(c, line, 191 - tx, ["5x7", "4x5"])
+    n, nf = fit(c, line, RX - tx, ["5x7", "4x5"])
     c.text(n, tx, 10, font = nf, color = WHITE)
     if last:
         c.text("LAST: " + date_text(last["date"], True), tx, 20, font = "4x5", color = DIM)
-        n, nf = fit(c, amt(last["v"]) + " IN " + last["name"], 191 - tx, ["4x5"])
+        n, nf = fit(c, amt(last["v"]) + " IN " + last["name"], RX - tx, ["4x5"])
         c.text(n, tx, 26, font = nf, color = col)
 
-def rain(c, ctx):
+def rain_body(c, ctx):
     s = feed(ctx)
     if s["v"] != 1:
         return no_feed(c, s)
@@ -478,7 +483,7 @@ def rain(c, ctx):
     wx_map(c, s, "RAIN TODAY", WET, s["rainL"], lambda i: ramp(RAIN_RAMP, i * 6.2 / 61.0), None,
            R[0], R[1:3], " IN", str(s["n_wet"]) + " WET")
 
-def snow(c, ctx):
+def snow_body(c, ctx):
     s = feed(ctx)
     if s["v"] != 1:
         return no_feed(c, s)
@@ -491,3 +496,44 @@ def snow(c, ctx):
     n = sn["n"]
     wx_map(c, s, "SNOW TODAY", SNOWC, None, None, sn["dotsL"], sn["top"][0], sn["top"][1:3], " IN",
            str(n) + (" REPORT" if n == 1 else " REPORTS"))
+
+# ---------- page frame ----------
+# Each page gets its own colored edge, so pages don't run together as they scroll.
+
+def frame(c, col):
+    if SMALL:
+        return
+    c.line(0, 0, 0, 31, col)
+    c.line(191, 0, 191, 31, col)
+
+def intro(c, ctx):
+    intro_body(c, ctx)
+    frame(c, GOLD)
+
+def high(c, ctx):
+    high_body(c, ctx)
+    frame(c, HOT)
+
+def low(c, ctx):
+    low_body(c, ctx)
+    frame(c, COLD)
+
+def hi_map(c, ctx):
+    hi_map_body(c, ctx)
+    frame(c, GOLD)
+
+def lo_map(c, ctx):
+    lo_map_body(c, ctx)
+    frame(c, GOLD)
+
+def more(c, ctx):
+    more_body(c, ctx)
+    frame(c, GOLD)
+
+def rain(c, ctx):
+    rain_body(c, ctx)
+    frame(c, WET)
+
+def snow(c, ctx):
+    snow_body(c, ctx)
+    frame(c, SNOWC)
