@@ -1,0 +1,26 @@
+gdn: 1
+id: ai-intelligence-top15-scroll
+version: 0.1.0
+name: AI Model Leaderboard
+author: HaydenLundin
+description: The 15 smartest AI models on the Artificial Analysis Intelligence Index, one card per model, best variant only.
+category: Science
+entry: app.star
+
+width: 192
+height: 32
+# The index only moves when Artificial Analysis benchmarks a new model, so six
+# hours is plenty -- and it keeps a free key (100 requests a day) far from its cap.
+refresh: 21600
+
+pages: [intro, ranks_1_3, ranks_4_6, ranks_7_9, ranks_10_12, ranks_13_15]
+
+inputs:
+  - key: apikey
+    type: string
+    app_input_type: api-key
+    label: Artificial Analysis API key
+    default: ""
+    help: >-
+      Free key from artificialanalysis.ai (sign in, then API key management).
+      Without one the app shows a dated DEMO snapshot.
