@@ -1,0 +1,48 @@
+# GDN app manifest (v2).
+gdn: 1
+id: aussie-sports
+version: 0.1.0
+name: Aussie Sports
+author: bryanrwinther-dexstadubs
+description: AFL, NRL and cricket on one panel, with Super Rugby as an option. Each refresh follows one sport across three pages - the live score, a fresh result or the next match with a countdown; the next three fixtures with kickoff times in your Australian or US time zone; and the latest ABC Grandstand headline for that sport. Cricket covers Australia's Tests, ODIs and T20Is as well as the Big Bash. Scores from ESPN's public feed and news from ABC Sport - no account, no API key.
+category: Sports
+entry: app.star
+
+width: 192
+height: 32
+
+# 2 minutes. Live scores cache for 60 s, and each refresh moves on to the
+# next sport you picked, so all three pages always show the same sport.
+refresh: 300
+
+pages: [scores, fixtures, news]
+
+inputs:
+  - key: sports
+    type: choice
+    app_input_type: selection
+    label: Sports
+    default: "AFL, NRL, Cricket"
+    choices: [AFL, NRL, Cricket, Super Rugby]
+    help: Pick one or more. The panel rotates through them, one sport per refresh. Cricket follows Australia's Tests, ODIs and T20Is (men's and women's) and the Big Bash, and the next Australia international always keeps a place on the fixtures page.
+  - key: timezone
+    type: choice
+    app_input_type: dropdown
+    label: Time zone
+    default: "America/New_York"
+    choices:
+      - "Australia/Sydney"
+      - "Australia/Melbourne"
+      - "Australia/Brisbane"
+      - "Australia/Adelaide"
+      - "Australia/Hobart"
+      - "Australia/Darwin"
+      - "Australia/Perth"
+      - "America/New_York"
+      - "America/Chicago"
+      - "America/Denver"
+      - "America/Phoenix"
+      - "America/Los_Angeles"
+      - "America/Anchorage"
+      - "Pacific/Honolulu"
+    help: Kickoff times and fixture dates are shown in this zone - pick a US zone to see when a match starts where you are (a 7:30pm Melbourne kickoff is 3:30am in New York). Daylight saving is handled for both countries.
