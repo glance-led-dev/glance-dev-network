@@ -1,0 +1,53 @@
+gdn: 1
+id: the-game-2027
+version: 1.2.0
+name: The Game 2027
+author: Ryan
+description: Ohio State vs Michigan kickoff countdown
+category: Sports
+entry: app.star
+width: 128
+height: 32
+refresh: 300
+pages: [main]
+inputs:
+  - key: gamedate
+    type: string
+    app_input_type: date
+    label: Game date
+    default: '2027-11-27'
+  - key: kickoff
+    type: choice
+    app_input_type: dropdown
+    label: Kickoff time (EST)
+    default: '1200'
+    choices: ['1200', '1500', '1530', '1900', '1930', '2000']
+  - key: format
+    type: choice
+    app_input_type: dropdown
+    label: Countdown format
+    default: detailed
+    choices: [detailed, days]
+  - key: accent
+    type: choice
+    app_input_type: dropdown
+    label: Countdown color
+    default: scarlet
+    choices: [scarlet, gray, white]
+  - key: message
+    type: string
+    app_input_type: free-text
+    label: Bottom message
+    default: GO BUCKS!
+  - key: header
+    type: choice
+    app_input_type: dropdown
+    label: Header style
+    default: classic
+    choices: [classic, rivalry, crossed]
+  - key: logos
+    type: choice
+    app_input_type: dropdown
+    label: Show team logos
+    default: 'on'
+    choices: ['on', 'off']
