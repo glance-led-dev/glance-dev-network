@@ -1,0 +1,12 @@
+gdn: 1
+id: the-land-scores
+version: 2.1.2
+name: Ohio Sports Live Scroll
+author: Ryan Mierau
+description: Ohio State football and Cleveland Browns, Guardians and Cavaliers scores.
+category: Sports
+entry: app.star
+width: 384
+height: 32
+refresh: 120
+pages: [main]
