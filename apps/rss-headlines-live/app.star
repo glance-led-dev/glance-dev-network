@@ -318,7 +318,7 @@ def _parse(body, limit):
     return {"items": items, "channel": channel, "is_feed": is_feed}
 
 def _load(ctx):
-    custom = (ctx.inputs.get("customurl") or "").strip()
+    custom = (ctx.inputs.get("customurl", "") or "").strip()  # blank = use the feed dropdown
     choice = ctx.inputs.get("feed") or "NPR News"
     url = ""
     label = ""

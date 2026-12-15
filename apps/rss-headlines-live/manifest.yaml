@@ -22,6 +22,7 @@ inputs:
     app_input_type: free-text
     type: string
     label: Custom feed link (optional)
+    default: ""
     help: Any RSS or Atom feed link. If filled in, it replaces the feed above.
   - key: accent
     app_input_type: dropdown
