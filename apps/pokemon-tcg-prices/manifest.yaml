@@ -1,0 +1,33 @@
+gdn: 1
+id: pokemon-tcg-prices
+version: 0.4.0
+name: Pokemon TCG Card Prices
+author: Ali Haider
+description: Watchlist of Pokemon TCG cards - one card per screen with its Cardmarket price (EUR, ungraded), 24-hour and 7-day change, plus top movers and the market's trending and falling cards.
+category: Finance
+entry: app.star
+
+# Glance LED 2 Medium: one 64x32 panel.
+width: 64
+height: 32
+
+# Prices update once a day; 300 s lets a watchlist longer than five cards
+# move on to the next five (ROTATE in app.star). The fetch is cached (TTL).
+refresh: 300
+
+pages: [card1, card2, card3, card4, card5, movers, trending, falling]
+
+inputs:
+  - key: cards
+    type: string
+    app_input_type: free-text
+    label: Cards
+    default: "275577, Sylveon VMAX 212 Evolving Skies, Charizard 4 Base Set, Umbreon V TG22, Team Rocket's Mewtwo ex 231"
+    help: "Cards to follow, separated by commas. Write each as name + card number, e.g. Umbreon V TG22. If the number exists in more than one set, add the set: Charizard 4 Base Set. A Cardmarket product id (e.g. 275577) also works. A new card shows its price a few minutes later. Leave empty for the default list."
+  - key: style
+    type: choice
+    app_input_type: dropdown
+    label: Card layout
+    options: [B, C]
+    default: C
+    help: B = one name row with a big price. C = two name rows with a smaller price.
