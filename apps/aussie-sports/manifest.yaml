@@ -13,7 +13,7 @@ height: 32
 
 # 2 minutes. Live scores cache for 60 s, and each refresh moves on to the
 # next sport you picked, so all three pages always show the same sport.
-refresh: 120
+refresh: 300
 
 pages: [scores, fixtures, news]
 
