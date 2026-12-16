@@ -1811,26 +1811,26 @@ def resume_ncaa_variants(team):
     return variants
 
 def resume_wab(html, team):
-    # NCAA WAB is wins above bubble, not its rank. Only a dated 2026-27
-    # table may populate this season's box; footer years do not count.
+    # Use the NCAA's explicit rank column, not the signed WAB value.
     if "Through Games" not in html or "<table" not in html: return {}
     stamp = resume_text(html.split("Through Games")[1].split("<")[0]).upper()
     if resume_source_season(stamp) != "26-27": return {}
     variants = resume_ncaa_variants(team)
     table = html.split("<table")[1].split("</table>")[0]
     headers = [resume_text(cell.split("</th>")[0]).upper() for cell in table.split("<th")[1:] if "</th>" in cell]
-    if "SCHOOL" not in headers or "WAB" not in headers: return {}
+    for heading in ["SCHOOL", "RANK", "WAB"]:
+        if len([h for h in headers if h == heading]) != 1: return {}
     school_column = headers.index("SCHOOL")
-    wab_column = headers.index("WAB")
+    wab_column = headers.index("RANK")
+    rank = ""
     for row in table.split("<tr"):
         cells = [resume_text(cell.split("</td>")[0]) for cell in row.split("<td")[1:]]
         if len(cells) <= max(school_column, wab_column): continue
         if resume_normalize(cells[school_column]) not in variants: continue
-        value = cells[wab_column].replace("−", "-").replace("&minus;", "-").strip()
-        digits = value[1:] if value.startswith("-") or value.startswith("+") else value
-        if len(value) > 7 or digits.count(".") > 1 or not digits.replace(".", "").isdigit(): return {}
-        return {"WAB": value, "_WAB_SEASON": "26-27", "_WAB_ASOF": stamp, "_WAB_SOURCE": "NCAA", "_WAB_SCHOOL": cells[school_column]}
-    return {}
+        value = cells[wab_column]
+        if rank or not valid_resume_metric("SOR", value): return {}
+        rank = value
+    return {"WAB": "#" + rank} if rank else {}
 
 def resume_csv_row(line):
     cells, cell, quoted, skip = [], "", False, False
@@ -1936,15 +1936,13 @@ def saved_team_resume(snapshot, team):
     # stateless renderer. Missing/malformed fields can still try their source.
     if type(snapshot) != "dict" or snapshot.get("season") != "2026-27": return {}
     result = {}
-    for field, source in [["SOR", "ESPN"], ["WAB", "NCAA"]]:
+    # Existing saved WAB rows contain signed wins, not ranks.
+    for field, source in [["SOR", "ESPN"]]:
         table = snapshot.get(field)
         if type(table) != "dict" or table.get("source") != source: continue
         rows = table.get("teams")
         if type(rows) != "dict": continue
-        if field == "WAB":
-            date = table.get("as_of", "")
-            if not projection_date_label(date) or resume_source_season(date) != "26-27": continue
-        keys = [RESUME_TEAM_IDS.get(team, "")] if field == "SOR" else resume_ncaa_variants(team)
+        keys = [RESUME_TEAM_IDS.get(team, "")]
         matches = []
         for key in keys:
             entry = rows.get(key)
