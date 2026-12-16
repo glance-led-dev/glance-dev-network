@@ -1,9 +1,9 @@
 gdn: 1
 id: weather-unrolled
-version: 0.1.0
+version: 0.2.0
 name: Weather Unrolled
 author: scottkle
-description: "The next 24 hours drawn as one moving scene for a U.S. ZIP code. An opening card gives the high, low and the headline, then the sky moves from night to dawn to day with clouds, rain and snow by chance, wind, fog, the real moon, snow and ice totals, and Weather Service alerts in their official colors. From the National Weather Service. No API key."
+description: "The next 24 hours drawn as one moving scene for a U.S. ZIP code. An opening card gives the high, low and the headline, then the sky moves from night to dawn to day with clouds, rain and snow by chance, wind, fog, the real moon, snow and ice totals, and Weather Service alerts in their official colors. Holiday lights in December and fireworks at midnight on New Year's Eve. From the National Weather Service. No API key."
 category: Weather
 entry: app.star
 

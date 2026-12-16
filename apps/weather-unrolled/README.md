@@ -36,6 +36,8 @@ The next 24 hours drawn as one moving scene. The Scroll's own motion is the time
 
 Leaves, bare branches and snow on the ground follow the season for your location, so a winter scene in Phoenix stays green while Minneapolis is white.
 
+**Holidays.** From December 1 through January 6, colored lights line the rooftops after dark and the pine trees stay lit all night. On New Year's Eve, fireworks fill the sky from 11 PM to 1 AM around MIDNIGHT. Both follow your local date, come back every year and appear on the timeline ahead of time, so the fireworks scroll by during the day on December 31.
+
 ## Sample scenes
 
 These two use made-up weather on a real town, to show what storms look like:
@@ -64,6 +66,14 @@ Instead of a blank or broken display, the app shows a clear card with what to do
 - NO FORECAST FOR THIS ZIP: the Weather Service has no forecast grid there. Try a nearby ZIP code.
 - WEATHER SERVICE IS DOWN, TOWN LOOKUP IS DOWN or FORECAST RUNNING LATE: nothing to fix. The app tries again on its own.
 - If the newest forecast is more than 6 hours old, the card says FORECAST FROM and the time, so you know the picture may be stale.
+
+## What's new in 0.2.0
+
+- **Holiday lights.** From December 1 through January 6, colored bulbs line the rooftops after dark and the pine trees stay lit all night.
+- **New Year's fireworks.** Fireworks fill the sky from 11 PM to 1 AM around MIDNIGHT on New Year's Eve, and scroll by on the timeline during the day on December 31.
+- **Easier-to-read MIDNIGHT.** When an alert changes color partway through the word, MIDNIGHT now sits on one patch of the more serious alert's color instead of being split between two.
+
+Both holiday touches follow your local date and return every year. The rest of the scene is unchanged.
 
 ## Limits
 
