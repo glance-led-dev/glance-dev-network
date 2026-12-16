@@ -1430,6 +1430,7 @@ def draw_piece(c, fc, off, gx, name, salt, sea):
     # Snow settles on roofs, pines and hilltops once half an inch has fallen.
     if snow_at(fc, mid) >= 12.0 and (name != "TREE" and name != "ROUND"):
         c.bitmap(sp["cap"], x, y, snow_color(fc, mid))
+    draw_lights(c, fc, x, y, mid, name, salt)
 
 def draw_land(c, fc, off):
     sea = season(fc)
@@ -1459,6 +1460,105 @@ def draw_land(c, fc, off):
         deep.append(q565(dim_to_bg(snow_color(fc, gx), k)) if sn >= 50.0 else BG)
     runs(c, off, GROUND_Y, GROUND_Y, ground)
     runs(c, off, GROUND_Y - 1, GROUND_Y - 1, deep)
+
+# ------------------------------------------------------------ holidays
+#
+# Every holiday touch follows the local date of the hour it is drawn on, so
+# it repeats every year with no dates to update, and it shows up on the
+# timeline the day before.
+#   Holiday lights: December 1 through January 6. Red, green, gold and blue
+#     bulbs along the house, barn and church rooflines from dusk to midnight
+#     (about a third come back on from 5 AM until light) and on the pines all
+#     night. Nothing in daylight. No religious symbols.
+#   New Year's fireworks: the two dark hours around MIDNIGHT, 11 PM on
+#     December 31 to 1 AM on January 1.
+
+BULBS = [(232, 44, 44), (52, 200, 84), (252, 196, 56), (64, 120, 255)]
+# [x, y, bulb color] on the PINE art, from the tip down.
+PINE_BULBS = [[2, 0, 2], [1, 2, 0], [3, 3, 3], [0, 4, 1], [4, 4, 0], [2, 4, 2]]
+
+def local_ymd(fc, t):
+    """[year, month, day] in the forecast's own time zone for unix t."""
+    return civil_from_days((t + utc_offset(t, fc["rule"])) // 86400)
+
+def hour_of(fc, gx):
+    return fc["hours"][clamp(gx // PX_PER_HOUR, 0, HOURS - 1)]
+
+def lights_season(fc, gx):
+    d = local_ymd(fc, hour_of(fc, gx)["t"])
+    return d[1] == 12 or (d[1] == 1 and d[2] <= 6)
+
+def lights_on(fc, gx, name, salt):
+    if not lights_season(fc, gx) or at_x(fc, "sun", gx) > -2.0:
+        return False
+    if name == "PINE":
+        return True
+    hr = hour_of(fc, gx)["hour"]
+    if hr >= 16:
+        return True
+    if hr >= 5 and hr <= 8:
+        return rand(salt * 17 + 3) % 3 == 0
+    return False
+
+def draw_lights(c, fc, x, y, gx, name, salt):
+    """Bulbs on one skyline piece (x, y: its top left on this page), drawn
+    as one layer per bulb color."""
+    if name not in ["PINE", "HOUSE", "BARN", "CHURCH"] or not lights_on(fc, gx, name, salt):
+        return
+    sp = SPRITES[name]
+    w = sp["w"]
+    h = sp["h"]
+    layers = [[[0] * w for _ in range(h)] for _ in range(4)]
+    if name == "PINE":
+        for b in PINE_BULBS:
+            layers[b[2]][b[1]][b[0]] = 1
+    else:
+        cap = sp["cap"]
+        for xx in range(w):
+            for yy in range(h):
+                if cap[yy][xx] == 1:
+                    # The church's lights start below the steeple.
+                    if not (name == "CHURCH" and yy < 4):
+                        layers[(xx + salt) % 4][yy][xx] = 1
+                    break
+    for k in range(4):
+        c.bitmap(layers[k], x, y, q565(BULBS[k]))
+
+FIREWORK_ART = {
+    "BURST": ["#..#..#", ".#.#.#.", "..#.#..", "###c###", "..#.#..", ".#.#.#.", "#..#..#"],
+    "SPARK": ["#.#.#", ".#.#.", "#.c.#", ".#.#.", "#.#.#"],
+}
+FIREWORK_COLORS = [(255, 200, 60), (236, 240, 255), (255, 120, 210), (90, 200, 255)]
+
+def new_year_hour(fc, i):
+    h = fc["hours"][i]
+    d = local_ymd(fc, h["t"])
+    return (d[1] == 12 and d[2] == 31 and h["hour"] == 23) or (d[1] == 1 and d[2] == 1 and h["hour"] == 0)
+
+def draw_fireworks(c, fc, off, moon):
+    """Three bursts in each New Year's hour, in front of the clouds (so
+    overcast does not hide them) and behind rain, snow and labels."""
+    for i in range(HOURS):
+        if not new_year_hour(fc, i):
+            continue
+        gx0 = i * PX_PER_HOUR
+        r = rand(fc["hours"][i]["t"] // 3600 * 31 + 7)
+        for k in range(3):
+            rr = rand(r + k * 59)
+            name = "BURST" if (k + i) % 2 == 0 else "SPARK"
+            art = FIREWORK_ART[name]
+            w = len(art[0])
+            gx = gx0 + 1 + k * 8
+            y = SKY_TOP + 1 + (rr // 8) % 5
+            if gx + w > END_X - FADE_W or not visible(gx, w, off):
+                continue
+            # Keep clear of the moon.
+            if moon != None and gx <= moon[0] + 8 and gx + w >= moon[0] - 8:
+                continue
+            col = FIREWORK_COLORS[(k + rr) % 4]
+            for ch in ["#", "c"]:
+                bm = [[1 if row[xx] == ch else 0 for xx in range(w)] for row in art]
+                c.bitmap(bm, gx - off, y, q565(col if ch == "#" else (255, 255, 255)))
 
 # ---------------------------------------------------------------- sun
 
@@ -1878,7 +1978,21 @@ def draw_strip(c, fc, off):
             c.line(gx - off, 0, gx - off, 6, strip_ink(fc, i, TICK))
         tx = clear_of_joins(gx + 2, w)
         if tx >= off and tx < off + PAGE_W:
-            ink = strip_ink(fc, clamp(tx // PX_PER_HOUR, 0, HOURS - 1), NOW_TEXT if i == 0 else STRIP_TEXT)
+            i0 = clamp(tx // PX_PER_HOUR, 0, HOURS - 1)
+            i1 = clamp((tx + w) // PX_PER_HOUR, 0, HOURS - 1)
+            ink = strip_ink(fc, i0, NOW_TEXT if i == 0 else STRIP_TEXT)
+            if alert_at(fc, i0) != alert_at(fc, i1):
+                # A long word (MIDNIGHT) can run past the end of its hour
+                # into a different alert color. It sits on one small plate
+                # in the more serious of the two, so it reads as one word
+                # in one color and an alert never looks like it starts late.
+                m = None
+                for a in fc["alerts"]:
+                    if a["hours"][i0] or a["hours"][i1]:
+                        m = a
+                        break
+                c.rect(tx - off - 1, 0, tx - off + w, 5, fill = q565(hex_rgb(m["fill"])))
+                ink = hex_rgb(m["text"])
             c.text(word, tx - off, 1, font = "4x5", color = ink)
 
 # ---------------------------------------------------- temperature band
@@ -2309,6 +2423,7 @@ def scroll_page(c, ctx, page):
     draw_sun(c, fc, off)
     draw_far_precip(c, fc, off)
     draw_clouds(c, fc, off)
+    draw_fireworks(c, fc, off, moon)
     draw_lightning(c, fc, off)
     draw_near_precip(c, fc, off)
     draw_wind(c, fc, off)
