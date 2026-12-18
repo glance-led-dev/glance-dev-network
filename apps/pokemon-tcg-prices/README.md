@@ -16,13 +16,14 @@ day. No account or API key is needed.
 ## Choosing your cards
 
 Open the app's settings in the Glance phone app and fill in **Cards**: up to 15
-cards, separated by commas. Write each card as its name and card number:
+cards, separated by semicolons (`;`). Write each card as its name and card number:
 
-    Umbreon V TG22, Sylveon VMAX 212 Evolving Skies, Charizard 4 Base Set
+    Umbreon V TG22; Sylveon VMAX 212 Evolving Skies; Charizard 4 Base Set
 
 - If the same number exists in more than one set, add the set name
   (`Charizard 4 Base Set`).
-- A Cardmarket product id also works (`275577`).
+- A Cardmarket product id also works (`275577`). Ids are short, which helps
+  when a long list no longer fits in the field.
 - Only single cards are supported, not sealed products.
 - Leave the field empty to see the default list.
 
