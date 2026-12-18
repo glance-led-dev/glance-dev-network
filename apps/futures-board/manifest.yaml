@@ -1,0 +1,31 @@
+gdn: 1
+id: futures-board
+version: 0.1.0
+name: Futures Board
+author: strict9dotE
+description: Two futures contracts (ES and CL by default), one per page - front-month price, the day's percent move and the move in points. Free Yahoo Finance feed, no key needed, quotes delayed.
+category: Finance
+entry: app.star
+
+width: 64
+height: 32
+# Five minutes, and the fetch ttl in app.star matches (TTL = 300).
+refresh: 300
+
+pages: [first, second]
+
+inputs:
+  - key: contractone
+    type: choice
+    app_input_type: dropdown
+    label: First contract
+    default: "ES"
+    help: Shown on the first page. Front-month continuous contract.
+    choices: ["ES", "NQ", "YM", "RTY", "CL", "NG", "GC", "SI", "HG", "ZN", "ZB", "6E", "BTC"]
+  - key: contracttwo
+    type: choice
+    app_input_type: dropdown
+    label: Second contract
+    default: "CL"
+    help: Shown on the second page. Front-month continuous contract.
+    choices: ["ES", "NQ", "YM", "RTY", "CL", "NG", "GC", "SI", "HG", "ZN", "ZB", "6E", "BTC"]
