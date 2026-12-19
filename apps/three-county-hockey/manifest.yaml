@@ -1,0 +1,47 @@
+gdn: 1
+id: three-county-hockey
+version: 1.0.0
+name: Three County Hockey
+author: DustinS-TS
+category: Sports
+description: U11 Local League schedule, posted results, and team standings.
+entry: app.star
+width: 192
+height: 32
+refresh: 900
+pages: [matchup, review, standings, tournaments]
+assets: [eagle-head.png]
+inputs:
+  - key: team
+    type: choice
+    app_input_type: dropdown
+    label: Three County U11 team
+    help: Select a team from either 2026-27 Three County U11 division.
+    default: Ennismore Eagles White
+    choices:
+      - Brock Township Wild Green
+      - Brock Township Wild Red
+      - Brock Township Wild White
+      - Durham Crusaders Blue
+      - Durham Crusaders Green
+      - Ennismore Eagles Green
+      - Ennismore Eagles White
+      - Highland Storm
+      - Kawartha Coyotes
+      - Lindsay Muskies Teal
+      - Manvers Mustangs Black
+      - Manvers Mustangs Red
+      - Manvers Mustangs White
+      - Mariposa Lightning
+      - Millbrook Stars Green
+      - Millbrook Stars White
+      - Orono Leafs Blue
+      - Orono Leafs White
+      - Sturgeon Lake Thunder Red
+      - Sturgeon Lake Thunder White
+      - Woodville Hurricanes
+  - key: teamlink
+    type: string
+    app_input_type: free-text
+    label: Team page URL (optional)
+    help: Paste a public team page from a supported club to override the dropdown.
