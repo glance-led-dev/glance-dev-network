@@ -1,0 +1,19 @@
+gdn: 1
+id: slate-club
+name: Slate Club
+version: 1.0.0
+author: Slate Club
+description: Display your own Slate Club combo progress and each selection with a private, revocable pairing key.
+category: Sports
+entry: app.star
+width: 192
+height: 32
+refresh: 300
+pages: [frame1, frame2, frame3, frame4, frame5, frame6, frame7, frame8]
+inputs:
+  - key: apikey
+    type: string
+    app_input_type: api-key
+    label: Slate Club pairing key
+    help: Open The Board in Slate Club, choose Connect GLANCE, and paste your individual key. Revoke it there at any time.
+    default: ""
