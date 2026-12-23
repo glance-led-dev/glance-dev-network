@@ -1,0 +1,18 @@
+gdn: 1
+id: ksedits67
+version: 0.1.0
+name: "Ksedits67"
+author: "your-name"
+description: A new Glance app.
+category: Lifestyle
+entry: app.star
+width: 128
+height: 32
+refresh: 900
+pages: [main]
+inputs:
+  - key: setting1
+    type: string
+    app_input_type: free-text
+    label: "Setting 1"
+    default: ""
