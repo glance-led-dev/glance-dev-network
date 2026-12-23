@@ -674,14 +674,15 @@ def weather_bg(c, code, is_day, cover, bolt_x):
                 h = _hash(i + 7)
                 c.pixel(h % 192, (h // 192) % 10, "#3C3C50")
     elif k == "cloudy":
-        # A low, dark ceiling: a lumpy cloud deck along the top over a
-        # darker sky, so the gray cloud icon still stands off it.
+        # A low, even overcast filling the whole page (no fade to black at
+        # the bottom), with a lumpy cloud deck along the top; kept dark so
+        # the gray cloud icon still stands off it.
         if is_day:
-            _grad(c, [18, 20, 26], [8, 9, 12])
-            deck = "#23262E"
+            _grad(c, [18, 20, 26], [22, 24, 30])
+            deck = "#2A2D36"
         else:
-            _grad(c, [10, 10, 14], [3, 3, 5])
-            deck = "#15161B"
+            _grad(c, [10, 10, 14], [13, 13, 18])
+            deck = "#1A1B21"
         for x in range(192):
             h = _hash(x // 6 + 900)
             c.line(x, 0, x, 1 + h % 3, deck)
