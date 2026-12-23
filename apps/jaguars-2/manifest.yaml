@@ -1,0 +1,14 @@
+gdn: 1
+id: jaguars-2
+version: 0.1.0
+name: "Jacksonville Jaguars"
+author: "Cooper"
+description: Jacksonville Jaguars logo for Glance LED.
+category: Sports
+entry: app.star
+width: 64
+height: 32
+refresh: 300
+pages: [main]
+assets:
+  - jacksonville-jaguars-logo-1995-1998.png
