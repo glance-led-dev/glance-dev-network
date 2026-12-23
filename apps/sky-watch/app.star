@@ -392,6 +392,8 @@ def airport_for(p, aps):
     rt = p.get("route")
     if p["kind"] == "AIRLINE" and rt != None and rt["from"] != "" and rt["to"] != "":
         return None
+    if p["kind"] == "AIRLINE" and rt != None and ((p["rate"] <= -300 and rt["to"] != "") or (p["rate"] >= 300 and rt["from"] != "")):
+        return None
     trk = heading_deg(p)
     best = None
     for a in aps:
@@ -710,7 +712,10 @@ def route_text(c, p, w, fonts):
     if rt == None:
         if p["kind"] == "AIRLINE":
             bound = ["NORTHBOUND", "EASTBOUND", "SOUTHBOUND", "WESTBOUND"][int((heading_deg(p) + 45.0) // 90.0) % 4]
-            return fit(c, bound + "  " + short_type(p), fonts, w)
+            for t in [bound + "  " + short_type(p), bound + " " + short_type(p), short_type(p) + " " + bound[:-5]]:
+                if tw(c, t, fonts[0]) <= w:
+                    return t, fonts[0]
+            return fit(c, bound + " " + short_type(p), fonts, w)
         return fit(c, what_of(p), fonts, w)
     full = rt["from"] + " TO " + rt["to"]
     for f in fonts:
@@ -955,13 +960,16 @@ def flying_over(c, ctx):
     for i, p in enumerate(ps):
         y = 9 + i * 8
         mini_arrow(c, 185, y + 3, p, SKY)
-        col2 = min(74, max(64, 2 + max([tw(c, name_of(q), "4x5") for q in ps]) + 5))
+        col2 = min(74, 2 + max([tw(c, name_of(q), "4x5") for q in ps]) + 5)
         n, f = fit(c, name_of(p), ["4x5"], col2 - 6)
         c.text(n, 2, y + 1, font = f, color = SKY)
+        rel = str(max(1, int(p["now_mi"] + 0.5))) + " " + ["N", "NE", "E", "SE", "S", "SW", "W", "NW"][int((math.degrees(math.atan2(p["x"], p["y"])) + 382.5) // 45) % 8]
+        c.text(rel, 178, y + 1, font = "4x5", color = GRAY, align = "right")
+        rw = 178 - col2 - tw(c, rel, "4x5") - 6
         if p.get("route") != None:
-            draw_route(c, p, col2, y, 178 - col2, ["4x5"], WHITE)
+            draw_route(c, p, col2, y, rw, ["4x5"], WHITE)
         else:
-            rt, f = route_text(c, p, 178 - col2, ["4x5"])
+            rt, f = route_text(c, p, rw, ["4x5"])
             c.text(rt, col2, y + 1, font = f, color = WHITE)
     frame(c, SKY)
 
@@ -1089,19 +1097,29 @@ def sky_now(c, ctx):
         return
     ps = s["planes"]
     header(c, "IN YOUR SKY NOW", SKY, str(len(ps)) + " AIRCRAFT WITHIN " + str(RADIUS_MI) + " MI")
-    x = 2
-    shown = 0
-    for k, lab in [("AIRLINE", "AIRLINE"), ("SMALL", "SMALL"), ("BIZJET", "BIZ JET"), ("MIL", "MILITARY"), ("HELI", "HELI")]:
-        n = len([p for p in ps if p["kind"] == k])
-        if n == 0:
-            continue
-        need = tw(c, str(n), "7x10") + 2 + tw(c, lab, "4x5")
-        if x + need > 189:
+    # every kind in the sky gets its count: full labels if they fit, then tighter, shorter, smaller numbers
+    kinds = [(k, len([p for p in ps if p["kind"] == k])) for k in ["AIRLINE", "SMALL", "BIZJET", "MIL", "HELI"]]
+    kinds = [kn for kn in kinds if kn[1] > 0]
+    full = {"AIRLINE": "AIRLINE", "SMALL": "SMALL", "BIZJET": "BIZ JET", "MIL": "MILITARY", "HELI": "HELI"}
+    short = {"AIRLINE": "AIRLINE", "SMALL": "SMALL", "BIZJET": "BIZJET", "MIL": "MIL", "HELI": "HELI"}
+    tiny = {"AIRLINE": "AIRLINE", "SMALL": "SMALL", "BIZJET": "BIZ", "MIL": "MIL", "HELI": "HELI"}
+    tiers = [(full, 7, "7x10"), (full, 4, "7x10"), (short, 4, "7x10"), (tiny, 3, "7x10"), (tiny, 3, "5x7")]
+    labs, gap, nf = tiers[-1]
+    for lb, g, f in tiers:
+        total = g * (len(kinds) - 1)
+        for k, n in kinds:
+            total += tw(c, str(n), f) + 2 + tw(c, lb[k], "4x5")
+        if 2 + total <= 188:
+            labs, gap, nf = lb, g, f
             break
-        c.text(str(n), x, 10, font = "7x10", color = KIND_COL[k])
-        c.text(lab, x + tw(c, str(n), "7x10") + 2, 13, font = "4x5", color = SOFT)
-        x += need + 7
-        shown += 1
+    x = 2
+    for k, n in kinds:
+        need = tw(c, str(n), nf) + 2 + tw(c, labs[k], "4x5")
+        if x + need > 188:
+            break
+        c.text(str(n), x, 10 if nf == "7x10" else 11, font = nf, color = KIND_COL[k])
+        c.text(labs[k], x + tw(c, str(n), nf) + 2, 13, font = "4x5", color = SOFT)
+        x += need + gap
     if len(ps) == 0:
         c.text("A QUIET SKY", 2, 12, font = "5x7", color = SOFT)
     # which way most of the traffic is
