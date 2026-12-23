@@ -2,17 +2,17 @@ gdn: 1
 
 id: tennessee-hs-sports-scores
 version: "1.0.0"
-name: Tennessee HS Sports Scores
+name: Tennessee High School Football
 author: Justin Morrison
-description: Tennessee high school football, basketball, baseball and softball scores. Pick a region to follow one district.
+description: Statewide Tennessee high school football scores and schedules.
 category: Sports
 entry: app.star
 
 width: 128
 height: 32
-refresh: 300
+refresh: 120
 
-pages: [main]
+pages: [main, today_games, top25, standings]
 
 assets:
   - adamsville.png
@@ -33,6 +33,7 @@ assets:
   - cane_ridge.png
   - cannon_co.png
   - chattanooga_prep.png
+  - cumberland_co.png
   - cheatham_co.png
   - cherokee.png
   - christian_brothers.png
@@ -250,6 +251,7 @@ assets:
   - carter.png
   - cascade.png
   - centennial.png
+  - central_magnet.png
   - chattanooga_central.png
   - chattanooga_christian.png
   - chester_co.png
@@ -304,6 +306,7 @@ assets:
   - lavergne.png
   - lenoir_city.png
   - lewis_co.png
+  - lighthouse_christian.png
   - lipscomb_academy.png
   - lookout_valley.png
   - loretto.png
@@ -363,7 +366,7 @@ assets:
   - glencliff.png
   - warren_co.png
 
-  - clarkrange.jpg
+  - clarkrange.png
   - van_buren_co.jpg
   - apostolic_christian.png
   - berean_christian.png
@@ -387,6 +390,12 @@ assets:
   - valor_college_prep.png
   - washburn.png
   - pickett_co.png
+  - howard.jpg
+  - hume_fogg.png
+  - kings_academy.jpg
+  - liberty_magnet.jpg
+  - tri_cities_christian.png
+  - zion_christian.jpg
 inputs:
   - key: sport
     type: choice
@@ -402,7 +411,7 @@ inputs:
   - key: region
     type: choice
     app_input_type: dropdown
-    label: Region (sets the sport)
+    label: Region / Division
     default: "ALL REGIONS"
     choices:
       - "ALL REGIONS"
@@ -1127,3 +1136,19 @@ inputs:
       - "YORK INSTITUTE"
 
 
+  - key: classification
+    type: choice
+    app_input_type: dropdown
+    label: Classification
+    default: "ALL CLASSES"
+    choices:
+      - "ALL CLASSES"
+      - "1A"
+      - "2A"
+      - "3A"
+      - "4A"
+      - "5A"
+      - "6A"
+      - "Division II-A"
+      - "Division II-AA"
+      - "Division II-AAA"
