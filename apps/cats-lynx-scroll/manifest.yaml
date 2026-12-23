@@ -1,0 +1,90 @@
+gdn: 1
+id: cats-lynx-scroll
+version: 0.1.0
+name: CATS LYNX Trains (Charlotte)
+author: HaydenLundin
+description: Live LYNX Blue Line and CityLYNX Gold Line trains at your Charlotte station - the next arrivals in minutes, a live map of every train on the line, and CATS rail alerts. Straight from CATS's open realtime feed, no key.
+category: Transportation
+entry: app.star
+
+width: 192
+height: 32
+# CATS's vehicle feed moves every ~20 s. 60 s, the minimum, because a frame
+# doesn't count down while it's up (see the README).
+refresh: 60
+
+pages: [next_train, line_map, trains, service]
+
+inputs:
+  - key: station
+    type: choice
+    app_input_type: dropdown
+    label: Station
+    default: "CTC/ARENA (BLUE)"
+    help: Your LYNX stop. Blue Line stations are listed south to north, Gold Line stops east to west. CTC/ARENA appears once per line because the two platforms are separate stops.
+    choices:
+      # ---- BEGIN GENERATED STATIONS ----
+      - "I-485/SOUTH BLVD (BLUE)"
+      - "SHARON RD WEST (BLUE)"
+      - "ARROWOOD (BLUE)"
+      - "ARCHDALE (BLUE)"
+      - "TYVOLA (BLUE)"
+      - "WOODLAWN (BLUE)"
+      - "SCALEYBARK (BLUE)"
+      - "NEW BERN (BLUE)"
+      - "EAST/WEST BLVD (BLUE)"
+      - "BLAND ST (BLUE)"
+      - "CARSON (BLUE)"
+      - "BROOKLYN VILLAGE (BLUE)"
+      - "3RD ST/CONV CTR (BLUE)"
+      - "CTC/ARENA (BLUE)"
+      - "7TH ST (BLUE)"
+      - "9TH ST (BLUE)"
+      - "PARKWOOD (BLUE)"
+      - "25TH ST (BLUE)"
+      - "36TH ST (BLUE)"
+      - "SUGAR CREEK (BLUE)"
+      - "OLD CONCORD RD (BLUE)"
+      - "TOM HUNTER (BLUE)"
+      - "UNIVERSITY CITY BLVD (BLUE)"
+      - "MCCULLOUGH (BLUE)"
+      - "JW CLAY BLVD (BLUE)"
+      - "UNC CHARLOTTE (BLUE)"
+      - "SUNNYSIDE (GOLD)"
+      - "HAWTHORNE/8TH (GOLD)"
+      - "HAWTHORNE/5TH (GOLD)"
+      - "ELIZABETH/HAWTHORNE (GOLD)"
+      - "CPCC (GOLD)"
+      - "MCDOWELL (GOLD)"
+      - "DAVIDSON (GOLD)"
+      - "CTC/ARENA (GOLD)"
+      - "TRYON ST (GOLD)"
+      - "MINT ST (GOLD)"
+      - "GATEWAY STATION (GOLD)"
+      - "JOHNSON/WALES (GOLD)"
+      - "IRWIN AVE (GOLD)"
+      - "WESLEY HEIGHTS (GOLD)"
+      - "BRUNS AVE (GOLD)"
+      - "JOHNSON C SMITH (GOLD)"
+      - "FRENCH ST (GOLD)"
+      # ---- END GENERATED STATIONS ----
+  - key: direction
+    type: choice
+    app_input_type: dropdown
+    label: Direction
+    default: "BOTH"
+    help: "Blue Line: NORTH is toward UNC Charlotte, SOUTH toward I-485/South Blvd. Gold Line: WEST is toward French St, EAST toward Sunnyside. BOTH shows whichever train is next."
+    choices:
+      - "BOTH"
+      - "NORTH / WEST"
+      - "SOUTH / EAST"
+  - key: view
+    type: choice
+    app_input_type: dropdown
+    label: View
+    default: "MY STATION"
+    help: "MY STATION: the next trains to your station, a map, the trains on their way, and alerts. WHOLE BLUE LINE / WHOLE GOLD LINE: no home station - the line's live map, then every train each way with the stop it is at or heading to."
+    choices:
+      - "MY STATION"
+      - "WHOLE BLUE LINE"
+      - "WHOLE GOLD LINE"
