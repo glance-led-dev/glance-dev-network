@@ -1,0 +1,32 @@
+gdn: 1
+id: will-it-rain
+version: 1.3.1
+name: Will It Rain?
+author: Whit McGhee
+description: One plain-word answer from your local National Weather Service office - NO, UNLIKELY, MAYBE, LIKELY or YES - each in its own color, beside a picture of the forecast, under a bar showing your ZIP code and the day. Asks about snow when snow is in the forecast. After 6 PM it answers for tonight or tomorrow. Free NWS data, no API key.
+category: Weather
+entry: app.star
+
+width: 64
+height: 32
+# NWS offices update forecasts a few times a day, more often when weather is
+# changing. 1800 s is inside the guideline weather cadence (900-1800); the
+# forecast fetch's ttl_seconds (FORECAST_TTL in app.star) matches.
+refresh: 1800
+
+pages: [main]
+
+inputs:
+  - key: zip
+    type: string
+    app_input_type: free-text
+    label: ZIP code
+    default: "30303"
+    help: Your 5-digit US ZIP code. The forecast comes from the National Weather Service office that covers it, and the ZIP shows in the bar at the top.
+  - key: evening
+    type: choice
+    app_input_type: dropdown
+    label: After 6 PM, show
+    default: "TONIGHT"
+    choices: ["TONIGHT", "TOMORROW"]
+    help: Once the daytime forecast is over, answer for tonight or for tomorrow (the bar then shows the weekday, like THU). After midnight it always answers for the coming day.
