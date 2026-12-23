@@ -1,0 +1,34 @@
+gdn: 1
+id: parcel-arrivals
+version: 0.1.0
+name: Parcel Arrivals
+author: twshelby-kc
+description: Packages arriving today from your Parcel app account, with delivery windows, out-for-delivery and delivered status.
+category: Lifestyle
+entry: app.star
+
+# 192x32 (SCROLL)
+width: 192
+height: 32
+
+# Parcel allows 20 reads an hour per key. 900 s uses 4 of them.
+# Keep in step with TTL in app.star.
+refresh: 900
+
+pages: [today]
+
+inputs:
+  - key: apikey
+    type: string
+    app_input_type: api-key
+    label: Parcel API key
+    default: ""
+    help: Needs Parcel Premium. Create a key at web.parcelapp.net. Leave blank to see sample packages labelled DEMO.
+  - key: timezone
+    type: string
+    app_input_type: dropdown
+    label: Time zone
+    default: "US EASTERN"
+    choices: ["US EASTERN", "US CENTRAL", "US MOUNTAIN", "US ARIZONA", "US PACIFIC", "US ALASKA", "US HAWAII", "UK", "CENTRAL EUROPE", "EASTERN EUROPE", "INDIA", "SINGAPORE", "JAPAN", "SYDNEY"]
+    options: ["US EASTERN", "US CENTRAL", "US MOUNTAIN", "US ARIZONA", "US PACIFIC", "US ALASKA", "US HAWAII", "UK", "CENTRAL EUROPE", "EASTERN EUROPE", "INDIA", "SINGAPORE", "JAPAN", "SYDNEY"]
+    help: Decides when today starts and ends. Daylight saving is automatic.
