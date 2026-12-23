@@ -8,7 +8,8 @@
 # a small summary built once a day by a GitHub Action from Cardmarket's free
 # price guide (EUR, ungraded "trend" price). The app does one cached http.get
 # per render. The watchlist is the "Cards" setting, typed on the phone:
-# "UMBREON V TG22, CHARIZARD 4 BASE SET". A card typed for the first time
+# "UMBREON V TG22; CHARIZARD 4 BASE SET" (semicolons: the phone app cuts
+# a free-text value at the first comma). A card typed for the first time
 # shows "ADDING CARD" until the job has looked it up (a few minutes when the
 # Worker can start the job, else the next morning).
 
