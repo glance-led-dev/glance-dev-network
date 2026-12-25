@@ -1,0 +1,25 @@
+gdn: 1
+id: wdw-wait-ticker-scroll
+version: 0.1.0
+name: WDW Wait Ticker (Scroll)
+author: EvanGribar
+description: Live Walt Disney World standby waits, three rides a screen, from ThemeParks.wiki.
+category: Lifestyle
+entry: app.star
+width: 192
+height: 32
+refresh: 300
+pages: [p1, p2, p3, p4, p5, p6, p7, p8]
+inputs:
+  - key: park
+    type: choice
+    app_input_type: dropdown
+    label: Park
+    default: ALL PARKS
+    choices: [ALL PARKS, MAGIC KINGDOM, EPCOT, HOLLYWOOD STUDIOS, ANIMAL KINGDOM]
+  - key: order
+    type: choice
+    app_input_type: dropdown
+    label: Order
+    default: LONGEST FIRST
+    choices: [LONGEST FIRST, SHORTEST FIRST]
