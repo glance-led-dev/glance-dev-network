@@ -1,10 +1,10 @@
 gdn: 1
 id: three-county-hockey
-version: 1.0.0
+version: 1.0.1
 name: Three County Hockey
 author: DustinS-TS
 category: Sports
-description: U11 Local League schedule, posted results, and team standings.
+description: U11 Local League schedule, posted results, standings and optional tournament results.
 entry: app.star
 width: 192
 height: 32
@@ -45,3 +45,8 @@ inputs:
     app_input_type: free-text
     label: Team page URL (optional)
     help: Paste a public team page from a supported club to override the dropdown.
+  - key: tournamentlink
+    type: string
+    app_input_type: free-text
+    label: Tournament website or team page (optional)
+    help: Paste the organizer tournament URL to match your U11 team, or its exact team page URL. For example, https://lindsayminorhockey.com/Tournaments/1715/ . Update the link when you enter a new tournament. Without a link, the Cup page shows the selected team's listed tournament dates.

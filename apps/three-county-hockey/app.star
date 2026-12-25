@@ -224,7 +224,7 @@ def calendar(ctx):
 CLUBS = ['https://brockminorhockey.com', 'https://durhamcrusaders.ca', 'https://ennismoreeagles.ca', 'https://highlandstorm.org', 'https://kawarthacoyotes.ca', 'https://lindsayminorhockey.com', 'https://manvershockey.com', 'https://mariposaminorhockey.com', 'https://millbrookhockey.com', 'https://oaaa.ca', 'https://sturgeonthunderhockey.ca', 'https://woodvillehockey.com']
 
 def override(ctx):
-    url=(ctx.inputs.get("teamlink") or "").strip().split("?")[0].split("#")[0]
+    url=(ctx.inputs.get("teamlink","") or "").strip().split("?")[0].split("#")[0]
     if not url:
         return ["",""]
     for base in CLUBS:
@@ -335,13 +335,210 @@ def standings(c,ctx):
         return
     line(c,"%s-%s-%s  /  %s PTS" % (nums[1],nums[2],nums[3],nums[4]),nums[0]+" GP  /  LEAGUE ONLY")
 
+# A tournament is independent of the league feed. Read the organizer's
+# public Sportsheadz tournament site; never bake a score or a team ID into it.
+TOURNAMENT_HOSTS = CLUBS + ["https://lakefieldminorhockey.ca", "https://georgianbayminorhockey.ca", "https://wasagaminorhockey.com"]
+
+def tournament_source(ctx):
+    url=(ctx.inputs.get("tournamentlink","") or "").strip().split("?")[0].split("#")[0]
+    if not url:
+        return ["","",""]
+    for base in TOURNAMENT_HOSTS:
+        prefix=base+"/Tournaments/"
+        if url.startswith(prefix):
+            rest=url[len(prefix):].strip("/").split("/")
+            if not rest or not digits(rest[0]) or len(rest[0])>8:
+                return ["INVALID","",""]
+            if len(rest)>=2 and rest[1]=="Teams":
+                if len(rest)>=3 and digits(rest[2]) and len(rest[2])<=8:
+                    return [base,rest[0],rest[2]]
+                if len(rest)>2:
+                    return ["INVALID","",""]
+            return [base,rest[0],""]
+    return ["INVALID","",""]
+
+def unescape(s):
+    return s.replace("&amp;","&").replace("&nbsp;"," ").replace("&#160;"," ").replace("&#39;","'").replace("&apos;","'").replace("&quot;","\"").strip()
+
+def fld(body,marker):
+    parts=body.split(marker,1)
+    if len(parts)!=2:
+        return ""
+    tag=parts[1].split(">",1)
+    if len(tag)!=2:
+        return ""
+    return unescape(tag[1].split("<",1)[0])
+
+def canonical_team(s):
+    # Preserve colour/number distinctions. Do not fuzzy match ambiguous teams.
+    s=s.upper().replace("U11LL"," ").replace("U11 LL"," ").replace(" U11 "," ").replace(" TOWNSHIP "," ").replace(" LL "," ")
+    return " ".join(s.split())
+
+def tournament_team_id(listing, event_id, name):
+    wanted=canonical_team(name)
+    matches=[]
+    prefix='/Tournaments/'+event_id+'/Teams/'
+    # Separate U11 from U13, even if a team shares a name in both groups.
+    for section in listing.split('class="card themed level-0"')[1:60]:
+        division=fld(section,'class="flex-child-grow h4"').upper()
+        if not division.startswith("U11"):
+            continue
+        for anchor in section.split('class="cell callout team text-center"')[1:90]:
+            link=anchor.split('href="'+prefix,1)
+            title=anchor.split('title="View team details for ',1)
+            if len(link)!=2 or len(title)!=2:
+                continue
+            ident=link[1].split("/",1)[0]
+            label=unescape(title[1].split('"',1)[0])
+            if digits(ident) and len(ident)<=8 and canonical_team(label)==wanted and ident not in matches:
+                matches.append(ident)
+    return matches[0] if len(matches)==1 else ""
+
+def cup_team_title(body):
+    title=fld(body,'<h1 class="hidden"')
+    parts=title.split(", Teams, ",1)
+    return [parts[0],parts[1].split(" (",1)[0]] if len(parts)==2 else ["",""]
+
+def cup_games(body, team):
+    out=[]
+    for day in body.split('id="day-')[1:90]:
+        date=day.split('"',1)[0].split("-")
+        if len(date)!=3 or date[0].upper() not in MONTHS or not digits(date[1]+date[2]) or len(date[2])!=4:
+            continue
+        if int(date[1])<1 or int(date[1])>31:
+            continue
+        month=MONTHS.index(date[0].upper())+1
+        daykey=date[2]+two(month)+two(int(date[1]))
+        for row in day.split('class="content hover-function-links"')[1:100]:
+            away=fld(row,'class="subject-owner ')
+            home=fld(row,'class="subject-text ')
+            if not away or not home.startswith("@ "):
+                continue
+            home=home[2:].strip()
+            if away==home or (away!=team and home!=team):
+                continue
+            # The score is always away-home. An explicit W marker on the
+            # correct side confirms a non-tied result is actually posted.
+            nums=fld(row,'class="game_score"').split("-")
+            if len(nums)!=2 or not digits(nums[0]) or not digits(nums[1]) or len(nums[0])>2 or len(nums[1])>2:
+                continue
+            av=int(nums[0])
+            hv=int(nums[1])
+            left=row.split('class="subject-owner ',1)[1].split('class="subject-text ',1)[0]
+            right=row.split('class="subject-text ',1)[1].split('class="location ',1)[0]
+            aw='class="game_result win"' in left
+            hw='class="game_result win"' in right
+            if (av>hv and (not aw or hw)) or (hv>av and (not hw or aw)) or (av==hv and (aw or hw)):
+                continue
+            clock=fld(row,'class="time-primary"').split()
+            if len(clock)!=2 or clock[1] not in ["AM","PM"]:
+                continue
+            hm=clock[0].split(":")
+            if len(hm)!=2 or not digits(hm[0]+hm[1]) or int(hm[0])<1 or int(hm[0])>12 or int(hm[1])>59:
+                continue
+            hour=int(hm[0])%12+(12 if clock[1]=="PM" else 0)
+            us=av if away==team else hv
+            them=hv if away==team else av
+            result="W" if us>them else ("L" if us<them else "T")
+            stage=fld(row,'class="tag division_').upper()
+            out.append([daykey+two(hour)+two(int(hm[1])),result,str(us)+"-"+str(them),home if away==team else away,"%s %s" % (date[0].upper(),int(date[1])),stage])
+    return out
+
+def cup_short(s):
+    s=s.replace("U11LL ","").replace("U13LL ","").replace("U11 LL ","").replace("U13 LL ","").replace("U11 ","").replace("U13 ","").replace("Lightning ","").replace("Wild ","")
+    return short(s)
+
+def cup_event(s):
+    s=s.replace("U11/U13 LL ","").replace("The ","",1) if s.startswith("The ") or s.startswith("U11/U13 LL ") else s
+    return s.split(":",1)[0].strip()
+
+def cup_header(c,team,record=None):
+    c.clear()
+    if team.upper().startswith("ENNISMORE "):
+        c.image("eagle-head.png",8,4,w=24,h=24)
+    else:
+        c.text("HCK",9,12,font="5x7",color="#A4C8D9")
+    title=cup_short(team)
+    if record:
+        counts=str(record["W"])+"-"+str(record["L"])+"-"+str(record["T"])
+        title=title[:max(1,24-len(counts)-1)]+" "+counts
+    else:
+        title=title[:17]+" / CUP"
+    c.text(clip(title,24),39,2,font="6x8",color="#E7D783")
+
+def tournament_calendar(c,ctx):
+    base,ident=selected(ctx)
+    if base=="INVALID":
+        line(c,"CHECK TEAM PAGE LINK","")
+        return
+    r=http.get(base+"/Teams/"+ident+"/Schedule/",ttl_seconds=900)
+    if r["status_code"]!=200:
+        line(c,"EVENT FEED UNAVAILABLE","ADD TOURNAMENT LINK")
+        return
+    events=[]
+    for row in r["body"].split('class="content hover-function-links"')[1:100]:
+        if 'class="tag tournament"' not in row:
+            continue
+        name=fld(row,'class="subject-text larger"')
+        date=fld(row,'class="time-primary"')
+        if name and date:
+            events.append([name,date])
+    if events:
+        event=events[-1]
+        line(c,cup_event(event[0]),event[1]+" / ADD CUP LINK")
+    else:
+        line(c,"NO TOURNAMENT LISTED","ADD LINK FOR CUP SCORES")
+
 def tournaments(c,ctx):
     name=name_now(ctx)
     tag(c,name,("TEAM LINK" if override(ctx)[0] else TEAMS[name][2])+" / CUP",ctx)
-    if selected(ctx)==TEAMS[DEFAULT_TEAM][:2]:
-        line(c,"W 3-1 BROCK WHITE","DEC 13  GOLDEN TICKET SEMI","#63EE9D")
-    else:
-        line(c,"NO VERIFIED RESULT","TOURNAMENTS NOT IN TABLE")
+    base,event_id,team_id=tournament_source(ctx)
+    if not base:
+        tournament_calendar(c,ctx)
+        return
+    if base=="INVALID":
+        line(c,"CHECK TOURNAMENT LINK","SUPPORTED CLUB HTTPS URL")
+        return
+    root=base+"/Tournaments/"+event_id
+    if not team_id:
+        if override(ctx)[0]:
+            line(c,"USE CUP TEAM PAGE LINK","FOR CUSTOM TEAM OVERRIDE")
+            return
+        roster=http.get(root+"/Teams/",ttl_seconds=900)
+        if roster["status_code"]!=200:
+            line(c,"CUP TEAMS UNAVAILABLE","CHECK ORGANIZER LINK")
+            return
+        team_id=tournament_team_id(roster["body"],event_id,name)
+        if not team_id:
+            line(c,"TEAM NOT MATCHED","PASTE CUP TEAM PAGE LINK")
+            return
+    response=http.get(root+"/Teams/"+team_id+"/",ttl_seconds=900)
+    if response["status_code"]!=200:
+        line(c,"CUP SCORES UNAVAILABLE","CHECK ORGANIZER LINK")
+        return
+    team,event=cup_team_title(response["body"])
+    if not team:
+        line(c,"CUP PAGE NOT RECOGNIZED","PASTE CUP TEAM PAGE LINK")
+        return
+    # Always display the actual team on the organizer's page, not the selected
+    # league team: an explicitly linked tournament may use a different name.
+    cup_header(c,team)
+    games=cup_games(response["body"],team)
+    if not games:
+        line(c,"NO POSTED CUP SCORE",event)
+        return
+    latest=games[0]
+    record={"W":0,"L":0,"T":0}
+    for game in games:
+        record[game[1]]+=1
+        if game[0]>latest[0]:
+            latest=game
+    suffix=" FINAL" if latest[5]=="CHAMPIONSHIP" else (" SEMI" if "SEMI" in latest[5] else "")
+    cup_header(c,team,record)
+    date_stage=latest[4]+suffix
+    label=cup_event(event)
+    footer=label[:max(1,28-len(date_stage)-1)]+" "+date_stage
+    line(c,latest[1]+" "+latest[2]+" "+cup_short(latest[3]),footer,"#63EE9D" if latest[1]=="W" else "white")
 
 def short(name):
     normalized = name.replace("Township Wild ","").replace("Thunder ","").replace("Mustangs ","").replace("Crusaders ","").replace("Muskies ","").replace("Stars ","").replace("Leafs ","").replace("Eagles ","").replace("U11 LL ","")
