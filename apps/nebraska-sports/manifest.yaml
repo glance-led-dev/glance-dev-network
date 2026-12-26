@@ -1,0 +1,29 @@
+gdn: 1
+id: nebraska-sports
+version: 0.1.0
+name: "Nebraska Sports"
+author: "Mayer"
+description: "Scores, schedules, and logos for Nebraska sports."
+category: Sports
+entry: app.star
+width: 192
+height: 32
+refresh: 300
+pages: [main]
+inputs:
+  - key: setting1
+    type: choice
+    app_input_type: selection
+    label: "sports to show"
+    choices: ["football", "volleyball", "men's basketball", "women's basketball", "baseball", "softball"]
+    default: "football"
+  - key: setting2
+    type: choice
+    app_input_type: dropdown
+    label: "view mode"
+    choices: ["Live / Today", "Next Game", "Recent Results"]
+    default: "Live / Today"
+assets:
+  - neb.png
+  - fla.png
+
