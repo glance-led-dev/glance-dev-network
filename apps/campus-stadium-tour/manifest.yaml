@@ -1,0 +1,90 @@
+gdn: 1
+id: campus-stadium-tour
+version: 0.2.0
+name: Campus Stadium Tour
+author: Mitchell Zavoda
+description: "Game day at 68 college football stadiums in original pixel art: the SEC, Big Ten, ACC, Big 12 and Notre Dame. Each stadium stays up about six seconds, then the next one comes on. Pick one conference or tour them all."
+category: Sports
+entry: app.star
+width: 64
+height: 32
+refresh: 60
+pages: [s1a, s1b, s2a, s2b, s3a, s3b, s4a, s4b, s5a, s5b]
+assets:
+  - assets/alabama.png
+  - assets/arkansas.png
+  - assets/auburn.png
+  - assets/florida.png
+  - assets/georgia.png
+  - assets/kentucky.png
+  - assets/lsu.png
+  - assets/missst.png
+  - assets/missouri.png
+  - assets/oklahoma.png
+  - assets/olemiss.png
+  - assets/carolina.png
+  - assets/tennessee.png
+  - assets/texas.png
+  - assets/tamu.png
+  - assets/vandy.png
+  - assets/michigan.png
+  - assets/pennst.png
+  - assets/ohiost.png
+  - assets/ucla.png
+  - assets/nebraska.png
+  - assets/wisconsin.png
+  - assets/usc.png
+  - assets/michst.png
+  - assets/washington.png
+  - assets/iowa.png
+  - assets/illinois.png
+  - assets/purdue.png
+  - assets/oregon.png
+  - assets/indiana.png
+  - assets/rutgers.png
+  - assets/maryland.png
+  - assets/minnesota.png
+  - assets/northwestern.png
+  - assets/clemson.png
+  - assets/pitt.png
+  - assets/fsu.png
+  - assets/vtech.png
+  - assets/miami.png
+  - assets/cal.png
+  - assets/virginia.png
+  - assets/louisville.png
+  - assets/ncstate.png
+  - assets/gatech.png
+  - assets/unc.png
+  - assets/stanford.png
+  - assets/syracuse.png
+  - assets/bc.png
+  - assets/duke.png
+  - assets/smu.png
+  - assets/wake.png
+  - assets/asu.png
+  - assets/byu.png
+  - assets/iowast.png
+  - assets/ttech.png
+  - assets/wvu.png
+  - assets/okstate.png
+  - assets/utah.png
+  - assets/arizona.png
+  - assets/colorado.png
+  - assets/kstate.png
+  - assets/kansas.png
+  - assets/tcu.png
+  - assets/baylor.png
+  - assets/ucf.png
+  - assets/cincinnati.png
+  - assets/houston.png
+  - assets/notredame.png
+inputs:
+  - key: conference
+    type: choice
+    app_input_type: dropdown
+    label: Conference
+    default: "All"
+    choices: ["All", "SEC", "Big Ten", "ACC", "Big 12"]
+    options: ["All", "SEC", "Big Ten", "ACC", "Big 12"]
+    help: Tour every stadium or stay in one conference.
