@@ -1,0 +1,19 @@
+gdn: 1
+id: d2-football-scores
+name: NCAA D-II Football Scores
+author: Andrew
+description: Live scores for every NCAA Division II football game. No key needed.
+category: Sports
+entry: app.star
+width: 192
+height: 32
+refresh: 60             # live scores: re-draw every minute
+pages: [scores_1, scores_2, scores_3, scores_4]
+inputs:
+  - key: show
+    type: string
+    app_input_type: dropdown
+    label: Games to show
+    choices: [All Division II, Carolinas, CIAA, GAC, GLIAC, GLVC, GMAC, Gulf South, Lone Star, MIAA, Mountain East, NE10, NSIC, PSAC, RMAC, SAC, SIAC]
+    default: All Division II
+    help: "All shows every game. Selecting a conference shows any game with one of its teams; if it has no recent games, the app shows all games."
