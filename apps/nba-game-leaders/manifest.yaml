@@ -1,0 +1,11 @@
+gdn: 1
+id: nba-game-leaders
+name: NBA Game Leaders
+author: Andrew
+description: Who is leading every NBA game tonight in points, rebounds and assists, with live score and time. One screen per game, refreshed every minute.
+category: Sports
+entry: app.star
+width: 192
+height: 32
+refresh: 60             # live box scores: re-draw every minute
+pages: [game_1, game_2, game_3, game_4]
