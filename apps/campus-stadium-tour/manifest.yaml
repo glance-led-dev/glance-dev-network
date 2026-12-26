@@ -1,0 +1,158 @@
+gdn: 1
+id: campus-stadium-tour
+version: 0.3.0
+name: Campus Stadium Tour
+author: Mitchell Zavoda
+description: "Game day at 68 college football stadiums in original pixel art: the SEC, Big Ten, ACC, Big 12 and Notre Dame. Each stadium stays up about six seconds while the crowd, lights and fireworks move, then the next one comes on. Pick one conference or tour them all."
+category: Sports
+entry: app.star
+width: 64
+height: 32
+refresh: 60
+pages: [s1a, s1b, s2a, s2b, s3a, s3b, s4a, s4b, s5a, s5b]
+assets:
+  - assets/alabama_a.png
+  - assets/alabama_b.png
+  - assets/arkansas_a.png
+  - assets/arkansas_b.png
+  - assets/auburn_a.png
+  - assets/auburn_b.png
+  - assets/florida_a.png
+  - assets/florida_b.png
+  - assets/georgia_a.png
+  - assets/georgia_b.png
+  - assets/kentucky_a.png
+  - assets/kentucky_b.png
+  - assets/lsu_a.png
+  - assets/lsu_b.png
+  - assets/missst_a.png
+  - assets/missst_b.png
+  - assets/missouri_a.png
+  - assets/missouri_b.png
+  - assets/oklahoma_a.png
+  - assets/oklahoma_b.png
+  - assets/olemiss_a.png
+  - assets/olemiss_b.png
+  - assets/carolina_a.png
+  - assets/carolina_b.png
+  - assets/tennessee_a.png
+  - assets/tennessee_b.png
+  - assets/texas_a.png
+  - assets/texas_b.png
+  - assets/tamu_a.png
+  - assets/tamu_b.png
+  - assets/vandy_a.png
+  - assets/vandy_b.png
+  - assets/michigan_a.png
+  - assets/michigan_b.png
+  - assets/pennst_a.png
+  - assets/pennst_b.png
+  - assets/ohiost_a.png
+  - assets/ohiost_b.png
+  - assets/ucla_a.png
+  - assets/ucla_b.png
+  - assets/nebraska_a.png
+  - assets/nebraska_b.png
+  - assets/wisconsin_a.png
+  - assets/wisconsin_b.png
+  - assets/usc_a.png
+  - assets/usc_b.png
+  - assets/michst_a.png
+  - assets/michst_b.png
+  - assets/washington_a.png
+  - assets/washington_b.png
+  - assets/iowa_a.png
+  - assets/iowa_b.png
+  - assets/illinois_a.png
+  - assets/illinois_b.png
+  - assets/purdue_a.png
+  - assets/purdue_b.png
+  - assets/oregon_a.png
+  - assets/oregon_b.png
+  - assets/indiana_a.png
+  - assets/indiana_b.png
+  - assets/rutgers_a.png
+  - assets/rutgers_b.png
+  - assets/maryland_a.png
+  - assets/maryland_b.png
+  - assets/minnesota_a.png
+  - assets/minnesota_b.png
+  - assets/northwestern_a.png
+  - assets/northwestern_b.png
+  - assets/clemson_a.png
+  - assets/clemson_b.png
+  - assets/pitt_a.png
+  - assets/pitt_b.png
+  - assets/fsu_a.png
+  - assets/fsu_b.png
+  - assets/vtech_a.png
+  - assets/vtech_b.png
+  - assets/miami_a.png
+  - assets/miami_b.png
+  - assets/cal_a.png
+  - assets/cal_b.png
+  - assets/virginia_a.png
+  - assets/virginia_b.png
+  - assets/louisville_a.png
+  - assets/louisville_b.png
+  - assets/ncstate_a.png
+  - assets/ncstate_b.png
+  - assets/gatech_a.png
+  - assets/gatech_b.png
+  - assets/unc_a.png
+  - assets/unc_b.png
+  - assets/stanford_a.png
+  - assets/stanford_b.png
+  - assets/syracuse_a.png
+  - assets/syracuse_b.png
+  - assets/bc_a.png
+  - assets/bc_b.png
+  - assets/duke_a.png
+  - assets/duke_b.png
+  - assets/smu_a.png
+  - assets/smu_b.png
+  - assets/wake_a.png
+  - assets/wake_b.png
+  - assets/asu_a.png
+  - assets/asu_b.png
+  - assets/byu_a.png
+  - assets/byu_b.png
+  - assets/iowast_a.png
+  - assets/iowast_b.png
+  - assets/ttech_a.png
+  - assets/ttech_b.png
+  - assets/wvu_a.png
+  - assets/wvu_b.png
+  - assets/okstate_a.png
+  - assets/okstate_b.png
+  - assets/utah_a.png
+  - assets/utah_b.png
+  - assets/arizona_a.png
+  - assets/arizona_b.png
+  - assets/colorado_a.png
+  - assets/colorado_b.png
+  - assets/kstate_a.png
+  - assets/kstate_b.png
+  - assets/kansas_a.png
+  - assets/kansas_b.png
+  - assets/tcu_a.png
+  - assets/tcu_b.png
+  - assets/baylor_a.png
+  - assets/baylor_b.png
+  - assets/ucf_a.png
+  - assets/ucf_b.png
+  - assets/cincinnati_a.png
+  - assets/cincinnati_b.png
+  - assets/houston_a.png
+  - assets/houston_b.png
+  - assets/notredame_a.png
+  - assets/notredame_b.png
+inputs:
+  - key: conference
+    type: choice
+    app_input_type: dropdown
+    label: Conference
+    default: "All"
+    choices: ["All", "SEC", "Big Ten", "ACC", "Big 12"]
+    options: ["All", "SEC", "Big Ten", "ACC", "Big 12"]
+    help: Tour every stadium or stay in one conference.
