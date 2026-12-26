@@ -1,0 +1,20 @@
+gdn: 1
+id: poe-exchange
+version: 0.1.0
+name: "PoE 2 Currency Exchange"
+author: "Glance community"
+description: Live PoE 2 Exalted and Chaos rates versus Divine, plus the Divine price of a Mirror, with seven-day trends.
+category: Gaming
+entry: app.star
+width: 192
+height: 32
+refresh: 300
+pages: [exalted, chaos, mirror]
+inputs:
+  - key: league
+    type: choice
+    app_input_type: dropdown
+    label: League
+    default: CURRENT
+    help: Track the active PoE 2 league or Standard.
+    choices: ["CURRENT", "STANDARD"]
