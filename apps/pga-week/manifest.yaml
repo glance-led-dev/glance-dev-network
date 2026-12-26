@@ -1,15 +1,15 @@
 gdn: 1
 id: pga-week
-version: 0.3.0
+version: 0.4.0
 name: PGA Week
 author: Mitchell Zavoda
-description: "A golf screen for the whole 2027 PGA Tour. In tournament weeks it shows the event, its holes and the live leaders. In quiet weeks it tours 111 holes from around the season, including all 18 at Augusta National. Each hole plays out from tee to pin in about nine seconds."
+description: "A golf screen for the whole 2027 PGA Tour. In tournament weeks it shows the event, its holes and the live leaders. In quiet weeks it shows two holes of the day, drawn from 111 around the season, including all 18 at Augusta National. Each hole plays out from tee to pin in about nine seconds."
 category: Sports
 entry: app.star
 width: 64
 height: 32
 refresh: 60
-pages: [s1a, s1b, s1c, s2a, s2b, s2c, s3a, s3b, s3c]
+pages: [s1a, s1b, s1c, s2a, s2b, s2c]
 assets:
   - assets/amex_h1.png
   - assets/amex_h2.png

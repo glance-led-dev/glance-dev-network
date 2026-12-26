@@ -1,9 +1,9 @@
 # PGA Week (64x32): the 2027 PGA Tour, one week at a time.
-# Nine pages make three scenes, and each scene fills three pages in a row, so it
-# stays up about nine seconds before the next one comes on.
-#   No tournament this week: three holes from around the season.
-#   Tournament week: the event and two of its holes, then the live leaders
-#   (top four, a hole, next four) once play starts.
+# Six pages make two scenes of about nine seconds each, so a turn is about 18
+# seconds and it shares a playlist well.
+#   No tournament this week: the two holes of the day.
+#   Tournament week: the event and one of its holes, then the live leaders and a
+#   hole once play starts.
 # A hole plays out over its three pages: off the tee, on the way, at the pin.
 # Leaderboard: ESPN public golf feed. Everything else is built in, so the screens
 # still work with no network. Hole shapes: OpenStreetMap contributors (ODbL).
@@ -184,21 +184,17 @@ def scene(c, ctx, slot, step):
     ev = upcoming(ctx)
     demo = ctx.inputs.get("_demo", "") != ""
     if ev == None or not (demo or in_week(ctx, ev)):
-        # quiet week: a shuffled walk through every hole, and now and then the next stop
-        if ev != None and slot == 2 and m % 2 == 0:
-            return c.image(ev["cards"][(m // 2) % len(ev["cards"])], 0, 0)
-        return play(c, HOLES[((m * 3 + slot) * 41) % len(HOLES)], step)
-    pool = ev["holes"]
-    b = leaders(ctx, ev)
-    if b != None and slot == 0:
-        return board(c, ev, b, 0)
-    if b != None and slot == 2 and len(b["rows"]) > 4:
-        return board(c, ev, b, 4)
+        # quiet week: the two holes of the day, new ones every morning
+        return play(c, HOLES[((today(ctx) * 2 + slot) * 41) % len(HOLES)], step)
     if slot == 0:
+        b = leaders(ctx, ev)
+        if b != None:
+            # top four, then a look at the next four
+            return board(c, ev, b, 4 if step == 2 and len(b["rows"]) > 4 else 0)
         return c.image(ev["cards"][m % len(ev["cards"])], 0, 0)
-    if pool:
-        return play(c, pool[(m * 2 + slot) % len(pool)], step)
-    return c.image(ev["cards"][(m + slot) % len(ev["cards"])], 0, 0)
+    if ev["holes"]:
+        return play(c, ev["holes"][m % len(ev["holes"])], step)
+    return c.image(ev["cards"][(m + 1) % len(ev["cards"])], 0, 0)
 
 def s1a(c, ctx):
     scene(c, ctx, 0, 0)
@@ -217,12 +213,3 @@ def s2b(c, ctx):
 
 def s2c(c, ctx):
     scene(c, ctx, 1, 2)
-
-def s3a(c, ctx):
-    scene(c, ctx, 2, 0)
-
-def s3b(c, ctx):
-    scene(c, ctx, 2, 1)
-
-def s3c(c, ctx):
-    scene(c, ctx, 2, 2)
