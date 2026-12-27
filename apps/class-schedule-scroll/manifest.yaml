@@ -1,0 +1,1504 @@
+gdn: 1
+id: class-schedule-scroll
+version: 0.1.0
+name: Class Schedule
+author: Brinkley
+description: Your next class, when it starts and what room it is in, plus the full day. Link an iCal or Outlook calendar, or type in up to six classes with weekday or Day 1 / Day 2 schedules. Up to three people can take turns, with one shared page of due dates and exams.
+category: Lifestyle
+entry: app.star
+width: 192
+height: 32
+refresh: 300
+pages:
+- next1
+- day1
+- next2
+- day2
+- next3
+- day3
+- due
+inputs:
+- key: student
+  type: string
+  app_input_type: free-text
+  label: Your name
+  default: ''
+  help: Shown at the top. Leave blank to hide it.
+- key: callink
+  type: string
+  app_input_type: api-key
+  label: Calendar link (optional)
+  default: ''
+  help: 'An iCal or Outlook .ics link WITHOUT the https part, like outlook.office365.com/owa/... If the link has an underscore, type * in its place. Events titled DUE: or EXAM: go on the due dates page. Start a class title with DROP: to mark it dropped. Classes then come from your calendar and the typed classes below are ignored.'
+- key: onlyshow
+  type: string
+  app_input_type: free-text
+  label: Only show events with
+  default: ''
+  help: For calendar links. Words to look for, split by commas, like MATH101, BIO101. Applies to everyone. Blank shows every timed event.
+- key: name2
+  type: string
+  app_input_type: free-text
+  label: Person 2 name
+  default: ''
+  help: Optional. Each person gets their own turn on the panel.
+- key: link2
+  type: string
+  app_input_type: api-key
+  label: Person 2 calendar link
+  default: ''
+  help: Their iCal or Outlook .ics link, WITHOUT the https part. Type * for any underscore.
+- key: color2
+  type: choice
+  app_input_type: dropdown
+  label: Person 2 color
+  default: Blue
+  choices:
+  - Gold
+  - Blue
+  - Green
+  - Red
+  - Purple
+  - Pink
+  - Cyan
+  - Orange
+  help: Tells people apart at a glance.
+- key: name3
+  type: string
+  app_input_type: free-text
+  label: Person 3 name
+  default: ''
+  help: Optional. Each person gets their own turn on the panel.
+- key: link3
+  type: string
+  app_input_type: api-key
+  label: Person 3 calendar link
+  default: ''
+  help: Their iCal or Outlook .ics link, WITHOUT the https part. Type * for any underscore.
+- key: color3
+  type: choice
+  app_input_type: dropdown
+  label: Person 3 color
+  default: Green
+  choices:
+  - Gold
+  - Blue
+  - Green
+  - Red
+  - Purple
+  - Pink
+  - Cyan
+  - Orange
+  help: Tells people apart at a glance.
+- key: class1
+  type: string
+  app_input_type: free-text
+  label: Class 1 name
+  default: ''
+  help: Short names look best, like MATH101 or BIO LAB. Leave blank if you don't need this slot.
+- key: days1
+  type: choice
+  app_input_type: selection
+  label: Class 1 days
+  default: Mon, Wed, Fri
+  choices:
+  - Mon
+  - Tue
+  - Wed
+  - Thu
+  - Fri
+  - Sat
+  - Sun
+  - Day 1
+  - Day 2
+  help: Pick every day it meets. Use Day 1 or Day 2 only if your school alternates days.
+- key: time1
+  type: choice
+  app_input_type: dropdown
+  label: Class 1 start time
+  default: 9.00 AM
+  choices:
+  - 6.00 AM
+  - 6.05 AM
+  - 6.10 AM
+  - 6.15 AM
+  - 6.20 AM
+  - 6.25 AM
+  - 6.30 AM
+  - 6.35 AM
+  - 6.40 AM
+  - 6.45 AM
+  - 6.50 AM
+  - 6.55 AM
+  - 7.00 AM
+  - 7.05 AM
+  - 7.10 AM
+  - 7.15 AM
+  - 7.20 AM
+  - 7.25 AM
+  - 7.30 AM
+  - 7.35 AM
+  - 7.40 AM
+  - 7.45 AM
+  - 7.50 AM
+  - 7.55 AM
+  - 8.00 AM
+  - 8.05 AM
+  - 8.10 AM
+  - 8.15 AM
+  - 8.20 AM
+  - 8.25 AM
+  - 8.30 AM
+  - 8.35 AM
+  - 8.40 AM
+  - 8.45 AM
+  - 8.50 AM
+  - 8.55 AM
+  - 9.00 AM
+  - 9.05 AM
+  - 9.10 AM
+  - 9.15 AM
+  - 9.20 AM
+  - 9.25 AM
+  - 9.30 AM
+  - 9.35 AM
+  - 9.40 AM
+  - 9.45 AM
+  - 9.50 AM
+  - 9.55 AM
+  - 10.00 AM
+  - 10.05 AM
+  - 10.10 AM
+  - 10.15 AM
+  - 10.20 AM
+  - 10.25 AM
+  - 10.30 AM
+  - 10.35 AM
+  - 10.40 AM
+  - 10.45 AM
+  - 10.50 AM
+  - 10.55 AM
+  - 11.00 AM
+  - 11.05 AM
+  - 11.10 AM
+  - 11.15 AM
+  - 11.20 AM
+  - 11.25 AM
+  - 11.30 AM
+  - 11.35 AM
+  - 11.40 AM
+  - 11.45 AM
+  - 11.50 AM
+  - 11.55 AM
+  - 12.00 PM
+  - 12.05 PM
+  - 12.10 PM
+  - 12.15 PM
+  - 12.20 PM
+  - 12.25 PM
+  - 12.30 PM
+  - 12.35 PM
+  - 12.40 PM
+  - 12.45 PM
+  - 12.50 PM
+  - 12.55 PM
+  - 1.00 PM
+  - 1.05 PM
+  - 1.10 PM
+  - 1.15 PM
+  - 1.20 PM
+  - 1.25 PM
+  - 1.30 PM
+  - 1.35 PM
+  - 1.40 PM
+  - 1.45 PM
+  - 1.50 PM
+  - 1.55 PM
+  - 2.00 PM
+  - 2.05 PM
+  - 2.10 PM
+  - 2.15 PM
+  - 2.20 PM
+  - 2.25 PM
+  - 2.30 PM
+  - 2.35 PM
+  - 2.40 PM
+  - 2.45 PM
+  - 2.50 PM
+  - 2.55 PM
+  - 3.00 PM
+  - 3.05 PM
+  - 3.10 PM
+  - 3.15 PM
+  - 3.20 PM
+  - 3.25 PM
+  - 3.30 PM
+  - 3.35 PM
+  - 3.40 PM
+  - 3.45 PM
+  - 3.50 PM
+  - 3.55 PM
+  - 4.00 PM
+  - 4.05 PM
+  - 4.10 PM
+  - 4.15 PM
+  - 4.20 PM
+  - 4.25 PM
+  - 4.30 PM
+  - 4.35 PM
+  - 4.40 PM
+  - 4.45 PM
+  - 4.50 PM
+  - 4.55 PM
+  - 5.00 PM
+  - 5.05 PM
+  - 5.10 PM
+  - 5.15 PM
+  - 5.20 PM
+  - 5.25 PM
+  - 5.30 PM
+  - 5.35 PM
+  - 5.40 PM
+  - 5.45 PM
+  - 5.50 PM
+  - 5.55 PM
+  - 6.00 PM
+  - 6.05 PM
+  - 6.10 PM
+  - 6.15 PM
+  - 6.20 PM
+  - 6.25 PM
+  - 6.30 PM
+  - 6.35 PM
+  - 6.40 PM
+  - 6.45 PM
+  - 6.50 PM
+  - 6.55 PM
+  - 7.00 PM
+  - 7.05 PM
+  - 7.10 PM
+  - 7.15 PM
+  - 7.20 PM
+  - 7.25 PM
+  - 7.30 PM
+  - 7.35 PM
+  - 7.40 PM
+  - 7.45 PM
+  - 7.50 PM
+  - 7.55 PM
+  - 8.00 PM
+  - 8.05 PM
+  - 8.10 PM
+  - 8.15 PM
+  - 8.20 PM
+  - 8.25 PM
+  - 8.30 PM
+  - 8.35 PM
+  - 8.40 PM
+  - 8.45 PM
+  - 8.50 PM
+  - 8.55 PM
+  - 9.00 PM
+  - 9.05 PM
+  - 9.10 PM
+  - 9.15 PM
+  - 9.20 PM
+  - 9.25 PM
+  - 9.30 PM
+  - 9.35 PM
+  - 9.40 PM
+  - 9.45 PM
+  - 9.50 PM
+  - 9.55 PM
+  help: When class starts.
+- key: room1
+  type: string
+  app_input_type: free-text
+  label: Class 1 room
+  default: ''
+  help: Room number, like 214 or B12. Optional.
+- key: class2
+  type: string
+  app_input_type: free-text
+  label: Class 2 name
+  default: ''
+  help: Short names look best, like MATH101 or BIO LAB. Leave blank if you don't need this slot.
+- key: days2
+  type: choice
+  app_input_type: selection
+  label: Class 2 days
+  default: Mon, Wed, Fri
+  choices:
+  - Mon
+  - Tue
+  - Wed
+  - Thu
+  - Fri
+  - Sat
+  - Sun
+  - Day 1
+  - Day 2
+  help: Pick every day it meets. Use Day 1 or Day 2 only if your school alternates days.
+- key: time2
+  type: choice
+  app_input_type: dropdown
+  label: Class 2 start time
+  default: 9.00 AM
+  choices:
+  - 6.00 AM
+  - 6.05 AM
+  - 6.10 AM
+  - 6.15 AM
+  - 6.20 AM
+  - 6.25 AM
+  - 6.30 AM
+  - 6.35 AM
+  - 6.40 AM
+  - 6.45 AM
+  - 6.50 AM
+  - 6.55 AM
+  - 7.00 AM
+  - 7.05 AM
+  - 7.10 AM
+  - 7.15 AM
+  - 7.20 AM
+  - 7.25 AM
+  - 7.30 AM
+  - 7.35 AM
+  - 7.40 AM
+  - 7.45 AM
+  - 7.50 AM
+  - 7.55 AM
+  - 8.00 AM
+  - 8.05 AM
+  - 8.10 AM
+  - 8.15 AM
+  - 8.20 AM
+  - 8.25 AM
+  - 8.30 AM
+  - 8.35 AM
+  - 8.40 AM
+  - 8.45 AM
+  - 8.50 AM
+  - 8.55 AM
+  - 9.00 AM
+  - 9.05 AM
+  - 9.10 AM
+  - 9.15 AM
+  - 9.20 AM
+  - 9.25 AM
+  - 9.30 AM
+  - 9.35 AM
+  - 9.40 AM
+  - 9.45 AM
+  - 9.50 AM
+  - 9.55 AM
+  - 10.00 AM
+  - 10.05 AM
+  - 10.10 AM
+  - 10.15 AM
+  - 10.20 AM
+  - 10.25 AM
+  - 10.30 AM
+  - 10.35 AM
+  - 10.40 AM
+  - 10.45 AM
+  - 10.50 AM
+  - 10.55 AM
+  - 11.00 AM
+  - 11.05 AM
+  - 11.10 AM
+  - 11.15 AM
+  - 11.20 AM
+  - 11.25 AM
+  - 11.30 AM
+  - 11.35 AM
+  - 11.40 AM
+  - 11.45 AM
+  - 11.50 AM
+  - 11.55 AM
+  - 12.00 PM
+  - 12.05 PM
+  - 12.10 PM
+  - 12.15 PM
+  - 12.20 PM
+  - 12.25 PM
+  - 12.30 PM
+  - 12.35 PM
+  - 12.40 PM
+  - 12.45 PM
+  - 12.50 PM
+  - 12.55 PM
+  - 1.00 PM
+  - 1.05 PM
+  - 1.10 PM
+  - 1.15 PM
+  - 1.20 PM
+  - 1.25 PM
+  - 1.30 PM
+  - 1.35 PM
+  - 1.40 PM
+  - 1.45 PM
+  - 1.50 PM
+  - 1.55 PM
+  - 2.00 PM
+  - 2.05 PM
+  - 2.10 PM
+  - 2.15 PM
+  - 2.20 PM
+  - 2.25 PM
+  - 2.30 PM
+  - 2.35 PM
+  - 2.40 PM
+  - 2.45 PM
+  - 2.50 PM
+  - 2.55 PM
+  - 3.00 PM
+  - 3.05 PM
+  - 3.10 PM
+  - 3.15 PM
+  - 3.20 PM
+  - 3.25 PM
+  - 3.30 PM
+  - 3.35 PM
+  - 3.40 PM
+  - 3.45 PM
+  - 3.50 PM
+  - 3.55 PM
+  - 4.00 PM
+  - 4.05 PM
+  - 4.10 PM
+  - 4.15 PM
+  - 4.20 PM
+  - 4.25 PM
+  - 4.30 PM
+  - 4.35 PM
+  - 4.40 PM
+  - 4.45 PM
+  - 4.50 PM
+  - 4.55 PM
+  - 5.00 PM
+  - 5.05 PM
+  - 5.10 PM
+  - 5.15 PM
+  - 5.20 PM
+  - 5.25 PM
+  - 5.30 PM
+  - 5.35 PM
+  - 5.40 PM
+  - 5.45 PM
+  - 5.50 PM
+  - 5.55 PM
+  - 6.00 PM
+  - 6.05 PM
+  - 6.10 PM
+  - 6.15 PM
+  - 6.20 PM
+  - 6.25 PM
+  - 6.30 PM
+  - 6.35 PM
+  - 6.40 PM
+  - 6.45 PM
+  - 6.50 PM
+  - 6.55 PM
+  - 7.00 PM
+  - 7.05 PM
+  - 7.10 PM
+  - 7.15 PM
+  - 7.20 PM
+  - 7.25 PM
+  - 7.30 PM
+  - 7.35 PM
+  - 7.40 PM
+  - 7.45 PM
+  - 7.50 PM
+  - 7.55 PM
+  - 8.00 PM
+  - 8.05 PM
+  - 8.10 PM
+  - 8.15 PM
+  - 8.20 PM
+  - 8.25 PM
+  - 8.30 PM
+  - 8.35 PM
+  - 8.40 PM
+  - 8.45 PM
+  - 8.50 PM
+  - 8.55 PM
+  - 9.00 PM
+  - 9.05 PM
+  - 9.10 PM
+  - 9.15 PM
+  - 9.20 PM
+  - 9.25 PM
+  - 9.30 PM
+  - 9.35 PM
+  - 9.40 PM
+  - 9.45 PM
+  - 9.50 PM
+  - 9.55 PM
+  help: When class starts.
+- key: room2
+  type: string
+  app_input_type: free-text
+  label: Class 2 room
+  default: ''
+  help: Room number, like 214 or B12. Optional.
+- key: class3
+  type: string
+  app_input_type: free-text
+  label: Class 3 name
+  default: ''
+  help: Short names look best, like MATH101 or BIO LAB. Leave blank if you don't need this slot.
+- key: days3
+  type: choice
+  app_input_type: selection
+  label: Class 3 days
+  default: Mon, Wed, Fri
+  choices:
+  - Mon
+  - Tue
+  - Wed
+  - Thu
+  - Fri
+  - Sat
+  - Sun
+  - Day 1
+  - Day 2
+  help: Pick every day it meets. Use Day 1 or Day 2 only if your school alternates days.
+- key: time3
+  type: choice
+  app_input_type: dropdown
+  label: Class 3 start time
+  default: 9.00 AM
+  choices:
+  - 6.00 AM
+  - 6.05 AM
+  - 6.10 AM
+  - 6.15 AM
+  - 6.20 AM
+  - 6.25 AM
+  - 6.30 AM
+  - 6.35 AM
+  - 6.40 AM
+  - 6.45 AM
+  - 6.50 AM
+  - 6.55 AM
+  - 7.00 AM
+  - 7.05 AM
+  - 7.10 AM
+  - 7.15 AM
+  - 7.20 AM
+  - 7.25 AM
+  - 7.30 AM
+  - 7.35 AM
+  - 7.40 AM
+  - 7.45 AM
+  - 7.50 AM
+  - 7.55 AM
+  - 8.00 AM
+  - 8.05 AM
+  - 8.10 AM
+  - 8.15 AM
+  - 8.20 AM
+  - 8.25 AM
+  - 8.30 AM
+  - 8.35 AM
+  - 8.40 AM
+  - 8.45 AM
+  - 8.50 AM
+  - 8.55 AM
+  - 9.00 AM
+  - 9.05 AM
+  - 9.10 AM
+  - 9.15 AM
+  - 9.20 AM
+  - 9.25 AM
+  - 9.30 AM
+  - 9.35 AM
+  - 9.40 AM
+  - 9.45 AM
+  - 9.50 AM
+  - 9.55 AM
+  - 10.00 AM
+  - 10.05 AM
+  - 10.10 AM
+  - 10.15 AM
+  - 10.20 AM
+  - 10.25 AM
+  - 10.30 AM
+  - 10.35 AM
+  - 10.40 AM
+  - 10.45 AM
+  - 10.50 AM
+  - 10.55 AM
+  - 11.00 AM
+  - 11.05 AM
+  - 11.10 AM
+  - 11.15 AM
+  - 11.20 AM
+  - 11.25 AM
+  - 11.30 AM
+  - 11.35 AM
+  - 11.40 AM
+  - 11.45 AM
+  - 11.50 AM
+  - 11.55 AM
+  - 12.00 PM
+  - 12.05 PM
+  - 12.10 PM
+  - 12.15 PM
+  - 12.20 PM
+  - 12.25 PM
+  - 12.30 PM
+  - 12.35 PM
+  - 12.40 PM
+  - 12.45 PM
+  - 12.50 PM
+  - 12.55 PM
+  - 1.00 PM
+  - 1.05 PM
+  - 1.10 PM
+  - 1.15 PM
+  - 1.20 PM
+  - 1.25 PM
+  - 1.30 PM
+  - 1.35 PM
+  - 1.40 PM
+  - 1.45 PM
+  - 1.50 PM
+  - 1.55 PM
+  - 2.00 PM
+  - 2.05 PM
+  - 2.10 PM
+  - 2.15 PM
+  - 2.20 PM
+  - 2.25 PM
+  - 2.30 PM
+  - 2.35 PM
+  - 2.40 PM
+  - 2.45 PM
+  - 2.50 PM
+  - 2.55 PM
+  - 3.00 PM
+  - 3.05 PM
+  - 3.10 PM
+  - 3.15 PM
+  - 3.20 PM
+  - 3.25 PM
+  - 3.30 PM
+  - 3.35 PM
+  - 3.40 PM
+  - 3.45 PM
+  - 3.50 PM
+  - 3.55 PM
+  - 4.00 PM
+  - 4.05 PM
+  - 4.10 PM
+  - 4.15 PM
+  - 4.20 PM
+  - 4.25 PM
+  - 4.30 PM
+  - 4.35 PM
+  - 4.40 PM
+  - 4.45 PM
+  - 4.50 PM
+  - 4.55 PM
+  - 5.00 PM
+  - 5.05 PM
+  - 5.10 PM
+  - 5.15 PM
+  - 5.20 PM
+  - 5.25 PM
+  - 5.30 PM
+  - 5.35 PM
+  - 5.40 PM
+  - 5.45 PM
+  - 5.50 PM
+  - 5.55 PM
+  - 6.00 PM
+  - 6.05 PM
+  - 6.10 PM
+  - 6.15 PM
+  - 6.20 PM
+  - 6.25 PM
+  - 6.30 PM
+  - 6.35 PM
+  - 6.40 PM
+  - 6.45 PM
+  - 6.50 PM
+  - 6.55 PM
+  - 7.00 PM
+  - 7.05 PM
+  - 7.10 PM
+  - 7.15 PM
+  - 7.20 PM
+  - 7.25 PM
+  - 7.30 PM
+  - 7.35 PM
+  - 7.40 PM
+  - 7.45 PM
+  - 7.50 PM
+  - 7.55 PM
+  - 8.00 PM
+  - 8.05 PM
+  - 8.10 PM
+  - 8.15 PM
+  - 8.20 PM
+  - 8.25 PM
+  - 8.30 PM
+  - 8.35 PM
+  - 8.40 PM
+  - 8.45 PM
+  - 8.50 PM
+  - 8.55 PM
+  - 9.00 PM
+  - 9.05 PM
+  - 9.10 PM
+  - 9.15 PM
+  - 9.20 PM
+  - 9.25 PM
+  - 9.30 PM
+  - 9.35 PM
+  - 9.40 PM
+  - 9.45 PM
+  - 9.50 PM
+  - 9.55 PM
+  help: When class starts.
+- key: room3
+  type: string
+  app_input_type: free-text
+  label: Class 3 room
+  default: ''
+  help: Room number, like 214 or B12. Optional.
+- key: class4
+  type: string
+  app_input_type: free-text
+  label: Class 4 name
+  default: ''
+  help: Short names look best, like MATH101 or BIO LAB. Leave blank if you don't need this slot.
+- key: days4
+  type: choice
+  app_input_type: selection
+  label: Class 4 days
+  default: Mon, Wed, Fri
+  choices:
+  - Mon
+  - Tue
+  - Wed
+  - Thu
+  - Fri
+  - Sat
+  - Sun
+  - Day 1
+  - Day 2
+  help: Pick every day it meets. Use Day 1 or Day 2 only if your school alternates days.
+- key: time4
+  type: choice
+  app_input_type: dropdown
+  label: Class 4 start time
+  default: 9.00 AM
+  choices:
+  - 6.00 AM
+  - 6.05 AM
+  - 6.10 AM
+  - 6.15 AM
+  - 6.20 AM
+  - 6.25 AM
+  - 6.30 AM
+  - 6.35 AM
+  - 6.40 AM
+  - 6.45 AM
+  - 6.50 AM
+  - 6.55 AM
+  - 7.00 AM
+  - 7.05 AM
+  - 7.10 AM
+  - 7.15 AM
+  - 7.20 AM
+  - 7.25 AM
+  - 7.30 AM
+  - 7.35 AM
+  - 7.40 AM
+  - 7.45 AM
+  - 7.50 AM
+  - 7.55 AM
+  - 8.00 AM
+  - 8.05 AM
+  - 8.10 AM
+  - 8.15 AM
+  - 8.20 AM
+  - 8.25 AM
+  - 8.30 AM
+  - 8.35 AM
+  - 8.40 AM
+  - 8.45 AM
+  - 8.50 AM
+  - 8.55 AM
+  - 9.00 AM
+  - 9.05 AM
+  - 9.10 AM
+  - 9.15 AM
+  - 9.20 AM
+  - 9.25 AM
+  - 9.30 AM
+  - 9.35 AM
+  - 9.40 AM
+  - 9.45 AM
+  - 9.50 AM
+  - 9.55 AM
+  - 10.00 AM
+  - 10.05 AM
+  - 10.10 AM
+  - 10.15 AM
+  - 10.20 AM
+  - 10.25 AM
+  - 10.30 AM
+  - 10.35 AM
+  - 10.40 AM
+  - 10.45 AM
+  - 10.50 AM
+  - 10.55 AM
+  - 11.00 AM
+  - 11.05 AM
+  - 11.10 AM
+  - 11.15 AM
+  - 11.20 AM
+  - 11.25 AM
+  - 11.30 AM
+  - 11.35 AM
+  - 11.40 AM
+  - 11.45 AM
+  - 11.50 AM
+  - 11.55 AM
+  - 12.00 PM
+  - 12.05 PM
+  - 12.10 PM
+  - 12.15 PM
+  - 12.20 PM
+  - 12.25 PM
+  - 12.30 PM
+  - 12.35 PM
+  - 12.40 PM
+  - 12.45 PM
+  - 12.50 PM
+  - 12.55 PM
+  - 1.00 PM
+  - 1.05 PM
+  - 1.10 PM
+  - 1.15 PM
+  - 1.20 PM
+  - 1.25 PM
+  - 1.30 PM
+  - 1.35 PM
+  - 1.40 PM
+  - 1.45 PM
+  - 1.50 PM
+  - 1.55 PM
+  - 2.00 PM
+  - 2.05 PM
+  - 2.10 PM
+  - 2.15 PM
+  - 2.20 PM
+  - 2.25 PM
+  - 2.30 PM
+  - 2.35 PM
+  - 2.40 PM
+  - 2.45 PM
+  - 2.50 PM
+  - 2.55 PM
+  - 3.00 PM
+  - 3.05 PM
+  - 3.10 PM
+  - 3.15 PM
+  - 3.20 PM
+  - 3.25 PM
+  - 3.30 PM
+  - 3.35 PM
+  - 3.40 PM
+  - 3.45 PM
+  - 3.50 PM
+  - 3.55 PM
+  - 4.00 PM
+  - 4.05 PM
+  - 4.10 PM
+  - 4.15 PM
+  - 4.20 PM
+  - 4.25 PM
+  - 4.30 PM
+  - 4.35 PM
+  - 4.40 PM
+  - 4.45 PM
+  - 4.50 PM
+  - 4.55 PM
+  - 5.00 PM
+  - 5.05 PM
+  - 5.10 PM
+  - 5.15 PM
+  - 5.20 PM
+  - 5.25 PM
+  - 5.30 PM
+  - 5.35 PM
+  - 5.40 PM
+  - 5.45 PM
+  - 5.50 PM
+  - 5.55 PM
+  - 6.00 PM
+  - 6.05 PM
+  - 6.10 PM
+  - 6.15 PM
+  - 6.20 PM
+  - 6.25 PM
+  - 6.30 PM
+  - 6.35 PM
+  - 6.40 PM
+  - 6.45 PM
+  - 6.50 PM
+  - 6.55 PM
+  - 7.00 PM
+  - 7.05 PM
+  - 7.10 PM
+  - 7.15 PM
+  - 7.20 PM
+  - 7.25 PM
+  - 7.30 PM
+  - 7.35 PM
+  - 7.40 PM
+  - 7.45 PM
+  - 7.50 PM
+  - 7.55 PM
+  - 8.00 PM
+  - 8.05 PM
+  - 8.10 PM
+  - 8.15 PM
+  - 8.20 PM
+  - 8.25 PM
+  - 8.30 PM
+  - 8.35 PM
+  - 8.40 PM
+  - 8.45 PM
+  - 8.50 PM
+  - 8.55 PM
+  - 9.00 PM
+  - 9.05 PM
+  - 9.10 PM
+  - 9.15 PM
+  - 9.20 PM
+  - 9.25 PM
+  - 9.30 PM
+  - 9.35 PM
+  - 9.40 PM
+  - 9.45 PM
+  - 9.50 PM
+  - 9.55 PM
+  help: When class starts.
+- key: room4
+  type: string
+  app_input_type: free-text
+  label: Class 4 room
+  default: ''
+  help: Room number, like 214 or B12. Optional.
+- key: class5
+  type: string
+  app_input_type: free-text
+  label: Class 5 name
+  default: ''
+  help: Short names look best, like MATH101 or BIO LAB. Leave blank if you don't need this slot.
+- key: days5
+  type: choice
+  app_input_type: selection
+  label: Class 5 days
+  default: Mon, Wed, Fri
+  choices:
+  - Mon
+  - Tue
+  - Wed
+  - Thu
+  - Fri
+  - Sat
+  - Sun
+  - Day 1
+  - Day 2
+  help: Pick every day it meets. Use Day 1 or Day 2 only if your school alternates days.
+- key: time5
+  type: choice
+  app_input_type: dropdown
+  label: Class 5 start time
+  default: 9.00 AM
+  choices:
+  - 6.00 AM
+  - 6.05 AM
+  - 6.10 AM
+  - 6.15 AM
+  - 6.20 AM
+  - 6.25 AM
+  - 6.30 AM
+  - 6.35 AM
+  - 6.40 AM
+  - 6.45 AM
+  - 6.50 AM
+  - 6.55 AM
+  - 7.00 AM
+  - 7.05 AM
+  - 7.10 AM
+  - 7.15 AM
+  - 7.20 AM
+  - 7.25 AM
+  - 7.30 AM
+  - 7.35 AM
+  - 7.40 AM
+  - 7.45 AM
+  - 7.50 AM
+  - 7.55 AM
+  - 8.00 AM
+  - 8.05 AM
+  - 8.10 AM
+  - 8.15 AM
+  - 8.20 AM
+  - 8.25 AM
+  - 8.30 AM
+  - 8.35 AM
+  - 8.40 AM
+  - 8.45 AM
+  - 8.50 AM
+  - 8.55 AM
+  - 9.00 AM
+  - 9.05 AM
+  - 9.10 AM
+  - 9.15 AM
+  - 9.20 AM
+  - 9.25 AM
+  - 9.30 AM
+  - 9.35 AM
+  - 9.40 AM
+  - 9.45 AM
+  - 9.50 AM
+  - 9.55 AM
+  - 10.00 AM
+  - 10.05 AM
+  - 10.10 AM
+  - 10.15 AM
+  - 10.20 AM
+  - 10.25 AM
+  - 10.30 AM
+  - 10.35 AM
+  - 10.40 AM
+  - 10.45 AM
+  - 10.50 AM
+  - 10.55 AM
+  - 11.00 AM
+  - 11.05 AM
+  - 11.10 AM
+  - 11.15 AM
+  - 11.20 AM
+  - 11.25 AM
+  - 11.30 AM
+  - 11.35 AM
+  - 11.40 AM
+  - 11.45 AM
+  - 11.50 AM
+  - 11.55 AM
+  - 12.00 PM
+  - 12.05 PM
+  - 12.10 PM
+  - 12.15 PM
+  - 12.20 PM
+  - 12.25 PM
+  - 12.30 PM
+  - 12.35 PM
+  - 12.40 PM
+  - 12.45 PM
+  - 12.50 PM
+  - 12.55 PM
+  - 1.00 PM
+  - 1.05 PM
+  - 1.10 PM
+  - 1.15 PM
+  - 1.20 PM
+  - 1.25 PM
+  - 1.30 PM
+  - 1.35 PM
+  - 1.40 PM
+  - 1.45 PM
+  - 1.50 PM
+  - 1.55 PM
+  - 2.00 PM
+  - 2.05 PM
+  - 2.10 PM
+  - 2.15 PM
+  - 2.20 PM
+  - 2.25 PM
+  - 2.30 PM
+  - 2.35 PM
+  - 2.40 PM
+  - 2.45 PM
+  - 2.50 PM
+  - 2.55 PM
+  - 3.00 PM
+  - 3.05 PM
+  - 3.10 PM
+  - 3.15 PM
+  - 3.20 PM
+  - 3.25 PM
+  - 3.30 PM
+  - 3.35 PM
+  - 3.40 PM
+  - 3.45 PM
+  - 3.50 PM
+  - 3.55 PM
+  - 4.00 PM
+  - 4.05 PM
+  - 4.10 PM
+  - 4.15 PM
+  - 4.20 PM
+  - 4.25 PM
+  - 4.30 PM
+  - 4.35 PM
+  - 4.40 PM
+  - 4.45 PM
+  - 4.50 PM
+  - 4.55 PM
+  - 5.00 PM
+  - 5.05 PM
+  - 5.10 PM
+  - 5.15 PM
+  - 5.20 PM
+  - 5.25 PM
+  - 5.30 PM
+  - 5.35 PM
+  - 5.40 PM
+  - 5.45 PM
+  - 5.50 PM
+  - 5.55 PM
+  - 6.00 PM
+  - 6.05 PM
+  - 6.10 PM
+  - 6.15 PM
+  - 6.20 PM
+  - 6.25 PM
+  - 6.30 PM
+  - 6.35 PM
+  - 6.40 PM
+  - 6.45 PM
+  - 6.50 PM
+  - 6.55 PM
+  - 7.00 PM
+  - 7.05 PM
+  - 7.10 PM
+  - 7.15 PM
+  - 7.20 PM
+  - 7.25 PM
+  - 7.30 PM
+  - 7.35 PM
+  - 7.40 PM
+  - 7.45 PM
+  - 7.50 PM
+  - 7.55 PM
+  - 8.00 PM
+  - 8.05 PM
+  - 8.10 PM
+  - 8.15 PM
+  - 8.20 PM
+  - 8.25 PM
+  - 8.30 PM
+  - 8.35 PM
+  - 8.40 PM
+  - 8.45 PM
+  - 8.50 PM
+  - 8.55 PM
+  - 9.00 PM
+  - 9.05 PM
+  - 9.10 PM
+  - 9.15 PM
+  - 9.20 PM
+  - 9.25 PM
+  - 9.30 PM
+  - 9.35 PM
+  - 9.40 PM
+  - 9.45 PM
+  - 9.50 PM
+  - 9.55 PM
+  help: When class starts.
+- key: room5
+  type: string
+  app_input_type: free-text
+  label: Class 5 room
+  default: ''
+  help: Room number, like 214 or B12. Optional.
+- key: class6
+  type: string
+  app_input_type: free-text
+  label: Class 6 name
+  default: ''
+  help: Short names look best, like MATH101 or BIO LAB. Leave blank if you don't need this slot.
+- key: days6
+  type: choice
+  app_input_type: selection
+  label: Class 6 days
+  default: Mon, Wed, Fri
+  choices:
+  - Mon
+  - Tue
+  - Wed
+  - Thu
+  - Fri
+  - Sat
+  - Sun
+  - Day 1
+  - Day 2
+  help: Pick every day it meets. Use Day 1 or Day 2 only if your school alternates days.
+- key: time6
+  type: choice
+  app_input_type: dropdown
+  label: Class 6 start time
+  default: 9.00 AM
+  choices:
+  - 6.00 AM
+  - 6.05 AM
+  - 6.10 AM
+  - 6.15 AM
+  - 6.20 AM
+  - 6.25 AM
+  - 6.30 AM
+  - 6.35 AM
+  - 6.40 AM
+  - 6.45 AM
+  - 6.50 AM
+  - 6.55 AM
+  - 7.00 AM
+  - 7.05 AM
+  - 7.10 AM
+  - 7.15 AM
+  - 7.20 AM
+  - 7.25 AM
+  - 7.30 AM
+  - 7.35 AM
+  - 7.40 AM
+  - 7.45 AM
+  - 7.50 AM
+  - 7.55 AM
+  - 8.00 AM
+  - 8.05 AM
+  - 8.10 AM
+  - 8.15 AM
+  - 8.20 AM
+  - 8.25 AM
+  - 8.30 AM
+  - 8.35 AM
+  - 8.40 AM
+  - 8.45 AM
+  - 8.50 AM
+  - 8.55 AM
+  - 9.00 AM
+  - 9.05 AM
+  - 9.10 AM
+  - 9.15 AM
+  - 9.20 AM
+  - 9.25 AM
+  - 9.30 AM
+  - 9.35 AM
+  - 9.40 AM
+  - 9.45 AM
+  - 9.50 AM
+  - 9.55 AM
+  - 10.00 AM
+  - 10.05 AM
+  - 10.10 AM
+  - 10.15 AM
+  - 10.20 AM
+  - 10.25 AM
+  - 10.30 AM
+  - 10.35 AM
+  - 10.40 AM
+  - 10.45 AM
+  - 10.50 AM
+  - 10.55 AM
+  - 11.00 AM
+  - 11.05 AM
+  - 11.10 AM
+  - 11.15 AM
+  - 11.20 AM
+  - 11.25 AM
+  - 11.30 AM
+  - 11.35 AM
+  - 11.40 AM
+  - 11.45 AM
+  - 11.50 AM
+  - 11.55 AM
+  - 12.00 PM
+  - 12.05 PM
+  - 12.10 PM
+  - 12.15 PM
+  - 12.20 PM
+  - 12.25 PM
+  - 12.30 PM
+  - 12.35 PM
+  - 12.40 PM
+  - 12.45 PM
+  - 12.50 PM
+  - 12.55 PM
+  - 1.00 PM
+  - 1.05 PM
+  - 1.10 PM
+  - 1.15 PM
+  - 1.20 PM
+  - 1.25 PM
+  - 1.30 PM
+  - 1.35 PM
+  - 1.40 PM
+  - 1.45 PM
+  - 1.50 PM
+  - 1.55 PM
+  - 2.00 PM
+  - 2.05 PM
+  - 2.10 PM
+  - 2.15 PM
+  - 2.20 PM
+  - 2.25 PM
+  - 2.30 PM
+  - 2.35 PM
+  - 2.40 PM
+  - 2.45 PM
+  - 2.50 PM
+  - 2.55 PM
+  - 3.00 PM
+  - 3.05 PM
+  - 3.10 PM
+  - 3.15 PM
+  - 3.20 PM
+  - 3.25 PM
+  - 3.30 PM
+  - 3.35 PM
+  - 3.40 PM
+  - 3.45 PM
+  - 3.50 PM
+  - 3.55 PM
+  - 4.00 PM
+  - 4.05 PM
+  - 4.10 PM
+  - 4.15 PM
+  - 4.20 PM
+  - 4.25 PM
+  - 4.30 PM
+  - 4.35 PM
+  - 4.40 PM
+  - 4.45 PM
+  - 4.50 PM
+  - 4.55 PM
+  - 5.00 PM
+  - 5.05 PM
+  - 5.10 PM
+  - 5.15 PM
+  - 5.20 PM
+  - 5.25 PM
+  - 5.30 PM
+  - 5.35 PM
+  - 5.40 PM
+  - 5.45 PM
+  - 5.50 PM
+  - 5.55 PM
+  - 6.00 PM
+  - 6.05 PM
+  - 6.10 PM
+  - 6.15 PM
+  - 6.20 PM
+  - 6.25 PM
+  - 6.30 PM
+  - 6.35 PM
+  - 6.40 PM
+  - 6.45 PM
+  - 6.50 PM
+  - 6.55 PM
+  - 7.00 PM
+  - 7.05 PM
+  - 7.10 PM
+  - 7.15 PM
+  - 7.20 PM
+  - 7.25 PM
+  - 7.30 PM
+  - 7.35 PM
+  - 7.40 PM
+  - 7.45 PM
+  - 7.50 PM
+  - 7.55 PM
+  - 8.00 PM
+  - 8.05 PM
+  - 8.10 PM
+  - 8.15 PM
+  - 8.20 PM
+  - 8.25 PM
+  - 8.30 PM
+  - 8.35 PM
+  - 8.40 PM
+  - 8.45 PM
+  - 8.50 PM
+  - 8.55 PM
+  - 9.00 PM
+  - 9.05 PM
+  - 9.10 PM
+  - 9.15 PM
+  - 9.20 PM
+  - 9.25 PM
+  - 9.30 PM
+  - 9.35 PM
+  - 9.40 PM
+  - 9.45 PM
+  - 9.50 PM
+  - 9.55 PM
+  help: When class starts.
+- key: room6
+  type: string
+  app_input_type: free-text
+  label: Class 6 room
+  default: ''
+  help: Room number, like 214 or B12. Optional.
+- key: day1date
+  type: string
+  app_input_type: date
+  label: A recent Day 1 date
+  default: ''
+  help: Only for Day 1 / Day 2 schools. Weekdays alternate from here. Set it again after a holiday or schedule change.
+- key: breakuntil
+  type: string
+  app_input_type: date
+  label: On break until
+  default: ''
+  help: First day back. No classes are shown before it.
+- key: clock
+  type: choice
+  app_input_type: dropdown
+  label: Clock
+  default: 12 hour
+  choices:
+  - 12 hour
+  - 24 hour
+  help: 24 hour shows 0950 or 1330.
+- key: timezone
+  type: choice
+  app_input_type: dropdown
+  label: Time zone
+  default: US Eastern
+  choices:
+  - US Eastern
+  - US Central
+  - US Mountain
+  - Arizona
+  - US Pacific
+  - Alaska
+  - Hawaii
+  help: Daylight saving is handled for you.
+- key: accent
+  type: choice
+  app_input_type: dropdown
+  label: Your color
+  default: Gold
+  choices:
+  - Gold
+  - Blue
+  - Green
+  - Red
+  - Purple
+  - Pink
+  - Cyan
+  - Orange
+  help: Used for your name and the lit class.
