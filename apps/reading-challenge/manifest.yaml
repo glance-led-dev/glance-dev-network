@@ -1,0 +1,24 @@
+gdn: 1
+id: reading-challenge
+version: 1.0.1
+name: Reading Challenge
+author: Whit McGhee
+description: Books read against your yearly Goodreads goal, with a stack of books that fills as you go and a trophy that lights when you get there. No API key. Based on the Tidbyt app Reading Challenge by panderson54.
+category: Lifestyle
+entry: app.star
+
+width: 64
+height: 32
+# A reader finishes a book every few days, so hourly is plenty. The fetch's
+# ttl_seconds (TTL in app.star) matches.
+refresh: 3600
+
+pages: [main]
+
+inputs:
+  - key: profile
+    type: string
+    app_input_type: free-text
+    label: Goodreads profile link or ID
+    default: ""
+    help: On goodreads.com, open your own profile and copy the address, like goodreads.com/user/show/12345678-name. The number alone works too. It never changes, so you set this once. Leave blank for a demo.
