@@ -1,0 +1,78 @@
+gdn: 1
+id: nfl-drive-tracker
+version: 0.1.0
+name: NFL Drive Tracker
+author: "Shane Spiteri"
+description: Live NFL scores with quarter and clock, down and distance, yards to the end zone, and the ball's spot on a field drawn at one pixel per yard.
+category: Sports
+entry: app.star
+width: 192
+height: 32
+
+# Live games change every play. The one feed request is cached for the same 60s.
+refresh: 60
+
+pages: [game1, game2, game3]
+
+inputs:
+  - key: team
+    type: choice
+    app_input_type: dropdown
+    label: Favorite team
+    default: "NONE"
+    help: This team's game is always shown first when it is on this week's schedule.
+    choices:
+      - "NONE"
+      - "Arizona Cardinals"
+      - "Atlanta Falcons"
+      - "Baltimore Ravens"
+      - "Buffalo Bills"
+      - "Carolina Panthers"
+      - "Chicago Bears"
+      - "Cincinnati Bengals"
+      - "Cleveland Browns"
+      - "Dallas Cowboys"
+      - "Denver Broncos"
+      - "Detroit Lions"
+      - "Green Bay Packers"
+      - "Houston Texans"
+      - "Indianapolis Colts"
+      - "Jacksonville Jaguars"
+      - "Kansas City Chiefs"
+      - "Las Vegas Raiders"
+      - "Los Angeles Chargers"
+      - "Los Angeles Rams"
+      - "Miami Dolphins"
+      - "Minnesota Vikings"
+      - "New England Patriots"
+      - "New Orleans Saints"
+      - "New York Giants"
+      - "New York Jets"
+      - "Philadelphia Eagles"
+      - "Pittsburgh Steelers"
+      - "San Francisco 49ers"
+      - "Seattle Seahawks"
+      - "Tampa Bay Buccaneers"
+      - "Tennessee Titans"
+      - "Washington Commanders"
+  - key: games
+    type: choice
+    app_input_type: dropdown
+    label: Games to show
+    default: "ALL GAMES"
+    help: ALL GAMES rotates through live games first, then finals and upcoming games. MY TEAM ONLY needs a favorite team.
+    choices: ["ALL GAMES", "MY TEAM ONLY"]
+  - key: timezone
+    type: choice
+    app_input_type: dropdown
+    label: Kickoff time zone
+    default: "CT"
+    help: Used for upcoming kickoffs. Follows US daylight saving time.
+    choices: ["ET", "CT", "MT", "PT"]
+  - key: screen
+    type: choice
+    app_input_type: dropdown
+    label: Screen
+    default: "LIVE"
+    help: LIVE uses real scores. DEMO shows made-up sample games, labelled DEMO.
+    choices: ["LIVE", "DEMO"]
