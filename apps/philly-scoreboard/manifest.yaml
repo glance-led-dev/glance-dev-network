@@ -1,0 +1,10 @@
+id: philly-scoreboard
+name: Philly Scoreboard
+category: sports
+width: 128
+height: 32
+refresh: 120
+pages: [game1, game2, game3]
+inputs: []
+author: jhegart2
+description: Current scores and upcoming games of the Eagles, Phillies, 76ers, and Flyers
