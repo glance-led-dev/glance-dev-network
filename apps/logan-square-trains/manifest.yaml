@@ -1,0 +1,18 @@
+
+gdn: 1
+id: logan-square-trains
+version: 0.1.0
+name: Logan Square Trains
+author: Personal
+description: Live Blue Line arrivals at Logan Square
+width: 64
+height: 32
+refresh: 300
+pages: [ohare, forest]
+
+inputs:
+  - key: apikey
+    type: string
+    app_input_type: api-key
+    label: CTA API Key
+    help: Enter your personal CTA Train Tracker API key.
