@@ -1,0 +1,102 @@
+gdn: 1
+id: store-goal-board
+version: 0.1.0
+name: Store Goal Board
+author: justinhanks22-cmyk
+description: Today's Shopify sales for one or two stores, one screen each, plus a yearly revenue goal countdown and progress to a $100K day.
+category: Finance
+entry: app.star
+width: 64
+height: 32
+# 300 s is Glance's floor for apps with free-text or api-key inputs.
+refresh: 300
+pages: [sales, store1, store2, year, bigday]
+inputs:
+  - key: shop1
+    type: string
+    app_input_type: free-text
+    label: Store 1 handle
+    default: ""
+    help: The part before .myshopify.com. Do not paste https://. Leave blank to see a DEMO screen.
+  - key: apikey1
+    type: string
+    app_input_type: api-key
+    label: Store 1 access token
+    default: ""
+    help: Read-only Shopify Admin API token with only the read_orders scope. Stored encrypted by Glance.
+  - key: name1
+    type: string
+    app_input_type: free-text
+    label: Store 1 name
+    default: "STORE 1"
+    help: Shown on the panel. About 11 letters fit.
+  - key: icon1
+    type: choice
+    app_input_type: dropdown
+    label: Store 1 icon
+    default: bag
+    choices: [bag, notebook, incense]
+  - key: shop2
+    type: string
+    app_input_type: free-text
+    label: Store 2 handle (optional)
+    default: ""
+    help: Leave blank if you have one store.
+  - key: apikey2
+    type: string
+    app_input_type: api-key
+    label: Store 2 access token
+    default: ""
+    help: Read-only token for the second store.
+  - key: name2
+    type: string
+    app_input_type: free-text
+    label: Store 2 name
+    default: "STORE 2"
+    help: Shown on the panel. About 11 letters fit.
+  - key: icon2
+    type: choice
+    app_input_type: dropdown
+    label: Store 2 icon
+    default: bag
+    choices: [bag, notebook, incense]
+  - key: daygoal
+    type: choice
+    app_input_type: dropdown
+    label: Daily sales goal
+    default: "10000"
+    choices: ["500", "1000", "2500", "5000", "7500", "10000", "15000", "20000", "25000", "50000", "100000"]
+    help: Combined goal for all stores. Fills the bar on the sales screen.
+  - key: goal
+    type: choice
+    app_input_type: dropdown
+    label: Yearly revenue goal
+    default: "1000000"
+    choices: ["100000", "250000", "500000", "1000000", "2000000", "3000000", "5000000", "10000000"]
+    help: Combined goal for all stores.
+  - key: goalyear
+    type: choice
+    app_input_type: dropdown
+    label: Goal year
+    default: "2027"
+    choices: ["2026", "2027", "2028", "2029", "2030"]
+    help: Shows a countdown until the year starts.
+  - key: feed
+    type: string
+    app_input_type: free-text
+    label: Revenue feed address (optional)
+    default: ""
+    help: Your own JSON feed for year-to-date and best-day revenue, without https://. See the README. Works without it.
+  - key: feedkey
+    type: string
+    app_input_type: api-key
+    label: Revenue feed key (optional)
+    default: ""
+    help: Sent as a Bearer token to your feed. Stored encrypted by Glance.
+  - key: tz
+    type: choice
+    app_input_type: dropdown
+    label: Store time zone
+    default: America/New_York
+    choices: [America/New_York, America/Chicago, America/Denver, America/Phoenix, America/Los_Angeles, UTC]
+    help: Decides when the day resets to zero.
