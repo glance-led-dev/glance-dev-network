@@ -4,10 +4,11 @@
 # Each has its own color world: near-black tinted ground (LEDs mostly off, so
 # it reads across a room), one bright gradient number, and a little pixel art.
 #
-# DATA. GET-only Shopify Admin REST orders.json, read_orders scope. Asks for
-# no customer fields. Amounts use shop_money, so foreign-currency orders are
-# already in the store's own currency. Test and cancelled orders are left out.
-# Later refunds are NOT subtracted. ttl 240 s sits under the 300 s refresh.
+# DATA. Best: the user's own JSON feed (see README), one call, every screen.
+# Or: GET-only Shopify Admin REST orders.json with a read_orders token, which
+# asks for no customer fields, uses shop_money (already the store's currency),
+# leaves out test and cancelled orders and does not subtract later refunds.
+# ttl 240 s sits under the 300 s refresh.
 
 API_VERSION = "2026-10"
 PAGE_SIZE = 250
@@ -310,8 +311,51 @@ def fetch(shop, key, zone, now, calls):
             return {"err": "", "total": total // 100, "n": n, "more": False}
     return {"err": "", "total": total // 100, "n": n, "more": True}
 
+def feed(ctx):
+    """Totals from the user's own small JSON feed: stores, ytd, best_day.
+    -> (dict or None when no feed is set, error text)"""
+    addr = str(ctx.inputs.get("feed", "")).strip()
+    for p in ["https://", "http://", "https//", "http//", "//"]:
+        if addr.lower().startswith(p):
+            addr = addr[len(p):]
+    if addr == "":
+        return None, ""
+    r = http.get("https://" + addr, headers = {
+        "Authorization": "Bearer " + str(ctx.inputs.get("feedkey", "")).strip(),
+        "Accept": "application/json",
+    }, ttl_seconds = TTL)
+    if r["status_code"] in [401, 403]:
+        return None, "BAD FEED KEY"
+    j = r["json"]
+    if r["status_code"] != 200 or type(j) != "dict":
+        return None, "FEED OFFLINE"
+    out = {"stores": []}
+    for k in ["ytd", "best_day"]:
+        if type(j.get(k, None)) not in ["int", "float"]:
+            return None, "BAD FEED"
+        out[k] = max(0, int(j[k]))
+    rows = j.get("stores", None)
+    if type(rows) != "list" or len(rows) == 0:
+        return None, "BAD FEED"
+    for d in rows:
+        if type(d) != "dict" or type(d.get("sales", None)) not in ["int", "float"] or type(d.get("orders", None)) not in ["int", "float"]:
+            return None, "BAD FEED"
+        out["stores"].append({
+            "name": str(d.get("name", "STORE")).upper().strip() or "STORE",
+            "icon": str(d.get("icon", "bag")),
+            # refunds can outweigh sales just after midnight
+            "total": max(0, int(d["sales"])), "n": max(0, int(d["orders"])),
+            "more": False, "err": "",
+        })
+    return out, ""
+
 def read_stores(ctx):
-    # -> (list of stores, demo?)
+    # -> (list of stores, demo?). The feed wins; Shopify tokens are the other way in.
+    data, err = feed(ctx)
+    if err != "":
+        return [{"name": "SALES", "icon": "bag", "err": err}], False
+    if data != None:
+        return data["stores"], False
     zone = str(ctx.inputs.get("tz", "America/New_York"))
     if zone not in ZONES:
         zone = "America/New_York"
@@ -491,32 +535,6 @@ def short(n):
         return "$" + str(n // 1000) + "K"
     return "$" + commas(n)
 
-def feed(ctx):
-    """Year-to-date and best-day dollars from the user's own small JSON feed.
-    Shopify's order list is far too long to add up here (8 calls a render).
-    -> (dict or None, error text)"""
-    addr = str(ctx.inputs.get("feed", "")).strip()
-    for p in ["https://", "http://", "https//", "http//", "//"]:
-        if addr.lower().startswith(p):
-            addr = addr[len(p):]
-    if addr == "":
-        return None, ""
-    r = http.get("https://" + addr, headers = {
-        "Authorization": "Bearer " + str(ctx.inputs.get("feedkey", "")).strip(),
-        "Accept": "application/json",
-    }, ttl_seconds = TTL)
-    if r["status_code"] in [401, 403]:
-        return None, "BAD FEED KEY"
-    j = r["json"]
-    if r["status_code"] != 200 or type(j) != "dict":
-        return None, "FEED OFFLINE"
-    out = {}
-    for k in ["ytd", "best_day"]:
-        if type(j.get(k, None)) not in ["int", "float"]:
-            return None, "BAD FEED"
-        out[k] = max(0, int(j[k]))
-    return out, ""
-
 def burst(c, x, y, r, color, core):
     # one firework: eight spokes and a bright core
     for dx, dy in [(1, 0), (-1, 0), (0, 1), (0, -1)]:
@@ -600,18 +618,14 @@ def bigday(c, ctx):
     if err != "":
         trouble(c, "BEST DAY", err)
         return
-    demo = False
-    if data != None:
-        title, amount = "BEST DAY", data["best_day"]
-    else:
-        rows, demo = read_stores(ctx)
-        for d in rows:
-            if d["err"] != "":
-                trouble(c, d["name"], d["err"])
-                return
-        title, amount = "TODAY", 0
-        for d in rows:
-            amount += d["total"]
+    rows, demo = read_stores(ctx)
+    amount = 0
+    for d in rows:
+        if d["err"] != "":
+            trouble(c, d["name"], d["err"])
+            return
+        amount += d["total"]
+    title = "TODAY"
     there = amount >= target
     sky(c, ["#01010C", "#0A0A3A", "#24104E"])
     dots(c, [(4, 9), (12, 22), (21, 8), (37, 7), (44, 22), (60, 10), (2, 18), (62, 19), (30, 23)], "#8FA0FF")
@@ -626,4 +640,9 @@ def bigday(c, ctx):
         c.pixel(i, 28, trail[i])
         if i % 2 == 0 and i > x - 14:
             c.pixel(i, 27 if i % 4 == 0 else 29, trail[i])
+    if data != None and amount < data["best_day"] and data["best_day"] < target:
+        # a flag on the flight path where the best day so far reached
+        f = 7 + data["best_day"] * 48 // target
+        c.vline(f, 25, 7, "#C9A6FF")
+        c.rect(f + 1, 25, f + 2, 26, fill = "#FF5CC8")
     art(c, ROCKET, x, 26, {"R": "#FF3D5A", "W": "#F2F6FF", "B": "#19D3FF"})

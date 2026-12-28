@@ -12,61 +12,18 @@ height: 32
 refresh: 300
 pages: [sales, store1, store2, year, bigday]
 inputs:
-  - key: shop1
+  - key: feed
     type: string
     app_input_type: free-text
-    label: Store 1 handle
+    label: Sales feed address
     default: ""
-    help: The part before .myshopify.com. Do not paste https://. Leave blank to see a DEMO screen.
-  - key: apikey1
+    help: Your own sales feed, without https://. Fills every screen, so skip the store fields below. See the README. Leave blank to see a DEMO.
+  - key: feedkey
     type: string
     app_input_type: api-key
-    label: Store 1 access token
+    label: Sales feed key
     default: ""
-    help: Read-only Shopify Admin API token with only the read_orders scope. Stored encrypted by Glance.
-  - key: name1
-    type: string
-    app_input_type: free-text
-    label: Store 1 name
-    default: "STORE 1"
-    help: Shown on the panel. About 11 letters fit.
-  - key: icon1
-    type: choice
-    app_input_type: dropdown
-    label: Store 1 icon
-    default: bag
-    choices: [bag, notebook, incense]
-  - key: shop2
-    type: string
-    app_input_type: free-text
-    label: Store 2 handle (optional)
-    default: ""
-    help: Leave blank if you have one store.
-  - key: apikey2
-    type: string
-    app_input_type: api-key
-    label: Store 2 access token
-    default: ""
-    help: Read-only token for the second store.
-  - key: name2
-    type: string
-    app_input_type: free-text
-    label: Store 2 name
-    default: "STORE 2"
-    help: Shown on the panel. About 11 letters fit.
-  - key: icon2
-    type: choice
-    app_input_type: dropdown
-    label: Store 2 icon
-    default: bag
-    choices: [bag, notebook, incense]
-  - key: daygoal
-    type: choice
-    app_input_type: dropdown
-    label: Daily sales goal
-    default: "10000"
-    choices: ["500", "1000", "2500", "5000", "7500", "10000", "15000", "20000", "25000", "50000", "100000"]
-    help: Combined goal for all stores. Fills the bar on the sales screen.
+    help: Sent to your feed as a Bearer token. Stored encrypted by Glance.
   - key: goal
     type: choice
     app_input_type: dropdown
@@ -81,18 +38,61 @@ inputs:
     default: "2027"
     choices: ["2026", "2027", "2028", "2029", "2030"]
     help: Shows the days left once the year starts.
-  - key: feed
+  - key: daygoal
+    type: choice
+    app_input_type: dropdown
+    label: Daily sales goal
+    default: "10000"
+    choices: ["500", "1000", "2500", "5000", "7500", "10000", "15000", "20000", "25000", "50000", "100000"]
+    help: Combined goal for all stores. Fills the bar on the sales screen.
+  - key: shop1
     type: string
     app_input_type: free-text
-    label: Revenue feed address (optional)
+    label: No feed? Store 1 handle
     default: ""
-    help: Your own JSON feed for year-to-date and best-day revenue, without https://. See the README. Works without it.
-  - key: feedkey
+    help: Only without a feed. The part before .myshopify.com.
+  - key: apikey1
     type: string
     app_input_type: api-key
-    label: Revenue feed key (optional)
+    label: No feed? Store 1 token
     default: ""
-    help: Sent as a Bearer token to your feed. Stored encrypted by Glance.
+    help: Only without a feed. A non-expiring read_orders token from an older custom app. Stored encrypted by Glance.
+  - key: name1
+    type: string
+    app_input_type: free-text
+    label: No feed? Store 1 name
+    default: "STORE 1"
+    help: Only without a feed. About 11 letters fit.
+  - key: icon1
+    type: choice
+    app_input_type: dropdown
+    label: No feed? Store 1 icon
+    default: bag
+    choices: [bag, notebook, incense]
+  - key: shop2
+    type: string
+    app_input_type: free-text
+    label: No feed? Store 2 handle
+    default: ""
+    help: Only without a feed. The part before .myshopify.com.
+  - key: apikey2
+    type: string
+    app_input_type: api-key
+    label: No feed? Store 2 token
+    default: ""
+    help: Only without a feed. A non-expiring read_orders token from an older custom app. Stored encrypted by Glance.
+  - key: name2
+    type: string
+    app_input_type: free-text
+    label: No feed? Store 2 name
+    default: "STORE 2"
+    help: Only without a feed. About 11 letters fit.
+  - key: icon2
+    type: choice
+    app_input_type: dropdown
+    label: No feed? Store 2 icon
+    default: bag
+    choices: [bag, notebook, incense]
   - key: tz
     type: choice
     app_input_type: dropdown
