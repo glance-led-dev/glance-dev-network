@@ -1,0 +1,120 @@
+gdn: 1
+id: game-lock
+version: 0.1.0
+name: Game Lock
+author: "Ryan Fortin"
+description: Your team, and only your team. Game Lock stays on one NFL game - real team logos, live score, quarter, clock, down and distance, timeouts remaining, refreshing every minute - or rotates through up to four teams you pick. Stats pages rotate in with the full box score and the pregame injury report. When a tracked team scores, the panel flashes a celebration screen naming the player who did it. Scores from ESPN's public feed; no account, no API key.
+category: Sports
+entry: app.star
+
+width: 64
+height: 32
+
+# Live scores: 60s is the fastest refresh GDN allows, and the scoreboard
+# fetch is cached 45s so all five pages share one request per render.
+refresh: 60
+
+pages: [g1, g2, g3, g4, s1, s2, s3, s4, party]
+
+# Bundled team logos (ESPN scoreboard art, pre-sized: 16x12 for game
+# rows, 22x16 for the pregame face-off and victory screens). The
+# runtime returns http.get bodies as text, so logos cannot be fetched
+# at render time; they ship with the app.
+assets:
+  - assets/logos/ari.png
+  - assets/logos/atl.png
+  - assets/logos/bal.png
+  - assets/logos/buf.png
+  - assets/logos/car.png
+  - assets/logos/chi.png
+  - assets/logos/cin.png
+  - assets/logos/cle.png
+  - assets/logos/dal.png
+  - assets/logos/den.png
+  - assets/logos/det.png
+  - assets/logos/gb.png
+  - assets/logos/hou.png
+  - assets/logos/ind.png
+  - assets/logos/jax.png
+  - assets/logos/kc.png
+  - assets/logos/lac.png
+  - assets/logos/lar.png
+  - assets/logos/lv.png
+  - assets/logos/mia.png
+  - assets/logos/min.png
+  - assets/logos/ne.png
+  - assets/logos/no.png
+  - assets/logos/nyg.png
+  - assets/logos/nyj.png
+  - assets/logos/phi.png
+  - assets/logos/pit.png
+  - assets/logos/sea.png
+  - assets/logos/sf.png
+  - assets/logos/tb.png
+  - assets/logos/ten.png
+  - assets/logos/wsh.png
+  - assets/logos-big/ari.png
+  - assets/logos-big/atl.png
+  - assets/logos-big/bal.png
+  - assets/logos-big/buf.png
+  - assets/logos-big/car.png
+  - assets/logos-big/chi.png
+  - assets/logos-big/cin.png
+  - assets/logos-big/cle.png
+  - assets/logos-big/dal.png
+  - assets/logos-big/den.png
+  - assets/logos-big/det.png
+  - assets/logos-big/gb.png
+  - assets/logos-big/hou.png
+  - assets/logos-big/ind.png
+  - assets/logos-big/jax.png
+  - assets/logos-big/kc.png
+  - assets/logos-big/lac.png
+  - assets/logos-big/lar.png
+  - assets/logos-big/lv.png
+  - assets/logos-big/mia.png
+  - assets/logos-big/min.png
+  - assets/logos-big/ne.png
+  - assets/logos-big/no.png
+  - assets/logos-big/nyg.png
+  - assets/logos-big/nyj.png
+  - assets/logos-big/phi.png
+  - assets/logos-big/pit.png
+  - assets/logos-big/sea.png
+  - assets/logos-big/sf.png
+  - assets/logos-big/tb.png
+  - assets/logos-big/ten.png
+  - assets/logos-big/wsh.png
+
+inputs:
+  - key: mode
+    type: choice
+    app_input_type: dropdown
+    label: Mode
+    default: "LOCK"
+    choices: ["LOCK", "ROTATE"]
+    options: ["LOCK", "ROTATE"]
+    help: LOCK stays on the one team below. ROTATE cycles through the teams picked in the Rotate list, one game per screen.
+  - key: team
+    type: choice
+    app_input_type: dropdown
+    label: Team (Lock mode)
+    default: "GB"
+    choices: ["ARI", "ATL", "BAL", "BUF", "CAR", "CHI", "CIN", "CLE", "DAL", "DEN", "DET", "GB", "HOU", "IND", "JAX", "KC", "LAC", "LAR", "LV", "MIA", "MIN", "NE", "NO", "NYG", "NYJ", "PHI", "PIT", "SEA", "SF", "TB", "TEN", "WSH"]
+    options: ["ARI", "ATL", "BAL", "BUF", "CAR", "CHI", "CIN", "CLE", "DAL", "DEN", "DET", "GB", "HOU", "IND", "JAX", "KC", "LAC", "LAR", "LV", "MIA", "MIN", "NE", "NO", "NYG", "NYJ", "PHI", "PIT", "SEA", "SF", "TB", "TEN", "WSH"]
+    help: The team the panel locks onto in LOCK mode.
+  - key: teams
+    type: choice
+    app_input_type: selection
+    label: Teams (Rotate mode)
+    default: "GB"
+    choices: ["ARI", "ATL", "BAL", "BUF", "CAR", "CHI", "CIN", "CLE", "DAL", "DEN", "DET", "GB", "HOU", "IND", "JAX", "KC", "LAC", "LAR", "LV", "MIA", "MIN", "NE", "NO", "NYG", "NYJ", "PHI", "PIT", "SEA", "SF", "TB", "TEN", "WSH"]
+    help: In ROTATE mode the panel cycles through these teams' games, up to four. Ignored in LOCK mode.
+  - key: screen
+    type: choice
+    app_input_type: dropdown
+    label: Screen
+    default: "LIVE"
+    choices: ["LIVE", "DEMO", "DEMO TD"]
+    options: ["LIVE", "DEMO", "DEMO TD"]
+    help: LIVE shows real games. DEMO and DEMO TD show labelled sample screens (a live game, and a just-scored touchdown celebration) without any network request.
