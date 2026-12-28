@@ -6,7 +6,7 @@ Five screens, one subject each, flipping in a loop.
 |---|---|
 | sales | Combined sales since midnight, order count, progress to your daily goal |
 | store1, store2 | Each store's sales and orders today |
-| year | Countdown before the year starts, then revenue against an even pace (white line) |
+| year | The yearly goal and days left in the year; with a feed, revenue against an even pace (white line) |
 | bigday | Best day so far against $100K (today's sales until a feed is set) |
 
 ## Setup
@@ -40,4 +40,4 @@ they come from a small feed you host over HTTPS. It must answer a GET request wi
 Plain dollar numbers, all stores combined, `ytd` counted from January 1 of the goal year.
 Check the `Authorization: Bearer <feed key>` header and answer 401 when it is wrong.
 Answer within 4 seconds and do not redirect. Leave the feed blank and the year screen
-shows the dollars a day you need, and the big day screen uses today's sales.
+shows the goal and the days left, and the big day screen uses today's sales.

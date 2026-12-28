@@ -547,14 +547,15 @@ def year(c, ctx):
     first = days_from_civil(yr, 1, 1)
     length = days_from_civil(yr + 1, 1, 1) - first
     if today < first:
-        n = first - today
         sky(c, NIGHT)
         fireworks(c)
         center(c, str(yr) + " GOAL", 1, "4x5", "#FF8AD8")
         big(c, short(goal), 7, 15, GOLDS, ["M", "S"], "#000000")
-        # "STARTS IN 365 DAYS" is wider than the panel, so just the count.
-        center(c, "IN " + str(n) + (" DAY" if n == 1 else " DAYS"), 24, "5x7", "#6BF3FF")
+        t, f = fit(c, "STARTS JAN 1", ["5x7", "4x7"], 62)
+        center(c, t, 24, f, "#6BF3FF")
         return
+    # Counts today: 365 on January 1, 1 on December 31, 0 once it is over.
+    left = max(0, length - (today - first))
     data, err = feed(ctx)
     if err != "":
         trouble(c, str(yr) + " REV", err)
@@ -564,7 +565,7 @@ def year(c, ctx):
         fireworks(c)
         center(c, str(yr) + " GOAL", 1, "4x5", "#FF8AD8")
         big(c, short(goal), 7, 15, GOLDS, ["M", "S"], "#000000")
-        t, f = fit(c, short(goal // length) + "/DAY", ["5x7", "4x7"], 62)
+        t, f = fit(c, str(left) + (" DAY LEFT" if left == 1 else " DAYS LEFT"), ["5x7", "4x7"], 62)
         center(c, t, 24, f, "#6BF3FF")
         return
     ytd = data["ytd"]
@@ -573,8 +574,8 @@ def year(c, ctx):
     due = goal * done // length
     ahead = ytd >= due
     sky(c, NIGHT)
-    c.text(str(yr) + " REV", 1, 1, font = "4x5", color = "#FF8AD8")
-    right(c, str(min(999, ytd * 100 // goal)) + "%", 1, "4x5", "white")
+    c.text(str(yr), 1, 1, font = "4x5", color = "#FF8AD8")
+    right(c, str(left) + "D LEFT", 1, "4x5", "#6BF3FF")
     look = GOLDS if ytd >= goal else (["#E8FF5A", "#2BF08A", "#12B8FF"] if ahead else ["#FFE36B", "#FF9A3C", "#FF4D4D"])
     big(c, short(ytd), 8, 14, look, ["M", "S"], "#000000")
     rainbow_bar(c, 26, 30, 64, ytd, goal)

@@ -3,7 +3,7 @@ id: store-goal-board
 version: 0.1.0
 name: Store Goal Board
 author: justinhanks22-cmyk
-description: Today's Shopify sales for one or two stores, one screen each, plus a yearly revenue goal countdown and progress to a $100K day.
+description: Today's Shopify sales for one or two stores, one screen each, plus a yearly revenue goal with days left and progress to a $100K day.
 category: Finance
 entry: app.star
 width: 64
@@ -80,7 +80,7 @@ inputs:
     label: Goal year
     default: "2027"
     choices: ["2026", "2027", "2028", "2029", "2030"]
-    help: Shows a countdown until the year starts.
+    help: Shows the days left once the year starts.
   - key: feed
     type: string
     app_input_type: free-text
