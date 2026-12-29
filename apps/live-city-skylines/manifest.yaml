@@ -1,0 +1,31 @@
+gdn: 1
+id: city-sky
+version: 0.1.0
+name: Live City Skylines
+author: llantz73
+description: "A famous skyline under its real sky: the sun and moon cross like a clock hand, the weather is the forecast there right now, and the city lights up after dark."
+category: Weather
+entry: app.star
+ 
+width: 64
+height: 32
+refresh: 60
+ 
+pages: [city]
+ 
+inputs:
+  - key: city
+    type: choice
+    app_input_type: dropdown
+    label: "City"
+    default: "New York"
+    help: "Time, sunrise, sunset and weather all come with the city."
+    choices: ["New York", "Chicago", "San Francisco", "Los Angeles", "Seattle", "Denver", "Dallas", "Houston", "Miami", "Las Vegas", "Washington DC", "Boston", "Philadelphia", "Atlanta", "St Louis", "Toronto", "Vancouver", "Mexico City", "Rio de Janeiro", "Sao Paulo", "Buenos Aires", "London", "Paris", "Rome", "Berlin", "Frankfurt", "Barcelona", "Madrid", "Amsterdam", "Moscow", "Istanbul", "Athens", "Prague", "Reykjavik", "Dubai", "Riyadh", "Cairo", "Nairobi", "Johannesburg", "Cape Town", "Tokyo", "Seoul", "Beijing", "Shanghai", "Hong Kong", "Singapore", "Kuala Lumpur", "Bangkok", "Taipei", "Mumbai", "Delhi", "Jakarta", "Sydney", "Melbourne", "Auckland"]
+  - key: brightness
+    type: choice
+    app_input_type: dropdown
+    label: "Brightness"
+    default: "60"
+    help: "Percent of full brightness."
+    choices: ["10", "15", "20", "25", "30", "40", "50", "60", "70", "80", "90", "100"]
+ 
