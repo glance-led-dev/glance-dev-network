@@ -1,8 +1,8 @@
 # Where Waldo - find the striped hero doing something in a living scene.
 # 384x32 (six 64 px modules). Pages: hunt (find him), found (boxed reveal).
-# Both pages share a seed (current minute), so they show the same scene.
+# Both pages share a daily seed (rolls over at 3:00 AM local), so they show the same scene.
 #
-# Layout: x 10-24 hero mug shot | x 30-77 "WHERE / WALDO?" | x 80-373 scene.
+# Layout: x 10-77 hero mug shot + title + bonus prop preview/callout | x 80-373 scene.
 #
 # Every thing in the scene belongs to a ZONE of the backdrop (sky, sea, sand,
 # sidewalk, road, ground...). It is placed so its feet/bottom rest inside that
@@ -83,6 +83,21 @@ STYLES = {
         "shirts": ["#F1C40F", "#9B59B6", "#1ABC9C", "#E91E63", "#3498DB"],
         "pants": ["#111111", "#2C3E50", "#6C3483"],
         "hats": ["#F1C40F", "#1ABC9C", "#3498DB"],
+    },
+    "HALLOWEEN": {
+        "shirts": ["#FF7518", "#7B2CBF", "#2EC4B6", "#9D4EDD", "#E76F51"],
+        "pants": ["#1B1B2F", "#2D1E3E", "#212529"],
+        "hats": ["#7B2CBF", "#FF7518", "#2B2B2B"],
+    },
+    "CHRISTMAS": {
+        "shirts": ["#1B7F4B", "#C0392B", "#2A6F97", "#E9C46A", "#6A4C93"],
+        "pants": ["#1D3557", "#2B2D42", "#4A2E1B"],
+        "hats": ["#1B7F4B", "#2A6F97", "#E9C46A"],
+    },
+    "NEW YEARS": {
+        "shirts": ["#FFD23F", "#9B5DE5", "#00BBF9", "#F15BB5", "#00F5D4"],
+        "pants": ["#14142B", "#1F2041", "#2B2D42"],
+        "hats": ["#FFD23F", "#00BBF9", "#F15BB5"],
     },
 }
 
@@ -276,6 +291,85 @@ SPR = {
                pal={"G": "#2F9E44", "N": "#8A5A3A"}),
     "trophy": mk("obj", ["YYY", "YYY", ".Y.", ".Y.", "YYY"], pal={"Y": "#F2C230"}),
     "red_carpet": mk("obj", ["RRRRRRRRRRRR", "RRRRRRRRRRRR"], pal={"R": "#C0392B"}),
+    # ===== HALLOWEEN =====
+    "trick_treat": mk("adult", [".HHH....", ".gkg....", ".kkk..K.", "SSSSkOOO", "SSSS.OYO", "SSSS.OOO", ".P.P....", ".P.P...."],
+                      pal={"K": "#222222", "O": "#FF7518", "Y": "#FFE066"}, hero=True),
+    "witch": mk("obj", ["..P..", ".PPP.", "PPPPP", ".GkG.", ".PPP.", "PPPPP", "KNNNK", ".P.P."],
+                pal={"P": "#5A189A", "G": "#70E000", "k": "#9EF01A", "K": "#7A5230", "N": "#B07A45"}),
+    "ghost": mk("obj", [".WWW.", "WWWWW", "WKWKW", "WWWWW", "WWWWW", "W.W.W"],
+                pal={"W": "#F4F6FA", "K": "#1A1A2E"}),
+    "skeleton": mk("obj", [".WWW.", "WKWKW", ".WWW.", "..W..", "WWWWW", ".WKW.", ".W.W.", ".W.W."],
+                   pal={"W": "#E8ECF2", "K": "#1A1A2E"}),
+    "pumpkin": mk("obj", ["..G..", ".OOO.", "OYOYO", "OOOOO", "OYOYO", ".OOO."],
+                  pal={"G": "#2F9E44", "O": "#FF7518", "Y": "#FFE066"}),
+    "black_cat": mk("obj", ["K.K...", "KKK..K", "KYK.K.", ".KKKK.", ".K..K."],
+                    pal={"K": "#1B1B24", "Y": "#FFE066"}),
+    "tombstone": mk("obj", [".GGG.", "GGDGG", "GDDDG", "GGDGG", "GGGGG", "DDDDD"],
+                    pal={"G": "#8D99AE", "D": "#4A5568"}),
+    "candy_bucket": mk("obj", [".KKK.", "K...K", "ABABA", "BABAB", ".ABA."],
+                       pal={"K": "#222222"}),
+    "cauldron": mk("obj", [".G.G.", "KGGGK", "KKKKK", "KKKKK", ".KKK."],
+                   pal={"K": "#2B2D42", "G": "#70E000"}),
+    # ===== CHRISTMAS =====
+    "caroler": mk("adult", [".HHH...", ".gkg...", ".kkk.WW", "SSSSkWW", "SSSS.WW", "SSSS...", ".P.P...", ".P.P..."],
+                  pal={"W": "#F4F4F4"}, hero=True),
+    "gift_carry": mk("adult", [".HHH...", ".gkg.Y.", ".kkkGYG", "SSSSYYY", "SSSSGYG", "SSSS...", ".P.P...", ".P.P..."],
+                     pal={"G": "#2E9E4F", "Y": "#FFD23F"}, hero=True),
+    "santa": mk("obj", [".RRR.", "WWWWW", ".kKk.", ".WWW.", "RRWRR", "RRKRR", "RRWRR", ".K.K."],
+                pal={"R": "#D92626", "W": "#FFFFFF", "k": "#F1C27D", "K": "#222222"}),
+    "elf": mk("obj", ["..G..", ".GGG.", ".kkk.", "GGYGG", "GGGGG", ".R.R.", ".G.G."],
+              pal={"G": "#2E9E4F", "Y": "#FFD23F", "k": "#F1C27D", "R": "#D92626"}),
+    "reindeer": mk("obj", ["Y.Y....", ".N...N.", "RNNNNN.", "..NNNN.", "..N..N."],
+                   pal={"Y": "#D4A373", "N": "#8A5A3A", "R": "#E63946"}),
+    "sleigh": mk("obj", ["R....RR", "RRRRRRR", "RYYYYYR", "YYYYYYY"],
+                 pal={"R": "#C0392B", "Y": "#FFD23F"}),
+    "xmas_tree": mk("obj", ["..Y..", "..G..", ".GRG.", "GGBGG", ".GGG.", "GYGRG", "GGGGG", "..T.."],
+                    pal={"Y": "#FFD23F", "G": "#1E7A3E", "R": "#E63946", "B": "#4FD1FF", "T": "#6B4A2B"}),
+    "candy_cane": mk("obj", [".AB.", "A..B", "B...", "A...", "B...", "A..."], pal={}),
+    "gift_box": mk("obj", [".Y.Y.", "ABYBA", "YYYYY", "ABYBA", "BABAB"],
+                   pal={"Y": "#FFD23F"}),
+    # ===== NEW YEARS =====
+    "party_toast": mk("adult", [".HHH..Y", ".gkg.YY", ".kkk..Y", "SSSSk.Y", "SSSS...", "SSSS...", ".P.P...", ".P.P..."],
+                      pal={"Y": "#FFD23F"}, hero=True),
+    "champagne": mk("obj", [".Y.Y.", "..Y..", "..G..", ".GGG.", ".GYG.", ".GGG."],
+                    pal={"Y": "#FFE066", "G": "#2B7A3B"}),
+    "sparkler": mk("obj", ["Y.W.Y", ".YWY.", "WYYYW", "..K..", "..K..", "..K.."],
+                   pal={"Y": "#FFD23F", "W": "#FFFFFF", "K": "#8D99AE"}),
+    "party_banner": mk("obj", ["K.....K", "ABABABA", "BABABAB", "K.....K", "K.....K"],
+                       pal={"K": "#8D99AE"}),
+    "confetti_cannon": mk("obj", ["..Y.C", ".M.Y.", ".AB..", "BA...", "A...."],
+                          pal={"Y": "#FFD23F", "C": "#4FD1FF", "M": "#FF5AD1"}),
+    "ball_drop": mk("obj", [".WYW.", "YWYWY", ".WYW.", "..K..", "..K..", ".KKK."],
+                    pal={"W": "#FFFFFF", "Y": "#FFD23F", "K": "#8D99AE"}),
+    "ny_balloon": mk("obj", [".YY.WW", "YYYYWW", ".YY.WW", "..K..K", "..K..K"],
+                     pal={"Y": "#FFD23F", "W": "#E8ECF2", "K": "#9AA5B1"}),
+    # ===== BONUS PROPS (1 unique extra item per scene) =====
+    "bonus_shell": mk("obj", ["..YY..", ".YWWY.", "YYWWYY", "YYYYYY", ".YYYY."],
+                      pal={"Y": "#FFD23F", "W": "#FFF3B0"}),
+    "bonus_camera": mk("obj", [".YY...", "KKKKKK", "KKCCKK", "KKCCKK", "KKKKKK"],
+                       pal={"Y": "#FFD23F", "K": "#2B2D42", "C": "#4FD1FF"}),
+    "bonus_ticket": mk("obj", ["YYYYYY", "YRYYRY", ".YYYY.", "YRYYRY", "YYYYYY"],
+                       pal={"Y": "#FFD23F", "R": "#E63946"}),
+    "bonus_cocoa": mk("obj", [".W.W..", "RRRR..", "RNNRR.", "RRRR.R", "RRRRR.", ".RRR.."],
+                      pal={"W": "#E8ECF2", "R": "#E63946", "N": "#7A4924"}),
+    "bonus_banana": mk("obj", ["....NN", "...YY.", "..YYY.", ".YYY..", "YY...."],
+                       pal={"Y": "#FFE033", "N": "#6B4A2B"}),
+    "bonus_3d": mk("obj", ["WWWWWW", "WRWWCW", "WRWWCW", "WW..WW"],
+                   pal={"W": "#FFFFFF", "R": "#FF3B3B", "C": "#00E5FF"}),
+    "bonus_guitar": mk("obj", ["....YY", "...Y..", "..YY..", ".RRY..", "RRRY..", ".RR..."],
+                       pal={"Y": "#FFD23F", "R": "#FF3B3B"}),
+    "bonus_cup": mk("obj", ["YYYYYY", "YWWWWY", ".YYYY.", "..YY..", "..YY..", ".KKKK."],
+                    pal={"Y": "#FFD23F", "W": "#FFF3B0", "K": "#5A3B1E"}),
+    "bonus_compass": mk("obj", [".YYY.", "YWRWY", "YWWWY", "YWBWY", ".YYY."],
+                        pal={"Y": "#FFD23F", "W": "#FFFFFF", "R": "#E63946", "B": "#1D8FE1"}),
+    "bonus_megaphone": mk("obj", ["....YY", "..RRRY", "RRRRRY", "..RRRY", ".K..YY"],
+                          pal={"R": "#E63946", "Y": "#FFD23F", "K": "#333333"}),
+    "bonus_candycorn": mk("obj", ["..W..", ".WWW.", ".OOO.", "OOOOO", "YYYYY", "YYYYY"],
+                          pal={"W": "#FFFFFF", "O": "#FF7518", "Y": "#FFD23F"}),
+    "bonus_bell": mk("obj", ["..R..", ".RRR.", ".YYY.", "YYYYY", "YYYYY", "..W.."],
+                     pal={"R": "#E63946", "Y": "#FFD23F", "W": "#FFF3B0"}),
+    "bonus_clock": mk("obj", [".YYY.", "YWKWY", "YWKKY", "YWWWY", ".YYY."],
+                      pal={"Y": "#FFD23F", "W": "#FFFFFF", "K": "#1A1A2E"}),
 }
 
 # Zones: z = name; w = share of the crowd (percent); lo..hi = the row range
@@ -348,30 +442,166 @@ THEME = {
                    "clapper", "camera", "palm", "palm", "trophy", "red_carpet", "rope", "mic_stand"]},
         {"z": "road", "w": 20, "lo": 30, "hi": 30, "names": ["limo", "taxi", "bus"]},
     ],
+    "HALLOWEEN": [
+        {"z": "sky", "w": 10, "lo": 4, "hi": 10, "names": ["bat", "ghost"]},
+        {"z": "walk", "w": 90, "lo": 20, "hi": 30,
+         "names": ["stand", "walk", "run", "wave", "jump", "trick_treat", "trick_treat", "baby",
+                   "witch", "ghost", "skeleton", "pumpkin", "pumpkin", "black_cat", "tombstone",
+                   "candy_bucket", "cauldron"]},
+    ],
+    "CHRISTMAS": [
+        {"z": "sky", "w": 8, "lo": 4, "hi": 9, "names": ["sleigh", "bird_fly"]},
+        {"z": "ground", "w": 92, "lo": 20, "hi": 30,
+         "names": ["stand", "walk", "run", "wave", "jump", "caroler", "gift_carry", "sled", "baby",
+                   "santa", "elf", "reindeer", "xmas_tree", "xmas_tree", "snowman", "candy_cane",
+                   "gift_box", "pine"]},
+    ],
+    "NEW YEARS": [
+        {"z": "sky", "w": 12, "lo": 5, "hi": 13, "names": ["ny_balloon", "balloon_p", "balloon_u"]},
+        {"z": "plaza", "w": 88, "lo": 21, "hi": 30,
+         "names": ["stand", "walk", "run", "wave", "jump", "cheer", "cheer", "phone", "party_toast",
+                   "party_toast", "baby", "champagne", "sparkler", "party_banner", "confetti_cannon",
+                   "ball_drop"]},
+    ],
+}
+
+# One unique bonus prop per scene (never spawned as a regular decoy).
+BONUS_PROP = {
+    "BEACH": {"spr": "bonus_shell", "label": "GOLD SHELL", "zone": "sand"},
+    "CITY": {"spr": "bonus_camera", "label": "CAMERA", "zone": "walk"},
+    "FAIR": {"spr": "bonus_ticket", "label": "VIP TICKET", "zone": "ground"},
+    "SKI SLOPES": {"spr": "bonus_cocoa", "label": "HOT COCOA", "zone": "slope"},
+    "GROCERY STORE": {"spr": "bonus_banana", "label": "BANANA", "zone": "floor"},
+    "MOVIE THEATER": {"spr": "bonus_3d", "label": "3D GLASSES", "zone": "lobby"},
+    "MUSIC CONCERT": {"spr": "bonus_guitar", "label": "GUITAR", "zone": "crowd"},
+    "SPORTS STADIUM": {"spr": "bonus_cup", "label": "GOLD CUP", "zone": "field"},
+    "CAMPSITE": {"spr": "bonus_compass", "label": "COMPASS", "zone": "ground"},
+    "HOLLYWOOD": {"spr": "bonus_megaphone", "label": "MEGAPHONE", "zone": "walk"},
+    "HALLOWEEN": {"spr": "bonus_candycorn", "label": "CANDY CORN", "zone": "walk"},
+    "CHRISTMAS": {"spr": "bonus_bell", "label": "GOLD BELL", "zone": "ground"},
+    "NEW YEARS": {"spr": "bonus_clock", "label": "CLOCK", "zone": "plaza"},
 }
 
 
+# RANDOM chooses only from the 10 year-round scenes.
+REGULAR_SCENES = ["BEACH", "CITY", "FAIR", "SKI SLOPES", "GROCERY STORE", "MOVIE THEATER", "MUSIC CONCERT", "SPORTS STADIUM", "CAMPSITE", "HOLLYWOOD"]
+BONUS_HIGHLIGHT = "#00FFFF"
+
+
 # ---- helpers ---------------------------------------------------------------
+def is_leap(y):
+    return (y % 4 == 0 and y % 100 != 0) or (y % 400 == 0)
+
+
+def days_in_month(y, m):
+    if m == 2:
+        return 29 if is_leap(y) else 28
+    if m in [4, 6, 9, 11]:
+        return 30
+    return 31
+
+
+def daily_date(ctx):
+    # Returns (year, month, day) rolled back 1 day before 3:00 AM local time.
+    n = ctx.now
+    y = getattr(n, "year", None)
+    m = getattr(n, "month", None)
+    d = getattr(n, "day", None)
+    h = getattr(n, "hour", None)
+    if type(y) == "int" and type(m) == "int" and type(d) == "int" and type(h) == "int":
+        if h < 3:
+            d -= 1
+            if d < 1:
+                m -= 1
+                if m < 1:
+                    m = 12
+                    y -= 1
+                d = days_in_month(y, m)
+        return (y, m, d)
+    return None
+
+
+def resolve_holiday_scene(ctx):
+    n = ctx.now
+    m = getattr(n, "month", None)
+    d = getattr(n, "day", None)
+    if type(m) != "int" or type(d) != "int":
+        return None
+    if m == 10 and d >= 25 and d <= 31:
+        return "HALLOWEEN"
+    if m == 12 and d >= 1 and d <= 26:
+        return "CHRISTMAS"
+    if (m == 12 and d >= 29) or (m == 1 and d <= 2):
+        return "NEW YEARS"
+    return None
+
+
 def read_cfg(ctx):
     mode = str(ctx.inputs.get("character", ACTIVE_CHARACTER)).upper()
     diff = str(ctx.inputs.get("difficulty", "MEDIUM")).upper()
-    crowd = str(ctx.inputs.get("scenes", "CITY")).upper()
-    if mode not in THEMES or diff not in COUNTS or crowd not in STYLES:
+    crowd = str(ctx.inputs.get("scenes", "RANDOM")).upper()
+    if mode not in THEMES or diff not in COUNTS:
+        return None
+    if crowd == "HOLIDAY":
+        hol = resolve_holiday_scene(ctx)
+        if hol == None:
+            return "HOLIDAY_OFF"
+        crowd = hol
+    elif crowd == "RANDOM":
+        crowd = resolve_random_scene(ctx)
+    if crowd not in STYLES:
         return None
     return (THEMES[mode], COUNTS[diff], STYLES[crowd], crowd, diff)
 
 
 def get_seed(ctx):
+    dt = daily_date(ctx)
+    if dt != None:
+        return dt[0] * 10000 + dt[1] * 100 + dt[2]
     n = ctx.now
     u = getattr(n, "unix", None)
     if type(u) == "int":
-        return u // 60
-    t = 0
-    for f, m in [("month", 44640), ("day", 1440), ("hour", 60), ("minute", 1)]:
-        v = getattr(n, f, 0)
-        if type(v) == "int":
-            t += v * m
-    return t
+        return (u - 3 * 3600) // 86400
+    return 20260101
+
+
+def random_cycle(cycle):
+    # Deterministic shuffled order of all 10 regular scenes for one 10-day block.
+    deck = [s for s in REGULAR_SCENES]
+    rs = [(cycle * 2654435761 + 12345) % 2147483648]
+    nxt(rs)
+    nxt(rs)
+    for i in range(len(deck)):
+        j = i + nxt(rs) % (len(deck) - i)
+        tmp = deck[i]
+        deck[i] = deck[j]
+        deck[j] = tmp
+    return deck
+
+
+def resolve_random_scene(ctx):
+    seed = get_seed(ctx)
+    day = seed
+    if daily_date(ctx) != None:
+        # Convert the daily YYYYMMDD seed into a continuous calendar day number.
+        y = seed // 10000
+        m = (seed // 100) % 100
+        d = seed % 100
+        prev = y - 1
+        day = 365 * prev + prev // 4 - prev // 100 + prev // 400
+        for mm in range(1, m):
+            day += days_in_month(y, mm)
+        day += d - 1
+    cycle = day // 10
+    pos = day % 10
+    deck = random_cycle(cycle)
+    previous = random_cycle(cycle - 1)
+    # Only the first two entries are swapped, so every block keeps its last entry.
+    if deck[0] == previous[len(previous) - 1]:
+        tmp = deck[0]
+        deck[0] = deck[1]
+        deck[1] = tmp
+    return deck[pos]
 
 
 def nxt(st):
@@ -561,10 +791,42 @@ def build(seed, count, style, th, crowd, overlap):
     hy = hb - hh + 1
     if hy < 1:
         hy = 1
-    people = [{"x": hx, "y": hy, "w": hw, "h": hh, "spr": hs, "p": hero(th), "t": True}]
+    people = [{"x": hx, "y": hy, "w": hw, "h": hh, "spr": hs, "p": hero(th), "t": True, "bonus": False}]
     buckets = {}
     # reserved rectangle = the reveal box around the hero
     reserve(buckets, (hx - 1, hy - 1, hx + hw, hy + hh))
+    # Bonus prop second: guaranteed unique, valid zone, never overlaps Waldo's reveal box.
+    bp = BONUS_PROP[crowd]
+    bspr = SPR[bp["spr"]]
+    bw = len(bspr["rows"][0])
+    bh = len(bspr["rows"])
+    bz = zones[len(zones) - 1]
+    for zz in zones:
+        if zz["z"] == bp["zone"]:
+            bz = zz
+            break
+    # Leave room at the bottom for the cyan box and its black outer frame.
+    blo = max(bz["lo"], bh + 1)
+    bhi = min(bz["hi"], 29)
+    bx = PX0
+    by = bhi - bh + 1
+    placed = False
+    for _ in range(80):
+        tx = PX0 + nxt(st) % (SW - bw)
+        tb = blo + nxt(st) % (bhi - blo + 1)
+        ty = tb - bh + 1
+        if not clash(buckets, tx - 1, ty - 1, tx + bw, ty + bh):
+            bx = tx
+            by = ty
+            placed = True
+            break
+    if not placed:
+        for tx in range(PX0, PX0 + SW - bw):
+            if not clash(buckets, tx - 1, by - 1, tx + bw, by + bh):
+                bx = tx
+                break
+    people.append({"x": bx, "y": by, "w": bw, "h": bh, "spr": bspr, "p": None, "t": False, "bonus": True})
+    reserve(buckets, (bx - 1, by - 1, bx + bw, by + bh))
     for i in range(count * 12):
         if len(people) >= count:
             break
@@ -593,7 +855,7 @@ def build(seed, count, style, th, crowd, overlap):
             p = decoy(st, style, th)
         elif spr["kind"] == "baby":
             p = decoy_baby(st, th)
-        people.append({"x": x, "y": y, "w": w, "h": h, "spr": spr, "p": p, "t": False})
+        people.append({"x": x, "y": y, "w": w, "h": h, "spr": spr, "p": p, "t": False, "bonus": False})
     return people
 
 
@@ -610,6 +872,19 @@ def frame(c, x0, y0, x1, y1, col):
 # Full-brightness (HARD) palette; EASY and MEDIUM scale it down so the scene
 # pops less. Bands overlap back-to-front so there are no seams.
 # Each scene paints real ground bands that match its zones in THEME.
+
+
+def bonus_frame(c, e):
+    # Bright cyan reveal box with a crisp 1 px black outer contrast frame.
+    x0 = e["x"] - 2
+    y0 = e["y"] - 2
+    x1 = e["x"] + e["w"] + 1
+    y1 = e["y"] + e["h"] + 1
+    for y in range(y0, y1 + 1):
+        for x in range(x0, x1 + 1):
+            if (x == x0 or x == x1 or y == y0 or y == y1) and x >= BG_X0 and x <= BG_X1 and y >= 0 and y <= 31:
+                c.pixel(x, y, "black")
+    frame(c, e["x"] - 1, e["y"] - 1, e["x"] + e["w"], e["y"] + e["h"], BONUS_HIGHLIGHT)
 
 
 def disc(c, cx, cy, r, col):
@@ -922,6 +1197,164 @@ def bg_hollywood(c, f):
     c.rect(x0, 28, x1, 31, fill=shade("#3A3A44", f))   # road
 
 
+def bg_halloween(c, f):
+    # spooky night sky 0-17, moon + haunted silhouettes + fence, autumn sidewalk 18-31
+    x0 = BG_X0
+    x1 = BG_X1
+    c.rect(x0, 0, x1, 31, fill=shade("#161233", f))
+    c.rect(x0, 8, x1, 17, fill=shade("#241B4B", f))
+    star_col = shade("#D8D4F2", f)
+    for y in range(1, 11):
+        for x in range(x0, x1 + 1):
+            if (x * 13 + y * 17) % 53 == 0:
+                c.pixel(x, y, star_col)
+    disc(c, x1 - 24, 5, 3, shade("#FFF3B0", f))
+    # Haunted houses silhouette
+    hcol = shade("#140F24", f)
+    wcol = shade("#FF9F1C", f)
+    ws = [13, 10, 15, 11, 14, 12]
+    hs = [10, 7, 12, 8, 11, 9]
+    x = x0 + 2
+    for k in range(28):
+        if x > x1 - 12:
+            break
+        w = ws[k % 6]
+        h = hs[(k * 5 + 1) % 6]
+        bx1 = min(x + w - 1, x1)
+        top = 18 - h
+        c.rect(x, top + 2, bx1, 17, fill=hcol)
+        # peaked gable roof
+        mid = (x + bx1) // 2
+        c.rect(x + 1, top + 1, bx1 - 1, top + 1, fill=hcol)
+        c.rect(max(x, mid - 2), top, min(bx1, mid + 2), top, fill=hcol)
+        for wy in range(top + 4, 15, 3):
+            for wx in range(x + 2, bx1 - 1, 4):
+                if (wx + wy) % 3 != 0:
+                    c.pixel(wx, wy, wcol)
+        x = x + w + 5
+    # Iron picket fence along y 15-17
+    fcol = shade("#352E4A", f)
+    c.rect(x0, 16, x1, 16, fill=fcol)
+    for fx in range(x0, x1 + 1, 4):
+        c.rect(fx, 14, fx, 17, fill=fcol)
+    # Dark autumn sidewalk 18-31 with fallen orange leaves
+    c.rect(x0, 18, x1, 31, fill=shade("#383140", f))
+    c.rect(x0, 18, x1, 18, fill=shade("#4F455C", f))
+    leaf1 = shade("#D96B1B", f)
+    leaf2 = shade("#9E3B16", f)
+    for y in range(20, 32):
+        for x in range(x0, x1 + 1):
+            if (x * 7 + y * 13) % 23 == 0:
+                c.pixel(x, y, leaf1 if (x + y) % 2 == 0 else leaf2)
+
+
+def bg_christmas(c, f):
+    # winter night sky 0-16, snow-roofed cottages + fairy lights, snowy ground 17-31
+    x0 = BG_X0
+    x1 = BG_X1
+    c.rect(x0, 0, x1, 31, fill=shade("#0E1B3A", f))
+    c.rect(x0, 7, x1, 16, fill=shade("#172A52", f))
+    # Stars & falling snow
+    snow = shade("#DCEEFF", f)
+    for y in range(1, 15):
+        for x in range(x0, x1 + 1):
+            if (x * 11 + y * 19) % 41 == 0:
+                c.pixel(x, y, snow)
+    # Cozy snow-roofed cottages
+    wall = shade("#5A3B2E", f)
+    roof = shade("#F0F6FC", f)
+    win = shade("#FFD27D", f)
+    ws = [16, 13, 18, 14, 15]
+    hs = [8, 7, 9, 7, 8]
+    x = x0 + 4
+    for k in range(24):
+        if x > x1 - 10:
+            break
+        w = ws[k % 5]
+        h = hs[(k * 3 + 1) % 5]
+        bx1 = min(x + w - 1, x1)
+        top = 17 - h
+        c.rect(x, top + 2, bx1, 16, fill=wall)
+        c.rect(x - 1 if x > x0 else x, top + 1, min(bx1 + 1, x1), top + 2, fill=roof)
+        c.rect(x + 2, top, max(x + 2, bx1 - 2), top, fill=roof)
+        for wx in range(x + 2, bx1 - 2, 4):
+            c.rect(wx, top + 4, wx + 1, top + 5, fill=win)
+        x = x + w + 8
+    # Strung multicolored holiday lights across y 14-15
+    lcols = [shade("#FF4D4D", f), shade("#FFD23F", f), shade("#3CE87A", f), shade("#4FD1FF", f)]
+    wire = shade("#2B4162", f)
+    for lx in range(x0, x1 + 1):
+        ly = 14 + (1 if (lx % 12) >= 4 and (lx % 12) <= 8 else 0)
+        c.pixel(lx, ly, wire)
+        if lx % 4 == 0:
+            c.pixel(lx, ly, lcols[(lx // 4) % 4])
+    # Snowy ground 17-31
+    c.rect(x0, 17, x1, 31, fill=shade("#D8E6F2", f))
+    c.rect(x0, 17, x1, 18, fill=shade("#EAF3FA", f))
+    drift = shade("#B6CCE0", f)
+    for y in range(20, 32):
+        for x in range(x0, x1 + 1):
+            if (x * 5 + y * 11) % 19 == 0:
+                c.pixel(x, y, drift)
+
+
+def bg_newyears(c, f):
+    # midnight sky 0-17 with fireworks & countdown tower, confetti plaza 18-31
+    x0 = BG_X0
+    x1 = BG_X1
+    c.rect(x0, 0, x1, 31, fill=shade("#090B20", f))
+    c.rect(x0, 8, x1, 17, fill=shade("#14193D", f))
+    # Fireworks bursts in sky
+    bursts = [
+        (x0 + 34, 5, "#FFE066"),
+        (x0 + 88, 6, "#FF5AD1"),
+        (x0 + 188, 5, "#4FD1FF"),
+        (x0 + 246, 6, "#7CFF6B"),
+        (x0 + 276, 4, "#FFE066"),
+    ]
+    for b in bursts:
+        cx, cy, col = b[0], b[1], shade(b[2], f)
+        core = shade("#FFFFFF", f)
+        c.pixel(cx, cy, core)
+        for dx, dy in [(-2, 0), (2, 0), (0, -2), (0, 2), (-2, -2), (2, -2), (-2, 2), (2, 2), (-3, 0), (3, 0), (0, -3), (0, 3)]:
+            px = cx + dx
+            py = cy + dy
+            if px >= x0 and px <= x1 and py >= 0 and py <= 15:
+                c.pixel(px, py, col)
+    # Dark city skyline
+    bcol = shade("#1B2038", f)
+    wcol = shade("#F2D06B", f)
+    ws = [10, 8, 12, 9, 11, 8, 10, 13]
+    hs = [8, 11, 7, 10, 9, 12, 7, 10]
+    x = x0
+    for k in range(36):
+        if x > x1:
+            break
+        w = ws[k % 8]
+        h = hs[(k * 5 + 2) % 8]
+        bx1 = min(x + w - 1, x1)
+        c.rect(x, 18 - h, bx1, 17, fill=bcol)
+        for wy in range(18 - h + 1, 16, 3):
+            for wx in range(x + 1, bx1, 3):
+                if (wx * 3 + wy * 5) % 5 < 2:
+                    c.pixel(wx, wy, wcol)
+        x = x + w
+    # Central ball-drop countdown tower
+    tx = (x0 + x1) // 2
+    c.rect(tx - 4, 8, tx + 4, 17, fill=shade("#252B4A", f))
+    c.rect(tx - 3, 10, tx + 3, 12, fill=shade("#FFD23F", f))
+    c.rect(tx, 1, tx, 8, fill=shade("#B8C4D4", f))
+    disc(c, tx, 4, 2, shade("#FFF8D6", f))
+    # Festive confetti plaza 18-31
+    c.rect(x0, 18, x1, 31, fill=shade("#2B3042", f))
+    c.rect(x0, 18, x1, 18, fill=shade("#434A63", f))
+    ccols = [shade("#FFD23F", f), shade("#FF5AD1", f), shade("#4FD1FF", f), shade("#7CFF6B", f)]
+    for y in range(20, 32):
+        for x in range(x0, x1 + 1):
+            if (x * 9 + y * 13) % 23 == 0:
+                c.pixel(x, y, ccols[(x + y) % 4])
+
+
 def backdrop(c, crowd, f):
     if crowd == "BEACH":
         bg_beach(c, f)
@@ -941,6 +1374,12 @@ def backdrop(c, crowd, f):
         bg_stadium(c, f)
     elif crowd == "CAMPSITE":
         bg_camp(c, f)
+    elif crowd == "HALLOWEEN":
+        bg_halloween(c, f)
+    elif crowd == "CHRISTMAS":
+        bg_christmas(c, f)
+    elif crowd == "NEW YEARS":
+        bg_newyears(c, f)
     else:
         bg_hollywood(c, f)
 
@@ -950,6 +1389,12 @@ def error(c):
     c.fill("black")
     ctr(c, "BAD SETTING", 7, "5x7", "red")
     ctr(c, "SAVE AGAIN", 18, "5x7", "gray")
+
+
+def holiday_unavailable(c):
+    c.fill("black")
+    ctr(c, "THIS SCENE IS NOT AVAILABLE", 7, "5x7", "white")
+    ctr(c, "SELECT A DIFFERENT SCENE", 18, "5x7", "gray")
 
 
 # The 7x12 face has no "?" or "!" glyphs (they draw as nothing, zero width),
@@ -968,27 +1413,37 @@ def draw_punct(c, ch, x, y, col):
                 c.pixel(x + i, y + j, col)
 
 
-def left_label(c, word, name, punct, col):
-    # Two stacked, left-aligned lines in x 30-77: WORD / NAME + punctuation.
-    pw = 7 if punct == "?" else 3
-    manual = False
-    f = "7x12"
-    if c.text_width(name, f) + pw <= 48 and c.text_width(word, f) <= 48:
-        manual = True
-        total = max(c.text_width(word, f), c.text_width(name, f) + pw)
+def left_panel(c, name, th, bp, reveal):
+    # Top half (y 1-16): 2x hero mug shot (x 10-19) + compact title (x 24-77)
+    draw(c, 10, 1, 2, SPR["stand"], hero(th), th)
+    word = "FOUND" if reveal else "WHERE"
+    punct = "!" if reveal else "?"
+    col = "green" if reveal else "white"
+    line2 = name + punct
+    f = fit_font(c, line2, 54, ["5x7", "4x5"])
+    if f == "5x7":
+        c.text(word, 24, 1, font=f, color=col)
+        c.text(line2, 24, 9, font=f, color=col)
     else:
-        f = fit_font(c, name + punct, 48, ["5x7", "4x5"])
-        total = max(c.text_width(word, f), c.text_width(name + punct, f))
-    cap = CAP[f]
-    y0 = (32 - (2 * cap + 4)) // 2
-    y1 = y0 + cap + 4
-    x = 30 + (48 - total) // 2
-    c.text(word, x, y0, font=f, color=col)
-    if manual:
-        c.text(name, x, y1, font=f, color=col)
-        draw_punct(c, punct, x + c.text_width(name, f) + 1, y1, col)
+        c.text(word, 24, 2, font=f, color=col)
+        c.text(line2, 24, 9, font=f, color=col)
+
+    # Bottom half (y 19-30): bonus prop preview (x 10-21) + callout (x 24-77)
+    bspr = SPR[bp["spr"]]
+    bw = len(bspr["rows"][0])
+    bh = len(bspr["rows"])
+    sc = 2 if (bw <= 6 and bh <= 6) else 1
+    px = 10 + (12 - bw * sc) // 2
+    py = 19 + (12 - bh * sc) // 2
+    draw(c, px, py, sc, bspr, None, th)
+    label = bp["label"].upper()
+    if reveal:
+        c.text("FOUND", 24, 19, font="4x5", color=BONUS_HIGHLIGHT)
+        lbl2 = label + "!" if c.text_width(label + "!", "4x5") <= 54 else label
+        c.text(lbl2, 24, 25, font="4x5", color=BONUS_HIGHLIGHT)
     else:
-        c.text(name + punct, x, y1, font=f, color=col)
+        c.text("FIND THE", 24, 19, font="4x5", color="#D4B85A")
+        c.text(label, 24, 25, font="4x5", color="#FFD23F")
 
 
 def scene(c, ctx, reveal):
@@ -996,41 +1451,52 @@ def scene(c, ctx, reveal):
     if cfg == None:
         error(c)
         return
+    if cfg == "HOLIDAY_OFF":
+        holiday_unavailable(c)
+        return
     th = cfg[0]
     count = cfg[1]
     style = cfg[2]
+    crowd = cfg[3]
     c.fill("black")
-    backdrop(c, cfg[3], BRIGHT[cfg[4]])
+    backdrop(c, crowd, BRIGHT[cfg[4]])
 
-    # Left zone: hero mug shot (x 10-24) + title text (x 30-77)
-    name = th["name"].upper()
-    if reveal:
-        left_label(c, "FOUND", name, "!", "green")
-    else:
-        left_label(c, "WHERE", name, "?", "white")
-    draw(c, 10, 4, 3, SPR["stand"], hero(th), th)
+    # Left zone: hero mug shot + title + bonus prop preview & callout (x 10-77)
+    bp = BONUS_PROP[crowd]
+    left_panel(c, th["name"].upper(), th, bp, reveal)
 
-    # The scene. Lower things are drawn later (in front); hero is always last.
+    # The scene. Lower things are drawn later (in front); bonus prop + hero drawn last.
     overlap = cfg[4] == "EXTREME"
     if not overlap:
-        count = count * SCALE.get(cfg[3], 100) // 100
-    people = build(get_seed(ctx), count, style, th, cfg[3], overlap)
+        count = count * SCALE.get(crowd, 100) // 100
+    people = build(get_seed(ctx), count, style, th, crowd, overlap)
     order = [[] for _ in range(32)]
     for e in people:
-        if not e["t"]:
+        if not e["t"] and not e["bonus"]:
             order[e["y"] + e["h"] - 1].append(e)
     for lst in order:
         for e in lst:
             draw(c, e["x"], e["y"], 1, e["spr"], e["p"], th)
+    bonus_e = people[1]
+    draw(c, bonus_e["x"], bonus_e["y"], 1, bonus_e["spr"], bonus_e["p"], th)
     hero_e = people[0]
     draw(c, hero_e["x"], hero_e["y"], 1, hero_e["spr"], hero_e["p"], th)
     if reveal:
+        bonus_frame(c, bonus_e)
         frame(c, hero_e["x"] - 1, hero_e["y"] - 1, hero_e["x"] + hero_e["w"], hero_e["y"] + hero_e["h"], "green")
+
+
+def clear_outer_margins(c):
+    # Keep stray backdrop/sprite pixels out of the outer 10 px margins.
+    c.rect(0, 0, 9, 31, fill="black")
+    c.rect(BG_X1 + 1, 0, c.width - 1, 31, fill="black")
 
 
 def hunt(c, ctx):
     scene(c, ctx, False)
+    clear_outer_margins(c)
 
 
 def found(c, ctx):
     scene(c, ctx, True)
+    clear_outer_margins(c)
