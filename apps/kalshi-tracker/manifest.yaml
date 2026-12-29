@@ -1,0 +1,32 @@
+gdn: 1
+id: kalshi-tracker
+version: 0.4.0
+name: Kalshi Top 5 All Sports
+author: hayden
+description: Top 5 highest-volume Kalshi matchups across all sports with team logos and stock charts.
+category: Sports
+entry: app.star
+width: 128
+height: 32
+refresh: 60
+pages: [game1, game2, game3, game4, game5]
+inputs:
+  - key: league
+    type: select
+    app_input_type: select
+    label: Sports League
+    default: "ALL"
+    options:
+      - label: "All Sports (Top 5)"
+        value: "ALL"
+      - label: "NFL Football"
+        value: "KXNFLGAME"
+      - label: "NBA Basketball"
+        value: "KXNBAGAME"
+      - label: "College Football"
+        value: "KXNCAAFBGAME"
+      - label: "MLB Baseball"
+        value: "KXMLBGAME"
+      - label: "College Baseball"
+        value: "KXNCAABBGAME"
+    help: Automatically pulls the top 5 highest-volume games across all sports or one specific league.
