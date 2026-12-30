@@ -1,0 +1,51 @@
+id: ny-fishing-reports
+version: 0.4.0
+name: New York Fishing Report
+author: OpenAI
+description: NY water conditions, fishing outlook, and 8-species seasonal guide.
+category: Outdoors
+entry: app.star
+width: 128
+height: 32
+refresh: 900
+pages: [conditions, water, species1, species2]
+
+inputs:
+  - key: waters
+    type: choice
+    app_input_type: selection
+    label: Waterways
+    default: []
+    help: Select as many New York waterways as you want to monitor.
+    choices:
+      - "Lower Niagara River"
+      - "Upper Niagara River"
+      - "Lake Ontario West"
+      - "Lake Ontario Center"
+      - "Lake Ontario East"
+      - "St. Lawrence River"
+      - "Seneca River"
+      - "Oswego River"
+      - "Oswego River (Inland)"
+      - "Erie Canal"
+      - "Lower Genesee River"
+      - "Upper Genesee River"
+      - "Hudson River (Troy Dam-Kingston)"
+      - "Hudson River (Rhinecliff-NYC Battery)"
+      - "Atlantic Ocean (NYC)"
+      - "Atlantic Ocean (Long Island)"
+      - "Oneida Lake"
+      - "Skaneateles Lake"
+      - "Canandaigua Lake"
+      - "Seneca Lake"
+      - "Cayuga Lake"
+      - "Owasco Lake"
+      - "Keuka Lake"
+      - "Lake Erie (NY)"
+      - "Lake Champlain"
+      - "Lake Chautauqua"
+      - "Salmon River"
+      - "Delaware River (NY)"
+      - "Lake George"
+      - "Adirondack Lakes"
+      - "Catskill Streams"
