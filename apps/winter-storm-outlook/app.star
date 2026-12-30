@@ -82,10 +82,18 @@ def worst_week(p):
             best, bi = lv, i
     return best, bi
 
-def frame(c):
-    c.line(0, 0, 0, 31, FRAME)
-    c.line(191, 0, 191, 31, FRAME)
-    c.line(0, 31, 191, 31, FRAME)
+def frame(c, col = FRAME):
+    c.line(0, 0, 0, 31, col)
+    c.line(191, 0, 191, 31, col)
+    c.line(0, 31, 191, 31, col)
+
+def alert_color(D, P):
+    # red warning, orange watch, yellow advisory, green none, blue when alerts couldn't be checked
+    p = D["p"]
+    if not p["alerts"]:
+        return QUIET if p["alerts_ok"] else FRAME
+    ev = p["alerts"][0]["event"]
+    return P["lv"][3] if "WARNING" in ev else (P["lv"][2] if "WATCH" in ev else P["lv"][1])
 
 def grad(c, t, x, y, font, r, shadow = None):
     n = len(t)
@@ -143,6 +151,11 @@ def fmt_mi(n):
 def head(c, title, col, right):
     c.text(title, 2, 0, font = "5x7", color = col)
     if right:
+        room = RX - 8 - c.text_width(title, "5x7")
+        for _ in range(len(right)):
+            if c.text_width(right, "4x5") <= room:
+                break
+            right = right[:-1].rstrip(" ")
         c.text(right, RX, 1, font = "4x5", color = DIM, align = "right")
     c.line(1, 8, 190, 8, LINE)
 
@@ -218,16 +231,31 @@ def decode(code):
             snow[d][SNOWK[k]] = int(code[35 + d * 4 + k])
     return days, snow
 
+NUM = {"one": "1", "two": "2", "three": "3", "four": "4", "five": "5", "six": "6"}
+
 def find_amt(w):
-    # "between 4 and 8 inches", "4 to 8 inches", "up to 3 inches"
+    # "2 more inches for a storm total of 9 to 12 inches" reads as the total.
+    for i in range(len(w) - 2):
+        if w[i] == "storm" and w[i + 1] == "total" and w[i + 2] == "of":
+            return first_amt(w[i + 2:]) or first_amt(w)
+    return first_amt(w)
+
+def first_amt(w):
+    # First snow amount: "4 to 8 inches", "between 2 and 5 feet", "up to 3 inches".
+    # Skips hourly rates, wave heights and elevations ("5000 to 7000 feet").
+    w = [NUM.get(x, x) for x in w]
     for i in range(3, len(w)):
-        if not w[i].startswith("inch"):
-            continue
+        u = "IN" if w[i] in ("inch", "inches") else ("FT" if w[i] in ("foot", "feet") else "")
         a, mid, b = w[i - 3], w[i - 2], w[i - 1]
-        if mid in ("to", "and") and a.isdigit() and b.isdigit():
-            return a + "-" + b + " IN"
-        if a == "up" and mid == "to" and b.isdigit():
-            return "UP TO " + b + " IN"
+        if not u or not b.isdigit() or int(b) > (200 if u == "IN" else 20):
+            continue
+        nxt = w[i + 1:i + 3]
+        if nxt[:1] in (["per"], ["hourly"], ["hour"]) or nxt in (["an", "hour"], ["each", "hour"], ["every", "hour"]) or "rates" in w[max(0, i - 7):i] or "wave" in w[max(0, i - 7):i] or "waves" in w[max(0, i - 7):i]:
+            continue
+        if mid in ("to", "and") and a.isdigit():
+            return a + "-" + b + " " + u
+        if a == "up" and mid == "to":
+            return "UP TO " + b + " " + u
     return ""
 
 def find_gust(w):
@@ -241,7 +269,7 @@ def find_gust(w):
 def alert_list(loc):
     r = get("https://api.weather.gov/alerts/active", 900, params = {"point": str(int(loc["lat"] * 10000) / 10000.0) + "," + str(int(loc["lon"] * 10000) / 10000.0)})
     if r["status_code"] != 200 or r["json"] == None:
-        return []
+        return None
     out = []
     for f in r["json"].get("features", []):
         p = f.get("properties", {})
@@ -255,6 +283,14 @@ def alert_list(loc):
         desc = " ".join(str(p.get("description", "") or "").split())
         low = desc.lower()
         w = [x.strip(".,;()") for x in low.split(" ")]
+        # snow amounts come from the WHAT section; IMPACTS repeats other numbers
+        snow = []
+        wa = low.find("what...")
+        if wa >= 0:
+            part = low[wa + 7:]
+            if part.find("* ") >= 0:
+                part = part[:part.find("* ")]
+            snow = [x.strip(".,;()") for x in part.split(" ")]
         where = ""
         at = desc.find("WHERE...")
         if at >= 0:
@@ -267,7 +303,7 @@ def alert_list(loc):
             where = rest[:cut].strip(" .").upper()
         rank = 3 if "WARNING" in ev else (2 if "WATCH" in ev else 1)
         out.append({"event": ev, "onset": p.get("onset") or p.get("effective") or "", "ends": p.get("ends") or p.get("expires") or "",
-                    "amt": find_amt(w), "gust": find_gust(w), "where": where,
+                    "amt": find_amt(snow or w), "gust": find_gust(w), "where": where,
                     "blowing": 1 if "blowing snow" in low else 0,
                     "impact": "TRAVEL VERY DIFFICULT" if "very difficult" in low else ("TRAVEL DIFFICULT" if "difficult" in low else ""),
                     "rank": rank})
@@ -326,7 +362,9 @@ def fetch_all(ctx):
     days, snow = decode(cell_code(N, loc["lat"], loc["lon"]))
     loc["days"] = days
     loc["snow"] = snow
-    loc["alerts"] = alert_list(loc)
+    found = alert_list(loc)
+    loc["alerts_ok"] = found != None
+    loc["alerts"] = found or []
     loc["mx"] = int((loc["lon"] - m["lon0"]) / (m["lon1"] - m["lon0"]) * m["w"])
     loc["my"] = int((m["lat1"] - loc["lat"]) / (m["lat1"] - m["lat0"]) * m["h"])
     loc["near"] = nearest(N, loc, "minor", 30)
@@ -365,30 +403,25 @@ def intro(c, ctx):
     draw_map(c, D, 2, 1, p, P)
     grad(c, "WINTER STORM", 58, 0, "10x16_bold", ICE_RAMP, "#0B2350")
     cw = c.text_width("OUTLOOK", "5x7")
-    c.rect(58, 16, 58 + cw + 3, 23, fill = FRAME)
-    c.text("OUTLOOK", 60, 17, font = "5x7", color = WHITE)
+    ac = alert_color(D, P)
+    c.rect(58, 16, 58 + cw + 3, 23, fill = ac)
+    c.text("OUTLOOK", 60, 17, font = "5x7", color = WHITE if ac == FRAME else BLACK)
     c.text("7 DAYS", 58 + cw + 8, 18, font = "4x5", color = ICE)
     c.text(D["dn"][0] + " " + D["mon"] + " " + str(D["dd"][0]), RX, 18, font = "4x5", color = DIM, align = "right")
     lv, di = worst_week(p)
-    msg = "ALL QUIET"
-    if lv >= 1:
-        msg = LVN[lv] + " RISK " + D["dn"][di]
-        if p["alerts"]:
-            a = p["alerts"][0]
-            msg = a["event"].split(" ")[-1] + " " + fmt_t(a["onset"], D).split(" ")[0] + "-" + fmt_t(a["ends"], D).split(" ")[0]
+    if p["alerts"]:
+        a = p["alerts"][0]
+        msg, mc = a["event"].split(" ")[-1] + " " + fmt_t(a["onset"], D).split(" ")[0] + "-" + fmt_t(a["ends"], D).split(" ")[0], ac
+    elif lv >= 1:
+        msg, mc = LVN[lv] + " RISK " + D["dn"][di], P["lv"][lv]
+    else:
+        msg, mc = "ALL QUIET", QUIET
     nm = p["name"] + " " + p["st"]
     if 58 + c.text_width(nm, "4x5") + 10 > RX - c.text_width(msg, "4x5"):
         nm = p["name"]
     c.text(nm, 58, 25, font = "4x5", color = WHITE)
-    if lv < 1:
-        c.text("ALL QUIET", RX, 25, font = "4x5", color = QUIET, align = "right")
-    else:
-        msg = LVN[lv] + " RISK " + D["dn"][di]
-        if p["alerts"]:
-            a = p["alerts"][0]
-            msg = a["event"].split(" ")[-1] + " " + fmt_t(a["onset"], D).split(" ")[0] + "-" + fmt_t(a["ends"], D).split(" ")[0]
-        c.text(msg, RX, 25, font = "4x5", color = P["lv"][lv], align = "right")
-    frame(c)
+    c.text(msg, RX, 25, font = "4x5", color = mc, align = "right")
+    frame(c, alert_color(D, P))
 
 def week(c, ctx):
     D = fetch_all(ctx)
@@ -409,7 +442,7 @@ def week(c, ctx):
         c.text(LVS[lv] if lv >= 0 else "-", x, 25, font = "4x5", color = P["lv"][lv] if lv >= 0 else "#3A4560", align = "center")
         if i < 6:
             c.line(2 + i * 27 + 27, 10, 2 + i * 27 + 27, 29, "#151C2C")
-    frame(c)
+    frame(c, alert_color(D, P))
 
 def snow(c, ctx):
     D = fetch_all(ctx)
@@ -437,7 +470,7 @@ def snow(c, ctx):
         if n:
             c.text("NEAREST 8 IN+ ODDS", 44, 17, font = "4x5", color = ICE)
             c.text(n["name"] + " " + n["st"] + "  " + fmt_mi(n["mi"]) + " MI " + n["dir"], 44, 24, font = "4x5", color = WHITE)
-        frame(c)
+        frame(c, alert_color(D, P))
         return
     labs = ["4 IN+", "8 IN+", "12 IN+", "ICE .25+"]
     keys = ["s4", "s8", "s12", "ice"]
@@ -450,7 +483,7 @@ def snow(c, ctx):
             v = p["snow"][d][keys[r]]
             c.text(SNOWCAT[v], x, 7 + r * 6, font = "4x5", color = P["snow"][v], align = "center")
     c.line(39, 5, 190, 5, LINE)
-    frame(c)
+    frame(c, alert_color(D, P))
 
 def impacts(c, ctx):
     D = fetch_all(ctx)
@@ -466,7 +499,7 @@ def impacts(c, ctx):
     for j in range(7):
         top = max(top, p["days"][j]["minor"])
     if top < 10:
-        c.line(42, 0, 42, 29, LINE)
+        c.line(44, 0, 44, 29, LINE)
         c.text("NO IMPACTS EXPECTED", 48, 1, font = "5x7", color = QUIET)
         t = "UNDER 10% ALL WEEK FOR " + p["name"]
         if 48 + c.text_width(t, "4x5") > RX:
@@ -475,9 +508,13 @@ def impacts(c, ctx):
         n = p.get("near")
         if n:
             c.text("NEAREST STORM RISK", 48, 17, font = "4x5", color = ICE)
-            c.text(n["name"] + " " + n["st"] + "  " + fmt_mi(n["mi"]) + " MI " + n["dir"], 48, 24, font = "4x5", color = WHITE)
-            c.text(str(n["p"]) + "% " + D["dn"][n["day"]], RX, 24, font = "4x5", color = P["lv"][1], align = "right")
-        frame(c)
+            far = "  " + fmt_mi(n["mi"]) + " MI " + n["dir"]
+            t = n["name"] + " " + n["st"] + far
+            if 48 + c.text_width(t, "4x5") > RX:
+                t = n["name"] + far
+            c.text(t, 48, 24, font = "4x5", color = WHITE)
+            c.text(str(n["p"]) + "% " + D["dn"][n["day"]], RX, 17, font = "4x5", color = P["lv"][1], align = "right")
+        frame(c, alert_color(D, P))
         return
     c.text("PEAK DAY", 2, 25, font = "4x5", color = DIM)
     for i in range(5):
@@ -493,7 +530,7 @@ def impacts(c, ctx):
             c.rect(94, y, 94 + max(1, best * 62 // 100), y + 3, fill = P["lv"][i])
         c.text(str(best) + "%", 172, y, font = "4x5", color = WHITE if best > 0 else "#3A4560", align = "right")
         c.text(D["dn"][bd] if best > 0 else "", RX, y, font = "4x5", color = DIM, align = "right")
-    frame(c)
+    frame(c, alert_color(D, P))
 
 def alerts(c, ctx):
     D = fetch_all(ctx)
@@ -504,19 +541,26 @@ def alerts(c, ctx):
     c.fill(BLACK)
     if not p["alerts"]:
         head(c, "WINTER ALERTS", ICE, p["name"] + " " + p["st"])
-        c.text("NONE FOR YOU", 2, 11, font = "6x8", color = QUIET)
+        if p["alerts_ok"]:
+            c.text("NONE FOR YOU", 2, 11, font = "6x8", color = QUIET)
+        else:
+            c.text("ALERTS UNAVAILABLE", 2, 11, font = "6x8", color = WHITE)
         n = 0
         for k in D["counts"]:
             n += D["counts"][k]
         c.text(str(n) + " WINTER ALERTS ACROSS THE US", 2, 22, font = "4x5", color = DIM)
-        frame(c)
+        frame(c, alert_color(D, P))
         return
     a = p["alerts"][0]
     col = P["lv"][3] if "WARNING" in a["event"] else (P["lv"][2] if "WATCH" in a["event"] else P["lv"][1])
     c.rect(2, 0, 189, 8, fill = col)
     c.text(a["event"], 96, 1, font = "5x7", color = BLACK, align = "center")
-    c.text(fmt_t(a["onset"], D) + " - " + fmt_t(a["ends"], D), 2, 11, font = "5x7", color = WHITE)
-    c.text(a["amt"], RX, 11, font = "5x7", color = ICE, align = "right")
+    when = fmt_t(a["onset"], D) + " - " + fmt_t(a["ends"], D)
+    c.text(when, 2, 11, font = "5x7", color = WHITE)
+    amt = a["amt"]
+    if 2 + c.text_width(when, "5x7") + 8 > RX - c.text_width(amt, "5x7"):
+        amt = amt.replace("UP TO ", "TO ")
+    c.text(amt, RX, 11, font = "5x7", color = ICE, align = "right")
     wh = ""
     for wd in a["where"].split(" "):
         t = (wh + " " + wd).strip()
@@ -537,7 +581,7 @@ def alerts(c, ctx):
         if c.text_width(t, "4x5") <= RX - 2:
             line = t
     c.text(line, 2, 25, font = "4x5", color = "#9FD3FF")
-    frame(c)
+    frame(c, alert_color(D, P))
 
 def rank_text(ct):
     lv = 3 if ct["major"] >= 10 else (2 if ct["mod"] >= 30 else 1)
@@ -576,7 +620,7 @@ def us_map(c, ctx):
         c.text(str(i + 1), x, y, font = "4x5", color = GOLD)
         c.text(nm.rstrip(" "), x + 6, y, font = "4x5", color = WHITE)
         c.text(right, RX, y, font = "4x5", color = P["lv"][lv], align = "right")
-    frame(c)
+    frame(c, alert_color(D, P))
 
 def hot_spots(c, ctx):
     D = fetch_all(ctx)
@@ -589,7 +633,7 @@ def hot_spots(c, ctx):
     if not D["cities"]:
         c.text("NONE THIS WEEK", 2, 12, font = "6x8", color = QUIET)
         c.text("NO TOWN ON OUR LIST HAS A STORM RISK", 2, 23, font = "4x5", color = DIM)
-        frame(c)
+        frame(c, alert_color(D, P))
         return
     for i in range(min(6, len(D["cities"]))):
         ct = D["cities"][i]
@@ -610,7 +654,7 @@ def hot_spots(c, ctx):
         c.text(str(ct["mod"]) + "%", x + 91, y, font = "4x5", color = P["lv"][2] if ct["mod"] >= 30 else P["lv"][1], align = "right")
     if len(D["cities"]) > 3:
         c.line(96, 10, 96, 29, "#151C2C")
-    frame(c)
+    frame(c, alert_color(D, P))
 
 def wpc(c, ctx):
     D = fetch_all(ctx)
@@ -623,7 +667,7 @@ def wpc(c, ctx):
         head(c, "WPC SAYS", ICE, "")
         c.text("NO HEAVY SNOW DISCUSSION", 2, 11, font = "5x7", color = QUIET)
         c.text("WPC WRITES IT MID-SEP TO MID-MAY", 2, 22, font = "4x5", color = DIM)
-        frame(c)
+        frame(c, alert_color(D, pal(ctx)))
         return
     head(c, "WPC SAYS", ICE, w["issued"])
     words = w["main"].split(" ")
@@ -638,4 +682,4 @@ def wpc(c, ctx):
     lines.append(cur)
     for i in range(min(3, len(lines))):
         c.text(lines[i], 2, 11 + i * 6, font = "4x5", color = WHITE)
-    frame(c)
+    frame(c, alert_color(D, pal(ctx)))
