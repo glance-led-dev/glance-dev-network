@@ -476,19 +476,64 @@ DEFAULT_FISH_SPRITE = {
     "legend": {"B": "#FFFFFF", "F": "#A7F3D0", "E": "#064E3B"}
 }
 
-def _selected(value):
+REGIONS = {
+    "REGION: FINGER LAKES": [
+        "SKANEATELES LAKE", "CANANDAIGUA LAKE", "SENECA LAKE",
+        "CAYUGA LAKE", "OWASCO LAKE", "KEUKA LAKE"
+    ],
+    "REGION: LAKE ONTARIO & TRIBS": [
+        "LAKE ONTARIO WEST", "LAKE ONTARIO CENTER", "LAKE ONTARIO EAST",
+        "OSWEGO RIVER", "LOWER GENESEE RIVER", "SALMON RIVER"
+    ],
+    "REGION: NIAGARA & ERIE": [
+        "LOWER NIAGARA RIVER", "UPPER NIAGARA RIVER",
+        "LAKE ERIE (NY)", "LAKE CHAUTAUQUA"
+    ],
+    "REGION: CENTRAL NY": [
+        "ONEIDA LAKE", "SENECA RIVER", "OSWEGO RIVER (INLAND)",
+        "ERIE CANAL", "UPPER GENESEE RIVER"
+    ],
+    "REGION: ST. LAWRENCE & CHAMPLAIN": [
+        "ST. LAWRENCE RIVER", "LAKE CHAMPLAIN", "LAKE GEORGE"
+    ],
+    "REGION: ADIRONDACKS": [
+        "ADIRONDACK LAKES", "LAKE GEORGE", "LAKE CHAMPLAIN"
+    ],
+    "REGION: CATSKILLS & DELAWARE": [
+        "DELAWARE RIVER (NY)", "CATSKILL STREAMS"
+    ],
+    "REGION: HUDSON & ATLANTIC": [
+        "HUDSON RIVER (TROY DAM-KINGSTON)", "HUDSON RIVER (RHINECLIFF-NYC BATTERY)",
+        "ATLANTIC OCEAN (NYC)", "ATLANTIC OCEAN (LONG ISLAND)"
+    ],
+}
+
+def _selected_from_inputs(inputs):
+    raw_slots = [
+        inputs.get("water1", "NONE"),
+        inputs.get("water2", "NONE"),
+        inputs.get("water3", "NONE"),
+        inputs.get("water4", "NONE"),
+    ]
     result = []
-    if type(value) == "list":
-        for item in value:
-            name = str(item).strip().upper()
-            if name != "":
-                result.append(name)
-    else:
-        raw = str(value).replace("[", "").replace("]", "")
-        raw = raw.replace("'", "").replace('"', "")
-        for part in raw.split(","):
-            name = part.strip().upper()
-            if name != "":
+    seen = {}
+    for val in raw_slots:
+        name = str(val).strip().upper()
+        if name == "" or name == "NONE":
+            continue
+        if name == "ALL WATERWAYS":
+            for k in WATERS.keys():
+                if not seen.get(k, False):
+                    seen[k] = True
+                    result.append(k)
+        elif name in REGIONS:
+            for k in REGIONS[name]:
+                if k in WATERS and not seen.get(k, False):
+                    seen[k] = True
+                    result.append(k)
+        elif name in WATERS:
+            if not seen.get(name, False):
+                seen[name] = True
                 result.append(name)
     return result
 
@@ -514,36 +559,32 @@ def _weather(water):
         return resp["json"]
     return None
 
-def _load(ctx):
-    selected = _selected(ctx.inputs.get("waters", []))
+def _load(ctx, slot_idx):
+    selected = _selected_from_inputs(ctx.inputs)
     if len(selected) == 0:
         return {"status": "empty"}
 
-    waters = []
-    for name in selected:
-        water = WATERS.get(name)
-        if water != None:
-            waters.append({
-                "name": water["name"],
-                "kind": water["kind"],
-                "group": water["group"],
-                "lat": water["lat"],
-                "lon": water["lon"],
-                "site": water["site"],
-                "region": water["region"],
-                "ideal_cfs": water.get("ideal_cfs", None),
-                "high_cfs": water.get("high_cfs", None),
-                "weather": None,
-                "cfs": None,
-                "water_c": None,
-                "wave_ft": None,
-            })
-
-    if len(waters) == 0:
+    base_index = (ctx.now.unix // 300) * 2
+    name = selected[(base_index + slot_idx) % len(selected)]
+    water = WATERS.get(name)
+    if water == None:
         return {"status": "empty"}
 
-    active_index = (ctx.now.unix // 900) % len(waters)
-    active = waters[active_index]
+    active = {
+        "name": water["name"],
+        "kind": water["kind"],
+        "group": water["group"],
+        "lat": water["lat"],
+        "lon": water["lon"],
+        "site": water["site"],
+        "region": water["region"],
+        "ideal_cfs": water.get("ideal_cfs", None),
+        "high_cfs": water.get("high_cfs", None),
+        "weather": None,
+        "cfs": None,
+        "water_c": None,
+        "wave_ft": None,
+    }
     active["weather"] = _weather(active)
 
     usgs_ok = False
@@ -556,7 +597,7 @@ def _load(ctx):
                 "parameter_code": "00060,00010",
                 "limit": "100"
             },
-            ttl_seconds=900
+            ttl_seconds=300
         )
         if usgs["status_code"] == 200 and usgs["json"] != None:
             usgs_ok = True
@@ -580,7 +621,7 @@ def _load(ctx):
                 "current": "wave_height,wave_period",
                 "timezone": "auto"
             },
-            ttl_seconds=900
+            ttl_seconds=300
         )
         if marine["status_code"] == 200 and marine["json"] != None:
             current = marine["json"].get("current", {})
@@ -590,9 +631,8 @@ def _load(ctx):
 
     weather_ok = active["weather"] != None
     if not weather_ok and not usgs_ok:
-        return {"status": "demo", "waters": waters, "active": active}
-
-    return {"status": "live", "waters": waters, "active": active}
+        return {"status": "demo", "active": active}
+    return {"status": "live", "active": active}
 
 def _weather_values(water):
     weather = water["weather"]
@@ -1232,8 +1272,8 @@ def _live_or_state(c, report):
         return None
     return report["active"]
 
-def conditions(c, ctx):
-    report = _load(ctx)
+def conditions(c, ctx, slot_idx):
+    report = _load(ctx, slot_idx)
     water = _live_or_state(c, report)
     if water == None:
         return
@@ -1261,8 +1301,8 @@ def conditions(c, ctx):
     if demo:
         c.badge("DEMO", 58, 23, color="white", bg="#5B4200", font="4x5", pad=1)
 
-def water(c, ctx):
-    report = _load(ctx)
+def water(c, ctx, slot_idx):
+    report = _load(ctx, slot_idx)
     water = _live_or_state(c, report)
     if water == None:
         return
@@ -1299,8 +1339,8 @@ def water(c, ctx):
     score_txt = str(score) + " " + _score_label(score)
     c.text_fit(score_txt, 77, 24, ["5x7", "4x5"], color="white", maxw=50)
 
-def _render_species_slide(c, ctx, slide_num):
-    report = _load(ctx)
+def _render_species_slide(c, ctx, slide_num, slot_idx):
+    report = _load(ctx, slot_idx)
     water = _live_or_state(c, report)
     if water == None:
         return
@@ -1339,8 +1379,14 @@ def _render_species_slide(c, ctx, slide_num):
             text_x = x
         c.text(label, text_x, 23, font="4x5", color="white")
 
-def species1(c, ctx):
-    _render_species_slide(c, ctx, 1)
+# Slot 1
+def w1_cond(c, ctx): conditions(c, ctx, 0)
+def w1_water(c, ctx): water(c, ctx, 0)
+def w1_fish1(c, ctx): _render_species_slide(c, ctx, 1, 0)
+def w1_fish2(c, ctx): _render_species_slide(c, ctx, 2, 0)
 
-def species2(c, ctx):
-    _render_species_slide(c, ctx, 2)
+# Slot 2
+def w2_cond(c, ctx): conditions(c, ctx, 1)
+def w2_water(c, ctx): water(c, ctx, 1)
+def w2_fish1(c, ctx): _render_species_slide(c, ctx, 1, 1)
+def w2_fish2(c, ctx): _render_species_slide(c, ctx, 2, 1)

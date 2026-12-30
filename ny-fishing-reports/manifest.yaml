@@ -1,51 +1,112 @@
 id: ny-fishing-reports
-version: 0.4.0
 name: New York Fishing Report
-author: OpenAI
-description: NY water conditions, fishing outlook, and 8-species seasonal guide.
+author: PBP_Angling
+description: Live weather, water flow, clarity, bite scores, and seasonal fish odds for New York waterways.
 category: Outdoors
-entry: app.star
+refresh: 300
 width: 128
 height: 32
-refresh: 900
-pages: [conditions, water, species1, species2]
-
+pages:
+  - w1_cond
+  - w1_water
+  - w1_fish1
+  - w1_fish2
+  - w2_cond
+  - w2_water
+  - w2_fish1
+  - w2_fish2
 inputs:
-  - key: waters
+  - key: water1
+    label: Waterway / Region 1
     type: choice
-    app_input_type: selection
-    label: Waterways
-    default: []
-    help: Select as many New York waterways as you want to monitor.
+    app_input_type: dropdown
+    default: "NONE"
     choices:
-      - "Lower Niagara River"
-      - "Upper Niagara River"
-      - "Lake Ontario West"
-      - "Lake Ontario Center"
-      - "Lake Ontario East"
-      - "St. Lawrence River"
-      - "Seneca River"
-      - "Oswego River"
-      - "Oswego River (Inland)"
-      - "Erie Canal"
-      - "Lower Genesee River"
-      - "Upper Genesee River"
-      - "Hudson River (Troy Dam-Kingston)"
-      - "Hudson River (Rhinecliff-NYC Battery)"
-      - "Atlantic Ocean (NYC)"
-      - "Atlantic Ocean (Long Island)"
-      - "Oneida Lake"
-      - "Skaneateles Lake"
-      - "Canandaigua Lake"
-      - "Seneca Lake"
-      - "Cayuga Lake"
-      - "Owasco Lake"
-      - "Keuka Lake"
-      - "Lake Erie (NY)"
-      - "Lake Champlain"
-      - "Lake Chautauqua"
-      - "Salmon River"
-      - "Delaware River (NY)"
-      - "Lake George"
-      - "Adirondack Lakes"
-      - "Catskill Streams"
+      - "NONE"
+      - "ALL WATERWAYS"
+      - "REGION: FINGER LAKES"
+      - "REGION: LAKE ONTARIO & TRIBS"
+      - "REGION: NIAGARA & ERIE"
+      - "REGION: CENTRAL NY"
+      - "REGION: ST. LAWRENCE & CHAMPLAIN"
+      - "REGION: ADIRONDACKS"
+      - "REGION: CATSKILLS & DELAWARE"
+      - "REGION: HUDSON & ATLANTIC"
+      - "LOWER NIAGARA RIVER"
+      - "UPPER NIAGARA RIVER"
+      - "LAKE ONTARIO WEST"
+      - "LAKE ONTARIO CENTER"
+      - "LAKE ONTARIO EAST"
+      - "ST. LAWRENCE RIVER"
+      - "SENECA RIVER"
+      - "OSWEGO RIVER"
+      - "OSWEGO RIVER (INLAND)"
+      - "ERIE CANAL"
+      - "LOWER GENESEE RIVER"
+      - "UPPER GENESEE RIVER"
+      - "HUDSON RIVER (TROY DAM-KINGSTON)"
+      - "HUDSON RIVER (RHINECLIFF-NYC BATTERY)"
+      - "ATLANTIC OCEAN (NYC)"
+      - "ATLANTIC OCEAN (LONG ISLAND)"
+      - "ONEIDA LAKE"
+      - "SKANEATELES LAKE"
+      - "CANANDAIGUA LAKE"
+      - "SENECA LAKE"
+      - "CAYUGA LAKE"
+      - "OWASCO LAKE"
+      - "KEUKA LAKE"
+      - "LAKE ERIE (NY)"
+      - "LAKE CHAMPLAIN"
+      - "LAKE CHAUTAUQUA"
+      - "SALMON RIVER"
+      - "DELAWARE RIVER (NY)"
+      - "LAKE GEORGE"
+      - "ADIRONDACK LAKES"
+      - "CATSKILL STREAMS"
+  - key: water2
+    label: Waterway / Region 2
+    type: choice
+    app_input_type: dropdown
+    default: "NONE"
+    choices:
+      - "NONE"
+      - "ALL WATERWAYS"
+      - "REGION: FINGER LAKES"
+      - "REGION: LAKE ONTARIO & TRIBS"
+      - "REGION: NIAGARA & ERIE"
+      - "REGION: CENTRAL NY"
+      - "REGION: ST. LAWRENCE & CHAMPLAIN"
+      - "REGION: ADIRONDACKS"
+      - "REGION: CATSKILLS & DELAWARE"
+      - "REGION: HUDSON & ATLANTIC"
+      - "LOWER NIAGARA RIVER"
+      - "UPPER NIAGARA RIVER"
+      - "LAKE ONTARIO WEST"
+      - "LAKE ONTARIO CENTER"
+      - "LAKE ONTARIO EAST"
+      - "ST. LAWRENCE RIVER"
+      - "SENECA RIVER"
+      - "OSWEGO RIVER"
+      - "OSWEGO RIVER (INLAND)"
+      - "ERIE CANAL"
+      - "LOWER GENESEE RIVER"
+      - "UPPER GENESEE RIVER"
+      - "HUDSON RIVER (TROY DAM-KINGSTON)"
+      - "HUDSON RIVER (RHINECLIFF-NYC BATTERY)"
+      - "ATLANTIC OCEAN (NYC)"
+      - "ATLANTIC OCEAN (LONG ISLAND)"
+      - "ONEIDA LAKE"
+      - "SKANEATELES LAKE"
+      - "CANANDAIGUA LAKE"
+      - "SENECA LAKE"
+      - "CAYUGA LAKE"
+      - "OWASCO LAKE"
+      - "KEUKA LAKE"
+      - "LAKE ERIE (NY)"
+      - "LAKE CHAMPLAIN"
+      - "LAKE CHAUTAUQUA"
+      - "SALMON RIVER"
+      - "DELAWARE RIVER (NY)"
+      - "LAKE GEORGE"
+      - "ADIRONDACK LAKES"
+      - "CATSKILL STREAMS"
