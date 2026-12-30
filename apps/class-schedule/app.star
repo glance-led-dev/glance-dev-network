@@ -3,9 +3,11 @@
 # backpack says what the app is. Page two is the whole day, with classes that
 # have started dimmed and the next one lit.
 #
-# Classes come from a calendar link (iCal / Outlook) when one is set, so a class
-# dropped from the calendar drops off the panel. Otherwise they are typed in.
-# Everything personal is a setting, so the same app works for any student.
+# Classes come from a calendar link (iCal / Outlook), so a class dropped from
+# the calendar drops off the panel. With no link yet, a demo day is shown.
+# Glance sends the app and every setting as one string of about 255 bytes, so
+# keys are one letter, choices are short, and each copy is for one person:
+#   n name, l link, o only show, b on break until, h clock, z time zone, c color
 # Refresh is 300s, the fastest allowed with text settings, so minutes-to-go can
 # run a few minutes behind and is written as "ABOUT".
 # The 4x7 font is only used for digits: its M and W both read as H.
@@ -15,29 +17,13 @@ FAINT = "#3C4458"
 WHITE = "#FFFFFF"
 AMBER = "#FFB020"
 RED = "#FF5048"
-# Up to three people take turns, two pages each, then one shared due-dates page. Glance cannot skip a page, so
-# unused turns repeat the people who are set up instead of going blank.
-PEOPLE = [
-    ("student", "callink", "accent", "Gold"),
-    ("name2", "link2", "color2", "Blue"),
-    ("name3", "link3", "color3", "Green"),
-]
-KEYS = [
-    ("class1", "days1", "time1", "room1"),
-    ("class2", "days2", "time2", "room2"),
-    ("class3", "days3", "time3", "room3"),
-    ("class4", "days4", "time4", "room4"),
-    ("class5", "days5", "time5", "room5"),
-    ("class6", "days6", "time6", "room6"),
-]
 GRACE = 10          # keep showing a class for its first 10 minutes
 
 DOW = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"]
 MON = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN",
        "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"]
-ZONES = {"US Eastern": -5, "US Central": -6, "US Mountain": -7, "Arizona": -7,
-         "US Pacific": -8, "Alaska": -9, "Hawaii": -10}
-NO_DST = ["Arizona", "Hawaii"]
+ZONES = {"ET": -5, "CT": -6, "MT": -7, "AZ": -7, "PT": -8, "AK": -9, "HI": -10}
+NO_DST = ["AZ", "HI"]
 ACCENTS = {"Gold": "#FFC21A", "Blue": "#3C9BFF", "Green": "#00DC46",
            "Red": "#FF4038", "Purple": "#A060FF", "Pink": "#FF5CB8",
            "Cyan": "#20D8E8", "Orange": "#FF8020"}
@@ -103,7 +89,7 @@ def nth_sunday(y, m, n):
 
 def to_local(ctx, unix):
     """UTC seconds -> (day number, minutes) in the chosen zone, DST included."""
-    zone = str(ctx.inputs.get("timezone", "US Eastern"))
+    zone = str(ctx.inputs.get("z", "ET"))
     std = ZONES.get(zone, -5)
     off = std
     if zone not in NO_DST:
@@ -125,60 +111,19 @@ def read_date(v):
         return None
     return day_number(y, m, d)
 
-def school_index(n):
-    """Counts weekdays only, so Friday and the next Monday are neighbours.
-    A weekend counts as the Monday after it."""
-    k = n + 3
-    wd = k % 7
-    return (k // 7) * 5 + (wd if wd < 5 else 5)
-
 # --------------------------------------------------------------- settings
-
-def read_time(v):
-    """'9.50 AM' -> minutes after midnight."""
-    parts = str(v or "").upper().split(" ")
-    hm = parts[0].split(".")
-    if len(parts) != 2 or len(hm) != 2 or not hm[0].isdigit() or not hm[1].isdigit():
-        return None
-    return (int(hm[0]) % 12 + (12 if parts[1] == "PM" else 0)) * 60 + int(hm[1])
 
 def clean(v):
     return " ".join([w for w in str(v or "").upper().split(" ") if w])
 
-def read_days(v):
-    if type(v) == "list":
-        return [clean(x) for x in v]
-    return [clean(x) for x in str(v or "").split(",")]
-
-def read_classes(ctx):
-    out = []
-    for ck, dk, tk, rk in KEYS:
-        name = clean(ctx.inputs.get(ck, ""))
-        start = read_time(ctx.inputs.get(tk, "9.00 AM"))
-        if name and start != None:
-            out.append({"name": name, "start": start,
-                        "room": clean(ctx.inputs.get(rk, "")),
-                        "days": read_days(ctx.inputs.get(dk, "Mon, Wed, Fri"))})
-    if out:
-        return (out, False)
-    week = ["MON", "TUE", "WED", "THU", "FRI"]
-    return ([
-        {"name": "MATH 101", "start": 9 * 60, "room": "214", "days": week},
-        {"name": "HISTORY", "start": 10 * 60 + 30, "room": "108", "days": week},
-        {"name": "BIO LAB", "start": 13 * 60 + 15, "room": "B12", "days": week},
-        {"name": "ENGLISH", "start": 15 * 60, "room": "330", "days": week},
-    ], True)
-
-def classes_on(classes, n, day1):
-    tags = [DOW[weekday(n)]]
-    if day1 != None and weekday(n) < 5:
-        same = (school_index(n) - school_index(day1)) % 2 == 0
-        tags.append("DAY 1" if same else "DAY 2")
-    found = []
-    for k in classes:
-        if [t for t in tags if t in k["days"]]:
-            found.append(k)
-    return sorted(found, key=lambda k: k["start"])
+def demo_classes(n):
+    """A sample weekday, shown until a calendar link is added."""
+    if weekday(n) > 4:
+        return []
+    return [{"name": "MATH 101", "start": 9 * 60, "room": "214"},
+            {"name": "HISTORY", "start": 10 * 60 + 30, "room": "108"},
+            {"name": "BIO LAB", "start": 13 * 60 + 15, "room": "B12"},
+            {"name": "ENGLISH", "start": 15 * 60, "room": "330"}]
 
 # --------------------------------------------------------------- calendar
 
@@ -362,8 +307,8 @@ def split_drop(ev):
         return (True, name[5:].strip(" -"))         # 'DROP BIO101', colon forgotten
     return (ev["STATUS"].strip().upper() == "CANCELLED", name)
 
-def feed_link(ctx, key):
-    v = str(ctx.inputs.get(key, "") or "").strip()
+def feed_link(ctx):
+    v = str(ctx.inputs.get("l", "") or "").strip()
     for lead in ["https://", "http://", "webcal://", "https//", "webcal//", "//"]:
         if v.lower().startswith(lead):
             v = v[len(lead):]
@@ -380,7 +325,7 @@ def read_feed(ctx, link, lo):
         return ({}, ("OFFLINE", "CALENDAR NOT ANSWERING", "NO CALENDAR"))
     if r["status_code"] != 200 or "BEGIN:VCALENDAR" not in r["body"]:
         return ({}, ("CHECK LINK", "THAT IS NOT A CALENDAR LINK", "BAD LINK"))
-    words = [w for w in [clean(x) for x in str(ctx.inputs.get("onlyshow", "") or "").split(",")] if w]
+    words = [w for w in [clean(x) for x in str(ctx.inputs.get("o", "") or "").split(",")] if w]
     events = feed_events(ctx, r["body"])
     # An edited or cancelled single date replaces that date in its series.
     moved = {}
@@ -405,7 +350,7 @@ def read_feed(ctx, link, lo):
             span = [day] if day >= lo and day < lo + FEED_DAYS else []
         else:
             span = range(lo, lo + FEED_DAYS)
-        k = {"name": name, "start": mins, "room": feed_text(ev["LOCATION"]), "days": [], "kind": kind,
+        k = {"name": name, "start": mins, "room": feed_text(ev["LOCATION"]), "kind": kind,
              "drop": dropped}
         for n in span:
             if happens(ev, n) and (n, mins) not in skip and (n, None) not in skip:
@@ -413,45 +358,29 @@ def read_feed(ctx, link, lo):
                     days[n].append(k)
     return (days, None)
 
-def person_for(ctx, turn):
-    used = [PEOPLE[0]]
-    for who in PEOPLE[1:]:
-        if clean(ctx.inputs.get(who[0], "")) or feed_link(ctx, who[1]):
-            used.append(who)
-    return (used[turn % len(used)], len(used))
+def tint(ctx):
+    return ACCENTS.get(str(ctx.inputs.get("c", "Gold")), "#FFC21A")
 
-def plan(ctx, turn):
+def plan(ctx):
     today, mins = to_local(ctx, ctx.now.unix)
-    (namekey, linkkey, colorkey, tint), crowd = person_for(ctx, turn)
-    link = feed_link(ctx, linkkey)
-    typed = linkkey == PEOPLE[0][1] and not link     # only person 1 can type classes
-    classes, demo = read_classes(ctx) if typed else ([], False)
-    day1 = read_date(ctx.inputs.get("day1date", ""))
-    back = None if demo else read_date(ctx.inputs.get("breakuntil", ""))
+    link = feed_link(ctx)
+    back = read_date(ctx.inputs.get("b", "")) if link else None
     first = back if back != None and back > today else today
-    p = {"today": today, "mins": mins, "demo": demo, "next": None, "list": [],
-         "day": today, "who": clean(ctx.inputs.get(namekey, "")), "crowd": crowd,
-         "accent": ACCENTS.get(str(ctx.inputs.get(colorkey, tint)), "#FFC21A"),
-         "h24": str(ctx.inputs.get("clock", "12 hour")) == "24 hour",
-         "needday1": False, "error": None, "feed": link != ""}
+    p = {"today": today, "mins": mins, "demo": not link, "next": None, "list": [],
+         "day": today, "who": clean(ctx.inputs.get("n", "")), "accent": tint(ctx),
+         "h24": str(ctx.inputs.get("h", "12")) == "24", "error": None}
     feed = {}
     if link:
         feed, p["error"] = read_feed(ctx, link, first)
-    elif not typed:
-        p["error"] = ("ADD LINK", "ADD A CALENDAR LINK IN SETTINGS", "ADD LINK")
-    for n in range(first, first + (FEED_DAYS if link else 15)):
+    for n in range(first, first + FEED_DAYS):
         if link:
             todays = sorted([k for k in feed.get(n, []) if not k["kind"]], key=lambda k: k["start"])
         else:
-            todays = classes_on(classes, n, day1)
+            todays = demo_classes(n)
         for k in todays:
             if n > today or k["start"] + GRACE > mins:
                 p["next"], p["list"], p["day"] = k, todays, n
                 return p
-    if day1 == None:
-        for k in classes:
-            if "DAY 1" in k["days"] or "DAY 2" in k["days"]:
-                p["needday1"] = True
     return p
 
 # ---------------------------------------------------------------- drawing
@@ -557,7 +486,7 @@ def room_text(c, room, font, maxw):
 
 def message(c, p, head, sub):
     c.fill("black")
-    if p["crowd"] > 1 and p["who"]:
+    if p["who"]:
         head = p["who"]         # say whose calendar needs attention
     s, f = fit(c, head, ["10x16", "7x12", "6x8", "5x7", "4x5"], c.width - (20 if c.width >= 128 else 2))
     y = 3 + (16 - FONTH[f]) // 2
@@ -570,14 +499,11 @@ def no_class(c, p):
     if p["error"] != None:
         head, sub, short = p["error"]
         message(c, p, head, sub if wide else short)
-    elif p["needday1"]:
-        message(c, p, "SET DAY 1", "ADD A DAY 1 DATE IN SETTINGS" if wide else "ADD A DATE")
     else:
-        span = "6 WEEKS" if p["feed"] else "2 WEEKS"
-        message(c, p, "NO CLASSES", ("NO CLASSES IN THE NEXT " if wide else "NO CLASSES") + (span if wide else ""))
+        message(c, p, "NO CLASSES", "NO CLASSES IN THE NEXT 6 WEEKS" if wide else "NO CLASSES")
 
-def draw_next(c, ctx, turn):
-    p = plan(ctx, turn)
+def draw_next(c, ctx):
+    p = plan(ctx)
     c.fill("black")
     k = p["next"]
     if k == None:
@@ -675,8 +601,8 @@ def row(c, p, k, x, y, w, big):
     s, f = fit_name(c, k["name"], ["5x7", "4x5"] if big else ["4x5"], end - nx)
     c.text(s, nx, y + (1 if big and f == "4x5" else 0), font=f, color=ncol)
 
-def draw_day(c, ctx, turn):
-    p = plan(ctx, turn)
+def draw_day(c, ctx):
+    p = plan(ctx)
     c.fill("black")
     if p["next"] == None:
         no_class(c, p)
@@ -714,25 +640,16 @@ def draw_day(c, ctx, turn):
 
 # -------------------------------------------------------------- due dates
 
-def deadlines(ctx, today, mins):
-    """-> (soonest first, names whose calendar failed, any link set?)"""
-    out, failed, linked = [], [], False
-    for namekey, linkkey, colorkey, tint in PEOPLE:
-        link = feed_link(ctx, linkkey)
-        if not link:
-            continue
-        linked = True
-        who = clean(ctx.inputs.get(namekey, ""))
-        days, err = read_feed(ctx, link, today)
-        if err != None:
-            failed.append(who or "ONE LINK")
-        for n in days:
-            for k in days[n]:
-                if k["kind"] and (n > today or k["start"] == None or k["start"] >= mins):
-                    out.append({"day": n, "start": 1440 if k["start"] == None else k["start"],
-                                "exam": k["kind"] == "EXAM", "name": k["name"], "who": who,
-                                "tint": ACCENTS.get(str(ctx.inputs.get(colorkey, tint)), WHITE)})
-    return (sorted(out, key=lambda d: (d["day"], d["start"])), failed, linked)
+def deadlines(ctx, link, today, mins):
+    """-> (soonest first, error card or None)"""
+    days, err = read_feed(ctx, link, today)
+    out = []
+    for n in days:
+        for k in days[n]:
+            if k["kind"] and (n > today or k["start"] == None or k["start"] >= mins):
+                out.append({"day": n, "start": 1440 if k["start"] == None else k["start"],
+                            "exam": k["kind"] == "EXAM", "name": k["name"]})
+    return (sorted(out, key=lambda d: (d["day"], d["start"])), err)
 
 def due_day(n, today, short):
     if n == today:
@@ -746,76 +663,60 @@ def due_day(n, today, short):
 
 def draw_due(c, ctx):
     today, mins = to_local(ctx, ctx.now.unix)
-    items, failed, linked = deadlines(ctx, today, mins)
-    if not linked:
-        if not read_classes(ctx)[1]:
-            draw_day(c, ctx, 0)     # typed classes have no deadlines to show
-            return
-        gold = ACCENTS["Gold"]
-        items = [{"day": today + 1, "exam": False, "name": "MATH 101 HW 4", "who": "DEMO", "tint": gold},
-                 {"day": today + 3, "exam": True, "name": "HISTORY MIDTERM", "who": "DEMO", "tint": gold},
-                 {"day": today + 9, "exam": False, "name": "BIO LAB REPORT", "who": "DEMO", "tint": gold}]
-    c.fill("black")
+    link = feed_link(ctx)
+    who = clean(ctx.inputs.get("n", "")) if link else "DEMO"
     wide = c.width >= 128
-    left, right = (10, c.width - 10) if wide else (1, 63)
-    if not items:
-        head = "CHECK LINK" if failed else "ALL CLEAR"
-        if wide:
-            sub = ("CAN'T READ " + failed[0]) if failed else "NOTHING DUE IN THE NEXT 6 WEEKS"
-        else:
-            sub = failed[0] if failed else "NOTHING DUE"
-        message(c, {"accent": AMBER if failed else "#00DC46", "crowd": 1, "who": ""}, head, sub)
+    if link:
+        items, err = deadlines(ctx, link, today, mins)
+    else:
+        err = None
+        items = [{"day": today + 1, "exam": False, "name": "MATH 101 HW 4"},
+                 {"day": today + 3, "exam": True, "name": "HISTORY MIDTERM" if wide else "HISTORY"},
+                 {"day": today + 9, "exam": False, "name": "BIO LAB REPORT"}]
+    if err != None:
+        message(c, {"accent": AMBER, "who": who}, err[0], err[1] if wide else err[2])
         return
-    c.text("COMING UP" if wide else "DUE", left, 1 if wide else 0, font="4x5", color=WHITE)
+    if not items:
+        message(c, {"accent": "#00DC46", "who": ""}, "ALL CLEAR",
+                "NOTHING DUE IN THE NEXT 6 WEEKS" if wide else "NOTHING DUE")
+        return
+    c.fill("black")
+    left, right = (10, c.width - 10) if wide else (1, 63)
+    top = 1 if wide else 0
     rows = 3 if wide else 4
-    note = ""
-    if failed:
-        note = ("CAN'T READ " if wide else "NO ") + failed[0]
-    elif len(items) > rows:
-        note = "+" + str(len(items) - rows) + " MORE"
-    note, _ = fit(c, note, ["4x5"], 110 if wide else 44)
-    c.text(note, right - c.text_width(note, font="4x5"), 1 if wide else 0,
-           font="4x5", color=AMBER if failed else DIM)
+    note = "+" + str(len(items) - rows) + " MORE" if len(items) > rows else ""
+    nw = c.text_width(note, font="4x5") if note else 0
+    if note:
+        c.text(note, right - nw, top, font="4x5", color=DIM)
+    label = "COMING UP" if wide else "DUE"
+    head = (who + " - " + label) if wide and who else label
+    s, f = fit(c, head, ["4x5"], right - left - nw - 4)
+    c.text(s, left, top, font=f, color=tint(ctx))
     for i in range(min(rows, len(items))):
         d = items[i]
         when = due_day(d["day"], today, not wide)
         soon = d["day"] - today <= 1
         ww = c.text_width(when, font="4x5")
         y = 8 + 8 * i if wide else 7 + 6 * i
-        dy = 1 if wide else 0
-        who, _ = fit(c, d["who"] if wide else d["who"][:1], ["4x5"], 40 if wide else 5)
-        c.text(who, left, y + dy, font="4x5", color=d["tint"])
-        x = left + (44 if wide else 7 if who else 0)
-        c.text(when, right - ww, y + dy, font="4x5", color=AMBER if soon else DIM)
+        x = left
+        c.text(when, right - ww, y + top, font="4x5", color=AMBER if soon else DIM)
         end = right - ww - 4
         if wide and d["exam"]:
-            c.text("EXAM", x, y + 1, font="4x5", color="#FF5048")
+            c.text("EXAM", x, y + 1, font="4x5", color=RED)
             x += c.text_width("EXAM", font="4x5") + 4
         s, f = fit(c, d["name"], ["5x7", "4x5"] if wide else ["4x5"], end - x)
         if s != d["name"] and not wide:
             s, f = fit(c, short_name(d["name"]), ["4x5"], end - x)
         c.text(s, x, y + (1 if wide and f == "4x5" else 0), font=f,
-               color="#FF5048" if d["exam"] and not wide else WHITE)
+               color=RED if d["exam"] and not wide else WHITE)
 
 # ------------------------------------------------------------------ pages
 
-def next1(c, ctx):
-    draw_next(c, ctx, 0)
+def next_class(c, ctx):
+    draw_next(c, ctx)
 
-def day1(c, ctx):
-    draw_day(c, ctx, 0)
-
-def next2(c, ctx):
-    draw_next(c, ctx, 1)
-
-def day2(c, ctx):
-    draw_day(c, ctx, 1)
-
-def next3(c, ctx):
-    draw_next(c, ctx, 2)
-
-def day3(c, ctx):
-    draw_day(c, ctx, 2)
+def full_day(c, ctx):
+    draw_day(c, ctx)
 
 def due(c, ctx):
     draw_due(c, ctx)
