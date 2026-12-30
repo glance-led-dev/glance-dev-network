@@ -41,11 +41,28 @@
 # covers that spot, cached a day) -> that office's forecast. The forecast is
 # the same 12-hour periods weather.gov shows for the location ("Today",
 # "Tonight", ...), each with the office's chance of precipitation.
+#
+# The render service gives each request 4 seconds, and NWS's forecast
+# endpoint is sometimes slower than that when the forecast isn't already in
+# NWS's own cache (Glance's NWS Forecast app was seen failing a first fetch
+# and succeeding seconds later). Two things keep that from blanking the panel:
+#   - The requests match Glance's own NWS apps exactly: the same User-Agent
+#     and the same coordinate format, so they share the render service's
+#     response cache with NWS Forecast, NWS Day Ahead and Morning Forecast.
+#   - If a fresh fetch fails, the app reads the last good copy from that cache
+#     (forecast up to 6 hours old, grid lookup up to 30 days). That second
+#     http.get never touches the network: a disk-cache miss falls through to
+#     the in-render memo, which already holds the failed response. pick()
+#     skips periods that have ended, so an older copy still answers for the
+#     right period.
 
-UA = {"User-Agent": "will-it-rain glance-dev-network (whitmcghee.com)"}
+UA = {"User-Agent": "glance-dev-network (glance-led.com)"}
 
 # refresh in manifest.yaml is 1800 s; the forecast fetch's ttl matches it.
 FORECAST_TTL = 1800
+FORECAST_STALE_TTL = 21600   # 6 h: last good forecast, used only when a fresh fetch fails
+POINTS_TTL = 86400
+POINTS_STALE_TTL = 2592000   # 30 days: an office/grid assignment almost never changes
 
 ANSWERS = ["NO", "UNLIKELY", "MAYBE", "LIKELY", "YES"]
 COLORS = ["#FFD23C", "#00DC46", "#FF8C00", "#78DCFF", "#4696FF"]
@@ -492,16 +509,33 @@ def locate(zip):
     p = places[0]
     lat = str(p.get("latitude", ""))
     lon = str(p.get("longitude", ""))
-    if lat == "" or lon == "":
+    if not _number(lat) or not _number(lon):
         return ["BAD ZIP", "NOT FOUND"]
-    return ["ok", lat, lon]
+    # str(float(...)) is how Glance's NWS apps write the coordinates, so the
+    # points URL -- and its cache entry -- is identical to theirs.
+    return ["ok", str(float(lat)), str(float(lon))]
+
+
+def _number(s):
+    """True for a plain decimal like '33.4188' or '-86.7867'."""
+    t = s[1:] if s.startswith("-") else s
+    parts = t.split(".")
+    if len(parts) > 2:
+        return False
+    for q in parts:
+        if not _digits(q):
+            return False
+    return True
 
 
 def periods_for(lat, lon):
     """['ok', periods] or [error_title, error_sub]."""
-    pt = _get("https://api.weather.gov/points/" + lat + "," + lon, 86400)
+    purl = "https://api.weather.gov/points/" + lat + "," + lon
+    pt = _get(purl, POINTS_TTL)
     if pt[0] == 404:
         return ["NO NWS", "US ZIPS ONLY"]
+    if pt[1] == None:
+        pt = _get(purl, POINTS_STALE_TTL)
     if pt[1] == None:
         return ["NO DATA", "NWS IS DOWN"]
     url = pt[1].get("properties", {}).get("forecast", None)
@@ -509,9 +543,7 @@ def periods_for(lat, lon):
         return ["NO NWS", "US ZIPS ONLY"]
     f = _get(url, FORECAST_TTL)
     if f[1] == None:
-        # The gridpoint forecast endpoint is known to throw an occasional
-        # 500; one retry is cheap (3 of the 8-request budget used so far).
-        f = _get(url, FORECAST_TTL)
+        f = _get(url, FORECAST_STALE_TTL)
     if f[1] == None:
         return ["NO DATA", "NWS IS DOWN"]
     ps = f[1].get("properties", {}).get("periods", None)

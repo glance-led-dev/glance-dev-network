@@ -1,6 +1,6 @@
 gdn: 1
 id: will-it-rain
-version: 1.3.1
+version: 1.3.2
 name: Will It Rain?
 author: Whit McGhee
 description: One plain-word answer from your local National Weather Service office - NO, UNLIKELY, MAYBE, LIKELY or YES - each in its own color, beside a picture of the forecast, under a bar showing your ZIP code and the day. Asks about snow when snow is in the forecast. After 6 PM it answers for tonight or tomorrow. Free NWS data, no API key.
