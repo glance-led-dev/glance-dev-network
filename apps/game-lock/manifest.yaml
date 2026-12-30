@@ -3,7 +3,7 @@ id: game-lock
 version: 0.1.0
 name: Game Lock
 author: "Ryan Fortin"
-description: Your team, and only your team. Game Lock stays on one NFL game - real team logos, live score, quarter, clock, down and distance, timeouts remaining, refreshing every minute - or rotates through up to four teams you pick. Stats pages rotate in with the full box score and the pregame injury report. When a tracked team scores, the panel flashes a celebration screen naming the player who did it. Scores from ESPN's public feed; no account, no API key.
+description: Your team, and only your team. Game Lock stays on one NFL game - real team logos, live score, quarter, clock, down and distance, timeouts remaining, refreshing every minute - or rotates through up to three teams you pick. Stats pages rotate in with the full box score and the pregame injury report. When a tracked team scores, the panel flashes a celebration screen naming the player who did it. Scores from ESPN's public feed; no account, no API key.
 category: Sports
 entry: app.star
 
@@ -11,10 +11,10 @@ width: 64
 height: 32
 
 # Live scores: 60s is the fastest refresh GDN allows, and the scoreboard
-# fetch is cached 45s so all five pages share one request per render.
-refresh: 60
+# fetch is cached 45s so all the pages share one request per render.
+refresh: 300
 
-pages: [g1, g2, g3, g4, s1, s2, s3, s4, party]
+pages: [g1, g2, g3, s1, s2, s3, party]
 
 # Bundled team logos (ESPN scoreboard art, pre-sized: 16x12 for game
 # rows, 22x16 for the pregame face-off and victory screens). The
@@ -109,7 +109,7 @@ inputs:
     label: Teams (Rotate mode)
     default: "GB"
     choices: ["ARI", "ATL", "BAL", "BUF", "CAR", "CHI", "CIN", "CLE", "DAL", "DEN", "DET", "GB", "HOU", "IND", "JAX", "KC", "LAC", "LAR", "LV", "MIA", "MIN", "NE", "NO", "NYG", "NYJ", "PHI", "PIT", "SEA", "SF", "TB", "TEN", "WSH"]
-    help: In ROTATE mode the panel cycles through these teams' games, up to four. Ignored in LOCK mode.
+    help: In ROTATE mode the panel cycles through these teams' games, up to three. Ignored in LOCK mode.
   - key: screen
     type: choice
     app_input_type: dropdown

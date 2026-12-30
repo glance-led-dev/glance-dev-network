@@ -1,7 +1,7 @@
 # Game Lock - your team, and only your team, on a 64x32 GLANCE panel.
 #
-# LOCK mode pins one NFL game; ROTATE cycles up to four picked teams, one
-# game per page (g1-g4). The party page watches every tracked game: when a
+# LOCK mode pins one NFL game; ROTATE cycles up to three picked teams, one
+# game per page (g1-g3). The party page watches every tracked game: when a
 # tracked team scores, it flashes a celebration naming the scorer; otherwise
 # it shows the last score, the next kickoff, or a splash.
 #
@@ -163,7 +163,7 @@ def load_env(ctx):
             if t in TEAMS and t not in picked:
                 picked.append(t)
         if len(picked) > 0:
-            teams = picked[:4]
+            teams = picked[:3]
     return {"screen": screen, "demo": screen != "LIVE", "mode": mode,
             "team": team, "teams": teams}
 
@@ -755,9 +755,6 @@ def g2(c, ctx):
 def g3(c, ctx):
     game_page(c, ctx, 2)
 
-def g4(c, ctx):
-    game_page(c, ctx, 3)
-
 def s1(c, ctx):
     stats_page(c, ctx, 0)
 
@@ -766,9 +763,6 @@ def s2(c, ctx):
 
 def s3(c, ctx):
     stats_page(c, ctx, 2)
-
-def s4(c, ctx):
-    stats_page(c, ctx, 3)
 
 def game_page(c, ctx, idx):
     env = load_env(ctx)
