@@ -1,7 +1,7 @@
 # Campus Stadium Tour (64x32): college football stadiums on game day.
-# Five stadiums a pass. Each one fills two pages in a row, so it stays up about
+# Four stadiums a pass. Each one fills two pages in a row, so it stays up about
 # six seconds. The second page is the same place a moment later: fans jump, lights
-# swing, fireworks move on. Then the next stadium comes on. The next refresh brings five new ones,
+# swing, fireworks move on. Then the next stadium comes on. The next refresh (every 5 minutes) brings four new ones,
 # in a shuffled order that visits every school.
 # All art is original pixel art. No network needed.
 SCHOOLS = [
@@ -87,7 +87,7 @@ def school(ctx, slot):
         if k < n and n % k != 0:
             step = k
             break
-    return pool[((ctx.now.unix // 60 * 5 + slot) * step) % n]
+    return pool[((ctx.now.unix // 300 * 4 + slot) * step) % n]
 
 def s1a(c, ctx):
     c.image(school(ctx, 0)[2] + "_a.png", 0, 0)
@@ -112,9 +112,3 @@ def s4a(c, ctx):
 
 def s4b(c, ctx):
     c.image(school(ctx, 3)[2] + "_b.png", 0, 0)
-
-def s5a(c, ctx):
-    c.image(school(ctx, 4)[2] + "_a.png", 0, 0)
-
-def s5b(c, ctx):
-    c.image(school(ctx, 4)[2] + "_b.png", 0, 0)

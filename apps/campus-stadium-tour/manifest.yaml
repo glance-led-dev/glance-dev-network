@@ -8,8 +8,8 @@ category: Sports
 entry: app.star
 width: 64
 height: 32
-refresh: 60
-pages: [s1a, s1b, s2a, s2b, s3a, s3b, s4a, s4b, s5a, s5b]
+refresh: 300
+pages: [s1a, s1b, s2a, s2b, s3a, s3b, s4a, s4b]
 assets:
   - assets/alabama_a.png
   - assets/alabama_b.png
