@@ -1,13 +1,11 @@
 id: mlb-playoff-picture
 name: MLB Playoff Picture
 author: cfdmb
-description: The MLB playoff picture all year. In the regular season, the AL/NL field if the season ended today, first-round matchups, the wild card race and every division's magic number, tiebreaker-aware. In October, the live bracket - every series score, next game and who advanced, through the World Series.
+description: The MLB playoff picture all year, with an optional page for your team. Opening Day games, division standings in April, then the field if the season ended today, first-round matchups, the wild card race and magic numbers. In October, the live bracket with every series, who is still alive, and the next game, through the World Series.
 category: Sports
 width: 192
 height: 32
-# Note for the GDN crew: refresh is 300 (5 min) so postseason pages can show
-# a live inning and score and flip to the next game soon after a final.
-refresh: 3600
+refresh: 900
 pages:
   - intro
   - al1
@@ -17,4 +15,10 @@ pages:
   - nl2
   - nl3
   - final
-inputs: []
+inputs:
+  - key: team
+    type: string
+    app_input_type: dropdown
+    label: Your team
+    choices: ["None", "Angels", "Astros", "Athletics", "Blue Jays", "Braves", "Brewers", "Cardinals", "Cubs", "D-backs", "Dodgers", "Giants", "Guardians", "Mariners", "Marlins", "Mets", "Nationals", "Orioles", "Padres", "Phillies", "Pirates", "Rangers", "Rays", "Red Sox", "Reds", "Rockies", "Royals", "Tigers", "Twins", "White Sox", "Yankees"]
+    default: "None"
