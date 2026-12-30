@@ -1,6 +1,6 @@
 gdn: 1
 id: detailed-metar
-version: 2.2.0
+version: 2.2.1
 name: Detailed METAR
 author: Whit McGhee
 description: An airport's latest METAR on four pages - flight category and sky picture, temperature and dew point, a wind dial, and the full cloud stack. Free NWS data, no API key. Based on the Tidbyt app DetailedMETAR by SamuelSagarino.

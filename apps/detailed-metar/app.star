@@ -40,7 +40,9 @@
 # States. Live; empty (calm wind reads CALM in green, a cloudless sky reads
 # NO CLOUDS in green); error (the shared no-data card, one message per cause:
 # no airport, malformed code, no report, NWS unreachable, HTTP error, bad
-# data). The feed is free and keyless, so there is no demo state.
+# data). A failed fetch first falls back to the last good report, up to two
+# hours old, so a slow moment at the NWS doesn't blank one page of four.
+# The feed is free and keyless, so there is no demo state.
 #
 # Data: aviationweather.gov (NOAA/NWS Aviation Weather Center), no key.
 
@@ -48,6 +50,16 @@ AWC = "https://aviationweather.gov/api/data/metar?format=json&ids="
 
 # manifest refresh is 900 s; the fetch's ttl matches it.
 TTL = 900
+
+# How old a saved report may be and still stand in for a failed fetch. Each
+# page renders in its own process, and the page that happens to find the
+# 900 s cache expired has to fetch, within the server's 4 s per-attempt limit.
+# When that fetch fails, the last good report is still on disk (the cache
+# never deletes old entries; it only stops returning them after the ttl), so
+# a second http.get with a longer ttl reads it back without a new request.
+# The header shows the report's observation time, so a fallback report is
+# labelled by its own age. METARs are hourly: two hours covers a missed one.
+STALE_TTL = 7200
 
 KT_TO_MPH = 1.15078
 PI = 3.141592653589793
@@ -430,6 +442,13 @@ def fetch(ctx):
         st["state"] = "badcode"
         return st
     r = http.get(AWC + ids, ttl_seconds = TTL)
+    if r["status_code"] != 200:
+        # Fresh fetch failed (timeout, proxy trouble, 5xx). Read the last good
+        # copy, up to STALE_TTL old. No copy: the cache misses, the in-render
+        # memo returns the same failure, and no second request goes out.
+        old = http.get(AWC + ids, ttl_seconds = STALE_TTL)
+        if old["status_code"] == 200:
+            r = old
     sc = r["status_code"]
     if sc == 0:
         st["state"] = "offline"
