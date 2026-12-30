@@ -2,7 +2,7 @@ id: ny-fishing-reports
 name: New York Fishing Report
 author: PBP_Angling
 description: Live weather, water flow, clarity, bite scores, and seasonal fish odds for New York waterways.
-category: Outdoors
+category: Sports
 refresh: 300
 width: 128
 height: 32

@@ -631,7 +631,7 @@ def _load(ctx, slot_idx):
 
     weather_ok = active["weather"] != None
     if not weather_ok and not usgs_ok:
-        return {"status": "demo", "active": active}
+        return {"status": "offline", "active": active}
     return {"status": "live", "active": active}
 
 def _weather_values(water):
@@ -1188,14 +1188,6 @@ def _state(c, title, subtitle, color="amber"):
     c.text_stroke(title.upper(), 10, 5, font="6x8", color="white", stroke="black")
     c.text_stroke(subtitle.upper(), 10, 20, font="4x5", color="#D7DEE5", stroke="black")
 
-def _demo_water():
-    return {
-        "name": "SENECA RIVER", "kind": "RIVER", "group": "INLAND_WARM",
-        "lat": 43.16, "lon": -76.33, "site": "USGS-04237496", "region": "CENTRAL NY",
-        "ideal_cfs": (800.0, 3200.0), "high_cfs": 6000.0,
-        "weather": None, "cfs": 2420.0, "water_c": 2.2, "wave_ft": None
-    }
-
 def _draw_waterway_icon(c, kind, x, y):
     if kind == "LAKE":
         c.sprite([
@@ -1270,6 +1262,9 @@ def _live_or_state(c, report):
         c.text_stroke("NO WATERWAYS", 10, 5, font="6x8", color="#64E88A")
         c.text_stroke("SELECT IN SETTINGS", 10, 20, font="4x5", color="white")
         return None
+    if report["status"] == "offline":
+        _state(c, report["active"]["name"], "DATA UNAVAILABLE", "red")
+        return None
     return report["active"]
 
 def conditions(c, ctx, slot_idx):
@@ -1277,16 +1272,9 @@ def conditions(c, ctx, slot_idx):
     water = _live_or_state(c, report)
     if water == None:
         return
-    demo = report["status"] == "demo"
-    if demo:
-        water = _demo_water()
-        score = 72
-        wx = {"air": 35, "code": 3, "wind": 6, "rain": 0, "recent_rain": 0, "pressure": 1016, "pressure_trend": 0.0}
-        bg = "#087A36"
-    else:
-        score = _score(water)
-        wx = _weather_values(water)
-        bg = _score_color(score)
+    score = _score(water)
+    wx = _weather_values(water)
+    bg = _score_color(score)
 
     c.fill(bg)
     _draw_waterway_icon(c, water["kind"], 4, 3)
@@ -1298,22 +1286,13 @@ def conditions(c, ctx, slot_idx):
     _draw_weather_icon(c, wx["code"], 104, 5)
     c.text_stroke(_weather_name(wx["code"]), 92, 24, font="4x5", color="white", stroke="black")
 
-    if demo:
-        c.badge("DEMO", 58, 23, color="white", bg="#5B4200", font="4x5", pad=1)
-
 def water(c, ctx, slot_idx):
     report = _load(ctx, slot_idx)
     water = _live_or_state(c, report)
     if water == None:
         return
-    demo = report["status"] == "demo"
-    if demo:
-        water = _demo_water()
-        score = 72
-        wx = {"air": 35, "code": 3, "wind": 6, "rain": 0, "recent_rain": 0, "pressure": 1016, "pressure_trend": 0.0}
-    else:
-        score = _score(water)
-        wx = _weather_values(water)
+    score = _score(water)
+    wx = _weather_values(water)
 
     bg = _score_color(score)
     c.fill(bg)
@@ -1341,12 +1320,13 @@ def water(c, ctx, slot_idx):
 
 def _render_species_slide(c, ctx, slide_num, slot_idx):
     report = _load(ctx, slot_idx)
-    water = _live_or_state(c, report)
+    if report["status"] == "offline":
+        # Fish odds are seasonal, so they don't need live data.
+        water = report["active"]
+    else:
+        water = _live_or_state(c, report)
     if water == None:
         return
-    demo = report["status"] == "demo"
-    if demo:
-        water = _demo_water()
 
     c.fill("#0A0F14")
     c.text_fit(water["name"], 3, 1, ["5x7", "4x5"], color="white", maxw=86)
