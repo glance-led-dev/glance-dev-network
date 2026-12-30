@@ -1,0 +1,78 @@
+gdn: 1
+id: class-schedule-scroll
+version: 0.1.0
+name: Class Schedule
+author: Brinkley
+description: Your next class, when it starts and what room it is in, then the full day, then what is due. Link an iCal or Outlook calendar and it keeps itself up to date. One person per copy, so add another copy for a roommate or sibling.
+category: Lifestyle
+entry: app.star
+width: 192
+height: 32
+refresh: 300
+pages:
+- next_class
+- full_day
+- due
+inputs:
+- key: n
+  type: string
+  app_input_type: free-text
+  label: Your name
+  default: ''
+  help: Shown at the top. Leave blank to hide it. For another person, add another copy of this app.
+- key: l
+  type: string
+  app_input_type: api-key
+  label: Calendar link
+  default: ''
+  help: 'An iCal or Outlook .ics link WITHOUT the https part, up to about 150 characters. If the link has an underscore, type * in its place. Events titled DUE: or EXAM: go on the due dates page. Start a class title with DROP: to mark it dropped. Blank shows a demo.'
+- key: o
+  type: string
+  app_input_type: free-text
+  label: Only show events with
+  default: ''
+  help: Words to look for, split by commas, like MATH101, BIO101. Keep it short. Blank shows every timed event.
+- key: b
+  type: string
+  app_input_type: date
+  label: On break until
+  default: ''
+  help: First day back. No classes are shown before it.
+- key: h
+  type: choice
+  app_input_type: dropdown
+  label: Clock
+  default: '12'
+  choices:
+  - '12'
+  - '24'
+  help: 12 or 24 hour. 24 shows 0950 or 1330.
+- key: z
+  type: choice
+  app_input_type: dropdown
+  label: Time zone
+  default: ET
+  choices:
+  - ET
+  - CT
+  - MT
+  - AZ
+  - PT
+  - AK
+  - HI
+  help: Eastern, Central, Mountain, Arizona, Pacific, Alaska or Hawaii. Daylight saving is handled for you.
+- key: c
+  type: choice
+  app_input_type: dropdown
+  label: Your color
+  default: Gold
+  choices:
+  - Gold
+  - Blue
+  - Green
+  - Red
+  - Purple
+  - Pink
+  - Cyan
+  - Orange
+  help: Used for your name and the lit class.
