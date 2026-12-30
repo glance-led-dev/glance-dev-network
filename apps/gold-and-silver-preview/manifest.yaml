@@ -1,0 +1,12 @@
+gdn: 1
+id: gold-and-silver-preview
+version: 0.1.0
+name: "Gold and Silver Preview"
+author: "your-name"
+description: "Global gold and silver reference prices in USD per troy ounce, gram, and pennyweight. New York opening prices are unavailable."
+category: Finance
+entry: app.star
+width: 192
+height: 32
+refresh: 120
+pages: [main, silver]
