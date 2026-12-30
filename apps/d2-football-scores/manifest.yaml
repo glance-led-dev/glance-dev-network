@@ -7,7 +7,7 @@ category: Sports
 entry: app.star
 width: 192
 height: 32
-refresh: 60             # live scores: re-draw every minute
+refresh: 120             # live scores: re-draw every minute
 pages: [scores_1, scores_2, scores_3, scores_4]
 inputs:
   - key: show
