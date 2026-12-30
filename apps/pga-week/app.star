@@ -1,7 +1,7 @@
 # PGA Week (64x32): the 2027 PGA Tour, one week at a time.
 # Six pages make two scenes of about nine seconds each, so a turn is about 18
 # seconds and it shares a playlist well.
-#   No tournament this week: the two holes of the day.
+#   No tournament this week: two holes, then the next two, through every hole.
 #   Tournament week: the event and one of its holes, then the live leaders and a
 #   hole once play starts.
 # A hole plays out over its three pages: off the tee, on the way, at the pin.
@@ -179,13 +179,21 @@ def play(c, hole, step):
                 c.pixel(x + d[0], y + d[1], "#FFE030")
     c.pixel(x, y, "#FFFFFF")
 
+def next_hole(ctx, slot):
+    # Two holes per refresh, then the next two. 41 spreads the courses out. A full
+    # pass over all the holes nudges the start by one, so a playlist that always
+    # lands on the same beat still gets to every hole.
+    n = len(HOLES)
+    turn = ctx.now.unix // 120  # same length as refresh in the manifest
+    return HOLES[((turn * 2 + slot + turn // n) * 41) % n]
+
 def scene(c, ctx, slot, step):
     m = ctx.now.unix // 60
     ev = upcoming(ctx)
     demo = ctx.inputs.get("_demo", "") != ""
     if ev == None or not (demo or in_week(ctx, ev)):
-        # quiet week: the two holes of the day, new ones every morning
-        return play(c, HOLES[((today(ctx) * 2 + slot) * 41) % len(HOLES)], step)
+        # quiet week: tour the holes, two at a time
+        return play(c, next_hole(ctx, slot), step)
     if slot == 0:
         b = leaders(ctx, ev)
         if b != None:
