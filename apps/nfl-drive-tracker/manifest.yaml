@@ -10,7 +10,7 @@ width: 192
 height: 32
 
 # Live games change every play. The one feed request is cached for the same 60s.
-refresh: 60
+refresh: 180
 
 pages: [game1, game2, game3]
 
