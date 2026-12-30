@@ -1,6 +1,6 @@
 gdn: 1
 id: wunderground-pws-scroll
-version: 1.5
+version: 2.0.0
 name: Weather Underground PWS
 author: Brayden Slater
 description: Personal Weather Station display with current conditions, wind, and rain data from Weather Underground
@@ -10,10 +10,9 @@ width: 192
 height: 32
 refresh: 900
 pages:
-  - main
-  - wind
-  - rain
-  - alerts
+  - currentcondition
+  - page2
+  - page3
 inputs:
   - key: temperatureunit
     type: choice
@@ -39,6 +38,19 @@ inputs:
     app_input_type: free-text
     default: ""
     help: "Custom name shown on the display (e.g. Home)"
+  - key: pageorder
+    type: choice
+    app_input_type: dropdown
+    label: Page Order
+    choices: ["Dynamic", "Current Condition, Winds, and Rain", "Current Condition, Rain, and Winds", "Current Condition, Rain, and Alerts", "Current Condition, Winds, and Alerts"]
+    default: Dynamic
+  - key: stationpulse
+    type: choice
+    app_input_type: dropdown
+    label: Station Pulse
+    choices: ["Dynamic", "Dew Point", "Wind Speed", "UV", "Pressure", "Humidity", "Rain Rate", "Today's Total"]
+    default: Dynamic
+    help: "What to show in the rotating sensor slot on the Current Condition page"
   
 assets:
   - beanie.png

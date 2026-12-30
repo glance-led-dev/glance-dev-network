@@ -1,0 +1,32 @@
+gdn: 1
+id: one-stock-at-a-time
+version: 0.1.0
+name: One Stock at a Time
+author: justinhanks22-cmyk
+description: Your stocks and coins in large type, one per screen, with the day's move, plus local weather.
+category: Finance
+entry: app.star
+width: 64
+height: 32
+# 300 s is Glance's floor for apps with free-text or api-key inputs.
+refresh: 300
+pages: [stock1, stock2, stock3, stock4, coin1, coin2, weather]
+inputs:
+  - key: symbols
+    type: string
+    app_input_type: free-text
+    label: Stock tickers
+    default: "VOO,TSLA,AAPL,NVDA"
+    help: Comma separated, up to four. Each gets its own screen.
+  - key: coins
+    type: string
+    app_input_type: free-text
+    label: Crypto tickers
+    default: "BTC,SOL"
+    help: Comma separated, up to two, in US dollars. Each gets its own screen.
+  - key: zip
+    type: string
+    app_input_type: free-text
+    label: Weather ZIP code
+    default: "10001"
+    help: Five-digit US ZIP code.

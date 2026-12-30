@@ -1,14 +1,14 @@
 gdn: 1
 id: where-waldo
-version: 2.0.0
+version: 2.1.0
 name: Where Waldo
 author: SlaterDen
-description: Find the striped hero hiding in a busy beach, city, or fairground scene. This app is based on the Where Waldo book series.
+description: Find the striped hero and a hidden bonus prop in 10 busy scenes plus seasonal Holiday scenes. Updates daily at 3:00 AM.
 category: Fun
 entry: app.star
 width: 384
 height: 32
-refresh: 300
+refresh: 1800
 pages: [hunt, found]
 inputs:
   - key: difficulty
@@ -21,5 +21,5 @@ inputs:
     type: choice
     app_input_type: dropdown
     label: Scenes
-    choices: [BEACH, CITY, FAIR, SKI SLOPES, GROCERY STORE, MOVIE THEATER, MUSIC CONCERT, SPORTS STADIUM, CAMPSITE, HOLLYWOOD]
-    default: CITY
+    choices: [RANDOM, BEACH, CITY, FAIR, SKI SLOPES, GROCERY STORE, MOVIE THEATER, MUSIC CONCERT, SPORTS STADIUM, CAMPSITE, HOLLYWOOD, HOLIDAY]
+    default: RANDOM

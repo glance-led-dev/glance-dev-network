@@ -1,82 +1,16 @@
-# PWS Dashboard - Weather Underground personal station + NWS alerts. (192x32)
-#
-# Pages:
-#   station — temp/feel/wind, P/H gauges, dew point
-#   alerts  — active NWS alerts for the station lat/lon (or ALL CLEAR)
-#
-# WU:  GET .../v2/pws/observations/current  (+ .../all/1day for trends)
-# NWS: GET https://api.weather.gov/alerts/active?point=lat,lon
+# PWS Dashboard | Skyline • 192 x 32 GLANCE SCROLL
+# Shared Weather Underground observation, station trends and local NWS alerts.
+# Three horizontal bands: location / sky / time, conditions, then observations.
 
-# Tiny sun (9x9) and dewdrop (7x9) bitmaps for the station board.
-SUN = [
-    [0, 0, 0, 0, 1, 0, 0, 0, 0],
-    [0, 1, 0, 0, 1, 0, 0, 1, 0],
-    [0, 0, 1, 0, 0, 0, 1, 0, 0],
-    [0, 0, 0, 1, 1, 1, 0, 0, 0],
-    [1, 1, 0, 1, 1, 1, 0, 1, 1],
-    [0, 0, 0, 1, 1, 1, 0, 0, 0],
-    [0, 0, 1, 0, 0, 0, 1, 0, 0],
-    [0, 1, 0, 0, 1, 0, 0, 1, 0],
-    [0, 0, 0, 0, 1, 0, 0, 0, 0],
-]
-DROP = [
-    [0, 0, 0, 1, 0, 0, 0],
-    [0, 0, 1, 1, 1, 0, 0],
-    [0, 1, 1, 1, 1, 1, 0],
-    [0, 1, 1, 1, 1, 1, 0],
-    [1, 1, 1, 1, 1, 1, 1],
-    [1, 1, 1, 1, 1, 1, 1],
-    [1, 1, 1, 1, 1, 1, 1],
-    [0, 1, 1, 1, 1, 1, 0],
-    [0, 0, 1, 1, 1, 0, 0],
-]
-
-# Current-condition icons from TWC v3 observation iconCode.
-CLOUD = [
-    [0, 0, 0, 1, 1, 1, 0, 0, 0],
-    [0, 0, 1, 1, 1, 1, 1, 0, 0],
-    [0, 1, 1, 1, 1, 1, 1, 1, 0],
-    [1, 1, 1, 1, 1, 1, 1, 1, 1],
-    [1, 1, 1, 1, 1, 1, 1, 1, 1],
-    [0, 1, 1, 1, 1, 1, 1, 1, 0],
-]
-RAINDROPS = [
-    [0, 1, 0, 0, 1, 0, 0, 1, 0],
-    [1, 0, 0, 1, 0, 0, 1, 0, 0],
-    [0, 0, 1, 0, 0, 1, 0, 0, 0],
-]
-SNOWFLAKES = [
-    [0, 1, 0, 0, 0, 0, 1, 0, 0],
-    [1, 1, 1, 0, 0, 1, 1, 1, 0],
-    [0, 1, 0, 0, 0, 0, 1, 0, 0],
-]
-LIGHTNING = [
-    [0, 0, 1, 1, 0],
-    [0, 0, 1, 0, 0],
-    [0, 1, 1, 0, 0],
-    [0, 1, 0, 0, 0],
-    [1, 1, 0, 0, 0],
-]
-FOG = [
-    [0, 0, 1, 1, 1, 1, 1, 0, 0],
-    [0, 1, 1, 1, 1, 1, 1, 1, 0],
-    [1, 1, 1, 1, 1, 1, 1, 1, 1],
-    [0, 0, 0, 0, 0, 0, 0, 0, 0],
-    [1, 1, 1, 1, 1, 1, 1, 0, 0],
-    [0, 0, 1, 1, 1, 1, 1, 1, 1],
-    [1, 1, 1, 1, 1, 1, 1, 0, 0],
-]
-MOON = [
-    [0, 0, 0, 1, 1, 1, 0, 0, 0],
-    [0, 0, 1, 1, 1, 0, 0, 0, 0],
-    [0, 1, 1, 1, 0, 0, 0, 0, 0],
-    [0, 1, 1, 0, 0, 0, 0, 0, 0],
-    [1, 1, 1, 0, 0, 0, 0, 0, 0],
-    [0, 1, 1, 0, 0, 0, 0, 0, 0],
-    [0, 1, 1, 1, 0, 0, 0, 0, 0],
-    [0, 0, 1, 1, 1, 0, 0, 0, 0],
-    [0, 0, 0, 1, 1, 1, 0, 0, 0],
-]
+NAVY = "#081b42"
+INK = "#061229"
+BLUE = "#114ab0"
+SLATE = "#163264"
+GOLD = "#ffd43b"
+WHITE = "#f5faff"
+WINTER_BLUE = "#548eff"
+WINTER_LIGHT = "#65d9ff"
+FEEL_BANDS = {"CHILL": "WIND CHILL", "HEAT": "HEAT INDEX", "FEEL": "FEELS LIKE"}
 
 # Slim chevron trends — read clearly at 5x5.
 UP = [
@@ -93,32 +27,6 @@ DOWN = [
     [0, 1, 1, 1, 0],
     [0, 0, 1, 0, 0],
 ]
-FLAT = [
-    [0, 0, 0, 0, 0],
-    [0, 0, 0, 0, 0],
-    [1, 1, 1, 1, 1],
-    [0, 0, 0, 0, 0],
-    [0, 0, 0, 0, 0],
-]
-
-# Panel chrome
-LINE = "#2a3140"
-MUTED = "#8b93a7"
-ACCENT = "#5b8def"  # cool blue — not the humidity yellow
-WINTER_BLUE = "#3f7fff"
-WINTER_LIGHT = "#65d9ff"
-
-# The comfort reading's word and colour come from one place, so the two can
-# never disagree — an orange CHILL would be the board contradicting itself.
-# Long phrase first, short fallback second, for the narrow slot left of the
-# divider. Cold and calm both read light blue; only heat gets to be warm.
-FEEL_BANDS = {
-    "CHILL": ["WIND CHILL", "CHILL", WINTER_LIGHT],
-    "HEAT": ["HEAT INDEX", "HEAT", "orange"],
-    "FEEL": ["FEELS LIKE", "FEEL", WINTER_LIGHT],
-}
-MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN",
-          "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"]
 
 def _s(ctx, key, fallback):
     v = ctx.inputs.get(key, fallback)
@@ -136,13 +44,6 @@ def _i(v):
 
 def abs_f(x):
     return x if x >= 0 else -x
-
-def clamp(v, lo, hi):
-    if v < lo:
-        return lo
-    if v > hi:
-        return hi
-    return v
 
 def upper(s):
     return str(s).upper()
@@ -186,10 +87,6 @@ def feel_temp(block, temp):
     # [which number it is, the number]. Prefer heat index when hot, wind
     # chill when cold, else the temperature itself.
     #
-    # The name has to travel with the value. A 19-degree wind chill labelled
-    # FEEL reads like the thermometer is broken, and the two are never both
-    # true at once -- WU only fills heatIndex above about 80F and windChill
-    # below about 50F, and returns the dry temperature for the other.
     hi = _f(block.get("heatIndex", temp))
     wc = _f(block.get("windChill", temp))
     if hi > temp + 0.5:
@@ -197,14 +94,6 @@ def feel_temp(block, temp):
     if wc < temp - 0.5:
         return ["CHILL", wc]
     return ["FEEL", temp]
-
-def pressure_pct(pres, metric):
-    # Map a typical range onto the 0-100 gauge.
-    if metric:
-        # mb / hPa ~ 980..1040
-        return clamp((pres - 980.0) / 60.0 * 100.0, 0.0, 100.0)
-    # inHg ~ 29.0..31.0
-    return clamp((pres - 29.0) / 2.0 * 100.0, 0.0, 100.0)
 
 def fmt_pres(pres, metric):
     if metric:
@@ -221,33 +110,14 @@ def cardinal(deg):
         d = d + 360
     return dirs[int((d + 22.5) / 45.0) % 8]
 
-def fmt_wind(speed, deg, metric):
-    # Compact for the narrow wind column: "SW8" or "SW13".
-    # The selected app units already determine mph vs km/h.
-    #
-    # At three digits the direction is dropped. "NW123" measures 24px at
-    # 4x5 and the column holds 23, so it would cross the divider -- and
-    # text_fit, having run out of ladder, draws it anyway. A hundred-plus
-    # reading is the news; which way it is blowing can wait. Reachable in
-    # km/h in any serious storm.
-    dir = cardinal(deg)
-    sp = str(_i(speed))
-    if len(sp) >= 3:
-        return sp
-    return dir + sp
-
-def fmt_local_datetime(obs, now):
+def observation_time(obs, now):
     # PWS current supplies local observation time as YYYY-MM-DD HH:MM:SS.
     # It keeps this header in the station's timezone without another setting.
     s = str(obs.get("obsTimeLocal", ""))
     if len(s) >= 16:
-        mo = int(s[5:7])
-        day = int(s[8:10])
         hour = int(s[11:13])
         minute = s[14:16]
     else:
-        mo = int(now.month)
-        day = int(now.day)
         hour = int(now.hour)
         minute = str(now.minute)
         if len(minute) < 2:
@@ -258,7 +128,7 @@ def fmt_local_datetime(obs, now):
     hour12 = hour % 12
     if hour12 == 0:
         hour12 = 12
-    return MONTHS[mo - 1] + " " + str(day) + " " + str(hour12) + ":" + minute + suffix
+    return str(hour12) + ":" + minute + " " + suffix
 
 def severity_color(sev):
     s = upper(str(sev))
@@ -315,34 +185,6 @@ def trend_dir(curr, prev, eps):
     if d < -eps:
         return -1
     return 0
-
-def draw_trend(c, x, y, direction, up_color, down_color):
-    # Skip flat — a dash next to readings looks like broken formatting.
-    if direction > 0:
-        c.bitmap(UP, x, y, up_color)
-    elif direction < 0:
-        c.bitmap(DOWN, x, y, down_color)
-
-def draw_condition(c, x, y, code, night):
-    # TWC icon codes: 3/4/37/38/47 storms; 5-18/35/41-43/46 winter;
-    # 8-12/39/40/45 rain; 19-30/44 clouds; 31-36 mostly clear/sunny.
-    if code in [0, 1, 2, 3, 4, 37, 38, 47]:
-        c.bitmap(CLOUD, x, y, MUTED)
-        c.bitmap(LIGHTNING, x + 3, y + 4, "yellow")
-    elif code in [5, 6, 7, 13, 14, 15, 16, 17, 18, 35, 41, 42, 43, 46]:
-        c.bitmap(CLOUD, x, y, MUTED)
-        c.bitmap(SNOWFLAKES, x, y + 6, "white")
-    elif code in [8, 9, 10, 11, 12, 39, 40, 45]:
-        c.bitmap(CLOUD, x, y, MUTED)
-        c.bitmap(RAINDROPS, x, y + 6, "cyan")
-    elif code == 20:
-        c.bitmap(FOG, x, y + 1, MUTED)
-    elif night and code in [None, 31, 32, 33, 34]:
-        c.bitmap(MOON, x, y, "#f0d24b")
-    elif code in [19, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 44]:
-        c.bitmap(CLOUD, x, y, MUTED)
-    else:
-        c.bitmap(SUN, x, y, "yellow")
 
 def local_night(obs, now):
     # PWS local time is the reliable fallback when Currents On Demand is
@@ -587,7 +429,7 @@ def fetch_pws(ctx):
         "icon": conditions["icon"],
         "condition": conditions["phrase"],
         "night": night,
-        "datetime": fmt_local_datetime(obs, ctx.now),
+        "datetime": observation_time(obs, ctx.now),
         "metric": metric,
         "lat": lat,
         "lon": lon,
@@ -656,132 +498,226 @@ def fetch_alerts(lat, lon):
     ordered = warnings + advisories + watches + others
     return {"ok": True, "items": ordered[0:3], "count": len(feats)}
 
-def draw_header(c, title, accent, center_text = ""):
-    # Title only — no underline under the glyphs (that was crowding the letters).
-    #
-    # The stamp is measured first and the name is fitted into what is left.
-    # A 12-character slice was close enough for "MY STATION", but it is the
-    # glyphs that collide, not the characters: twelve wide ones at 5x7 run to
-    # x=63, and a station named in a hurry can be anything.
-    swid = 0
-    if center_text != "":
-        # Observation stamp, right-aligned 10 px in from the edge, same row.
-        # The board refreshes every 30 minutes, so this is the as-of.
-        stamp = "UPDATED: " + center_text
-        swid = c.text_width(stamp, "4x5") + 4
-        c.text(stamp, c.width - 10, 2, font = "4x5", color = MUTED,
-               align = "right")
-    c.text(clip(c, upper(str(title)), "5x7", c.width - 13 - swid), 3, 1,
-           font = "5x7", color = "white")
-    c.line(0, 11, c.width - 1, 11, LINE)
+# Sky names and artwork use the same condition code. An unavailable feed
+# must not turn into an explicit claim of sunshine.
+def sky_for(code, night):
+    if code == None:
+        return ["SKY N/A", "unknown"]
+    if code in [0, 1, 2, 3, 4, 37, 38, 47]:
+        return [{0: "TORNADO", 1: "TROPICAL STORM", 2: "HURRICANE"}.get(code, "THUNDERSTORM"), "storm"]
+    if code in [5, 6, 7, 13, 14, 15, 16, 17, 18, 35, 41, 42, 43, 46]:
+        return ["SNOW" if code not in [5, 6, 7, 17, 18, 35] else "WINTRY MIX", "snow"]
+    if code in [8, 9, 10, 11, 12, 39, 40, 45]:
+        return ["RAIN", "rain"]
+    if code in [19, 20, 21, 22]:
+        return ["FOG" if code == 20 else "HAZE", "fog"]
+    if code in [23, 24]:
+        return ["WINDY", "cloud"]
+    if code in [26, 27, 28, 44]:
+        return ["CLOUDY", "cloud"]
+    if code in [29, 30]:
+        return ["PARTLY CLOUDY", "part"]
+    if code in [31, 32, 33, 34, 36]:
+        return ["CLEAR NIGHT" if night else "SUNNY", "clear"]
+    return ["COLD" if code == 25 else "SKY N/A", "unknown"]
 
-def _err(c, d, accent):
-    c.fill("black")
-    draw_header(c, "PWS DASH", accent)
-    c.text(d["title"], 3, 15, font = "6x8", color = "orange")
-    c.text(d["sub"], 3, 26, font = "4x5", color = MUTED)
+# Palettes run from the top of the sky to the horizon, then the two ridges.
+SKIES = {
+    "day":   [[20, 114, 219], [171, 229, 255], "#528aa6", "#1b4a64"],
+    "night": [[16, 15, 71], [66, 79, 163], "#27276c", "#101439"],
+    "storm": [[32, 36, 67], [112, 92, 138], "#483f68", "#1c1c41"],
+    "snow":  [[65, 134, 173], [218, 245, 255], "#abc9d9", "#456482"],
+    "gray":  [[45, 62, 101], [168, 196, 222], "#526982", "#19354c"],
+}
 
-# ---------- pages ----------
+def skyline(c, kind, night):
+    theme = "night" if night else "day"
+    if kind in ["storm", "snow"]:
+        theme = kind
+    elif kind in ["rain", "fog", "cloud", "unknown"] and not night:
+        theme = "gray"
+    top, base, far, near = SKIES[theme]
+    for y in range(16):
+        rgb = [(top[i] * (15 - y) + base[i] * y) // 15 for i in range(3)]
+        c.line(0, 8 + y, 60, 8 + y, rgb)
+
+    if kind in ["clear", "part"]:
+        if night:
+            c.fill_circle(17, 14, 5, "#ffdf9f")
+            c.fill_circle(19, 12, 4, "#282977")
+            for i in range(1, 14):
+                c.pixel((i * 13) % 57, 9 + (i * i * 7) % 11, WHITE)
+        else:
+            c.fill_circle(17, 15, 6, "#ffc42c")
+            c.fill_circle(17, 15, 4, "#ffe576")
+    if kind in ["part", "cloud"]:
+        for x, y in [[2, 14], [22, 16], [36, 12]]:
+            c.rect(x, y, x + 11, y + 1, fill = "#8499c2" if night else "#dcefff")
+            c.rect(x + 3, y - 2, x + 7, y - 1, fill = "#acbfda" if night else WHITE)
+        if kind == "cloud":
+            c.rect(6, 10, 29, 12, fill = "#b1c7de")
+    elif kind == "storm":
+        for x in range(4, 55, 5):
+            c.fill_circle(x, 10, 2 + x % 3, "#30304f")
+        for i in range(3):
+            c.line(22 + i, 10, 16 + i, 16, "#ffed78")
+            c.line(16 + i, 16, 21 + i, 16, WHITE)
+            c.line(21 + i, 16, 15, 22, "#ffed78")
+    elif kind == "snow":
+        for i in range(1, 35):
+            c.pixel((i * 23) % 59, 9 + (i * i * 7 + i * 3) % 13, WHITE)
+    elif kind == "rain":
+        for i in range(20):
+            x = 2 + (i * 17) % 54
+            y = 9 + (i * i + 5 * i) % 11
+            c.line(x, y, x - 2, y + 3, "#78d7ff")
+    elif kind == "fog":
+        for i in range(4):
+            c.line(2 + i * 3, 11 + i * 2, 35 + i * 5, 11 + i * 2, "#c0d5ea")
+
+    # Silhouettes sit in front of the weather. Peaks have a one-pixel snow cap.
+    for x in range(60):
+        ridge = min(15 + abs_f(x - 6) // 2, 17 + abs_f(x - 28) * 2 // 5,
+                    12 + abs_f(x - 44) * 7 // 10, 15 + abs_f(x - 54) * 3 // 5)
+        if ridge <= 23:
+            c.line(x, ridge, x, 23, far)
+            if ridge <= 15:
+                c.pixel(x, ridge, WHITE)
+        hill = 22 - abs_f(x % 40 - 10) // 5
+        c.line(x, hill, x, 23, near)
+    for x in [1, 4, 8, 31, 36, 39, 48, 53]:
+        h = 4 + (x * 7) % 5
+        for j in range(h):
+            w = min(x, j // 3)
+            c.line(x - w, 24 - h + j, x + w, 24 - h + j, "#092544")
+
+def ribbon(c, x, y, width, height, color, slope = 2):
+    for row in range(height):
+        left = x + (height - 1 - row) // slope
+        c.line(left, y + row, min(191, left + width - 1), y + row, color)
+
+def sky_header(c, label, sky, stamp, blue):
+    # Allocate the center headline and time first. Short weather names leave
+    # extra room for longer station names.
+    right = 183 - c.text_width(stamp, "4x5")
+    left = min(right - c.text_width(sky, "4x5") - 8,
+               max(46, c.text_width(label, "4x5") + 7))
+    c.rect(0, 0, left + 3, 7, fill = GOLD)
+    ribbon(c, left, 0, right - left, 8, blue)
+    c.text(clip(c, label, "4x5", left - 5), 3, 1, font = "4x5", color = NAVY)
+    c.text(sky, (left + right + 3) // 2, 1, font = "4x5", color = WHITE, align = "center")
+    c.text(stamp, 189, 1, font = "4x5", color = WHITE, align = "right")
+
+def trend(c, x, y, direction):
+    if direction != 0:
+        c.bitmap(UP if direction > 0 else DOWN, x, y, WHITE)
+
+def temperature(c, value, direction):
+    # Keep the arrow and degree ring in a separate column at all widths.
+    font, digits = fit_clip(c, str(_i(value)), ["11x14", "7x14", "7x12", "5x7"], 26)
+    c.text(digits, 73, 12 if font == "5x7" else (10 if font == "7x12" else 9),
+           font = font, color = WHITE, align = "center")
+    c.bitmap([[0,1,1,0],[1,0,0,1],[1,0,0,1],[0,1,1,0]], 87, 9, WHITE)
+    trend(c, 87, 17, direction)
+
+def metric_strip(c, d):
+    c.rect(0, 24, 191, 31, fill = INK)
+    pressure = fmt_pres(d["pres"], d["metric"]) + (" MB" if d["metric"] else " IN")
+    for x, label, value, direction in [
+        [4, "HUM", str(_i(d["humid"])) + "%", d["t_humid"]],
+        [62, "DEW", str(_i(d["dew"])), 0],
+        [113, "PRES", pressure, d["t_pres"]],
+    ]:
+        c.text(label, x, 26, font = "4x5", color = GOLD)
+        start = x + c.text_width(label, "4x5") + 5
+        c.text(value, start, 26, font = "4x5", color = WHITE)
+        end = start + c.text_width(value, "4x5")
+        if label == "DEW":
+            c.bitmap([[1,1,1],[1,0,1],[1,1,1]], end + 1, 26, WHITE)
+        trend(c, end + 3, 26, direction)
+    for x in [55, 106]:
+        c.line(x, 26, x, 30, "#3b5377")
 
 def station(c, ctx):
     d = fetch_pws(ctx)
-    c.fill("black")
     if not d["ok"]:
-        _err(c, d, ACCENT)
+        error_page(c, d)
         return
+    sky, kind = sky_for(d["icon"], d["night"])
+    blue = "#65368b" if kind == "storm" else ("#303079" if d["night"] else BLUE)
+    c.fill(NAVY)
+    skyline(c, kind, d["night"])
+    sky_header(c, d["label"] or d["station"], sky, d["datetime"], blue)
+    ribbon(c, 51, 8, 43, 16, GOLD)
+    ribbon(c, 53, 8, 43, 16, "#06132e")
+    ribbon(c, 90, 8, 62, 16, SLATE)
+    ribbon(c, 142, 8, 50, 16, blue)
+    temperature(c, d["temp"], d["t_temp"])
+    c.text(FEEL_BANDS[d["feelkind"]], 122, 9, font = "4x5", color = GOLD, align = "center")
+    feel = str(_i(d["feel"]))
+    c.text(feel, 120, 16, font = "5x7", color = WHITE, align = "center")
+    c.bitmap([[1,1,1],[1,0,1],[1,1,1]], 122 + c.text_width(feel, "5x7") // 2, 16, WHITE)
+    wind = cardinal(d["wdir"]) + " " + str(_i(d["wind"]))
+    c.text("WIND KM/H" if d["metric"] else "WIND MPH", 170, 9,
+           font = "4x5", color = GOLD, align = "center")
+    c.text(wind, 169, 16, font = "5x7", color = WHITE, align = "center")
+    metric_strip(c, d)
 
-    draw_header(c, d["label"], ACCENT, d["datetime"])
+def alert_fit(c, name, width):
+    # On a very long NWS title, preserve the hazard class at the end.
+    if c.text_width(name, "4x5") <= width:
+        return name
+    for tail in [" WARNING", " ADVISORY", " WATCH"]:
+        if name.endswith(tail):
+            prefix = clip(c, name[:-len(tail)], "4x5", width - c.text_width(tail, "4x5") - 1)
+            return prefix.strip() + tail
+    return clip(c, name, "4x5", width)
 
-    # ---- Temp / wind / feel (left) ----
-    # Larger temp at left; wind gets its own two rows at right.
-    draw_condition(c, 2, 13, d["icon"], d["night"])
-    tstr = str(_i(d["temp"]))
-    c.text(tstr, 14, 13, font = "7x12", color = "#ff3344")
-    deg_x = 14 + c.text_width(tstr, "7x12") + 2
-    c.fill_circle(deg_x + 1, 14, 1, "white")
-    draw_trend(c, deg_x + 5, 14, d["t_temp"], "#ff3344", "cyan")
+def bulletin(c, heading, stamp, headline, detail, banner, symbol, clear = False):
+    c.fill("#051532")
+    c.rect(0, 0, 57, 31, fill = banner)
+    ribbon(c, 47, 0, 83, 32, "#051532", 3)
+    if clear:
+        c.circle(25, 16, 9, symbol)
+        for j in range(2):
+            c.line(20, 16 + j, 23, 19 + j, symbol)
+            c.line(23, 19 + j, 30, 12 + j, symbol)
+    else:
+        for j in range(18):
+            half = j * 10 // 17
+            c.line(25 - half, 7 + j, 25 + half, 7 + j, symbol)
+        c.rect(24, 13, 26, 18, fill = INK)
+        c.rect(24, 20, 26, 21, fill = INK)
+    c.rect(58, 0, 191, 7, fill = banner)
+    cap = 124 - c.text_width(stamp, "4x5")
+    c.text(clip(c, heading, "4x5", cap), 61, 1, font = "4x5", color = WHITE)
+    c.text(stamp, 188, 1, font = "4x5", color = WHITE, align = "right")
+    font, title = fit_clip(c, alert_fit(c, headline, 129), ["6x8", "5x7", "4x5"], 129)
+    c.text(title, 60, 12, font = font, color = WHITE)
+    c.rect(53, 23, 191, 31, fill = GOLD)
+    c.text(clip(c, detail, "4x5", 132), 57, 25, font = "4x5", color = INK)
 
-    wtxt = fmt_wind(d["wind"], d["wdir"], d["metric"])
-    c.text("WIND", 45, 13, font = "4x5", color = MUTED)
-    c.text_fit(wtxt, 45, 19, ["5x7", "4x5"], color = "white", maxw = 23)
-    # Comfort reading. The band carries the word and the colour together.
-    #
-    # It starts at x=3, not under the temperature at x=14: the condition art
-    # above it stops at y=21, so the bottom row owns the icon column too.
-    # That is what makes the full phrase possible -- "WIND CHILL -12" and
-    # "HEAT INDEX 103" both measure 62px, and the 54 left beside the
-    # temperature could only ever hold the short form.
-    # Measured to x=68, one clear pixel short of the divider at x=70.
-    band = FEEL_BANDS.get(d["feelkind"], FEEL_BANDS["FEEL"])
-    fval = str(_i(d["feel"]))
-    ftxt = band[0] + " " + fval
-    if c.text_width(ftxt, "4x5") > 65:
-        ftxt = band[1] + " " + fval
-    c.text(clip(c, ftxt, "4x5", 65), 3, 27, font = "4x5", color = band[2])
-
-    # Dividers
-    c.line(70, 13, 70, 30, LINE)
-    c.line(148, 13, 148, 30, LINE)
-
-    # ---- Pressure + humidity ----
-    # Labels sit BESIDE each arc. Readings sit BELOW at y=27.
-    # These regions do not share pixels.
-    pp = pressure_pct(d["pres"], d["metric"])
-    hp = clamp(d["humid"], 0.0, 100.0)
-
-    ptxt = fmt_pres(d["pres"], d["metric"])
-    c.text("PRES", 74, 14, font = "4x5", color = MUTED)
-    c.gauge(101, 21, 7, pp, color = "#3ecf6a", bg = "#1c212b",
-            label = None, thickness = 2)
-    c.text(ptxt, 92, 27, font = "4x5", color = "white", align = "center")
-    draw_trend(c, 92 + c.text_width(ptxt, "4x5") // 2 + 3, 27,
-               d["t_pres"], "#3ecf6a", "#ff3344")
-
-    htxt = str(_i(d["humid"])) + "%"
-    c.text("HUM", 112, 14, font = "4x5", color = MUTED)
-    c.gauge(139, 21, 7, hp, color = "#f0d24b", bg = "#1c212b",
-            label = None, thickness = 2)
-    c.text(htxt, 126, 27, font = "4x5", color = "white", align = "center")
-    draw_trend(c, 126 + c.text_width(htxt, "4x5") // 2 + 3, 27,
-               d["t_humid"], "#f0d24b", "cyan")
-
-    # ---- Dew: number first, label underneath (never on the digits) ----
-    c.bitmap(DROP, 154, 14, "cyan")
-    c.text(str(_i(d["dew"])), 166, 14, font = "7x12", color = "cyan")
-    c.text("DEW", 170, 27, font = "4x5", color = MUTED, align = "center")
+def error_page(c, data):
+    bulletin(c, "PWS DASHBOARD", "", data["title"], data["sub"], "#983317", GOLD)
 
 def alerts(c, ctx):
     d = fetch_pws(ctx)
-    c.fill("black")
     if not d["ok"]:
-        _err(c, d, "orange")
+        error_page(c, d)
         return
-
     a = fetch_alerts(d["lat"], d["lon"])
     if not a["ok"]:
-        _err(c, a, "orange")
+        error_page(c, a)
         return
-
     if a["count"] == 0:
-        draw_header(c, "ALERTS", "#3ecf6a")
-        # y=14, not 15: a 12-row glyph at 15 ends on row 26 and the line
-        # below starts on 27, leaving the two rows touching.
-        c.text("ALL CLEAR", c.width // 2, 14, font = "7x12", color = "#3ecf6a",
-               align = "center")
-        c.text("NO ACTIVE WARNINGS", c.width // 2, 27, font = "4x5", color = MUTED,
-               align = "center")
+        bulletin(c, d["label"] or d["station"], d["datetime"], "ALL CLEAR", "NWS   NO ACTIVE ALERTS",
+                 "#086049", WHITE, True)
         return
-
-    # Active alerts — rail color matches top severity
     top = a["items"][0]
-    draw_header(c, "ALERTS (" + str(a["count"]) + ")", top["color"])
-
-    # fit_clip, not text_fit: an unusually long event name reaching the end
-    # of the ladder still draws, and the renderer loses the overflow without
-    # saying so. The worst NWS names survive short_alert_event intact.
-    t1 = fit_clip(c, top["event"], ["6x8", "5x7", "4x5"], c.width - 10)
-    c.text(t1[1], 5, 14, font = t1[0], color = top["color"])
+    banner = {"red": "#b5092d", "orange": "#a5370a", "yellow": "#805600",
+              WINTER_BLUE: "#2047ae", WINTER_LIGHT: "#166396"}.get(top["color"], "#135580")
+    detail = "NWS   " + str(a["count"]) + " ACTIVE"
     if len(a["items"]) > 1:
-        second = a["items"][1]
-        t2 = fit_clip(c, second["event"], ["5x7", "4x5"], c.width - 10)
-        c.text(t2[1], 5, 25, font = t2[0], color = second["color"])
+        prefix = "NWS " + str(a["count"]) + "  "
+        detail = prefix + alert_fit(c, a["items"][1]["event"], 131 - c.text_width(prefix, "4x5"))
+    bulletin(c, d["label"] or d["station"], d["datetime"], top["event"], detail, banner, GOLD)
