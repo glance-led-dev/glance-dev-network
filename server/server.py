@@ -25,11 +25,12 @@ APPS = ROOT / "apps"
 
 app = Flask(__name__)
 
-# Render (and most hosts) sit a proxy in front of us, so the real caller IP is in
-# X-Forwarded-For, not request.remote_addr. Trust exactly one proxy hop: this makes
-# request.remote_addr the true client IP AND stops a caller from spoofing extra
-# X-Forwarded-For entries to dodge the rate limiter.
-app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
+# Two proxies sit in front of us on Render: Cloudflare, then Render's own router. So
+# X-Forwarded-For ends "<real caller>, <Cloudflare address>". Trusting one hop made
+# request.remote_addr the CLOUDFLARE address: the rate limit was shared by everyone on
+# that address and RATE_ALLOWLIST could never match. Trust exactly two; anything a
+# caller adds to the header itself sits further left and is still ignored.
+app.wsgi_app = ProxyFix(app.wsgi_app, x_for=int(os.environ.get("PROXY_HOPS", "2")), x_proto=1, x_host=1)
 
 # ---- per-IP rate limiting -------------------------------------------------
 # One render = one sandboxed subprocess, so a flood of /render calls from a single
@@ -43,6 +44,18 @@ app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 RATE_LIMIT = int(os.environ.get("RATE_LIMIT", "120"))
 RATE_WINDOW = float(os.environ.get("RATE_WINDOW", "60"))
 RATE_ALLOWLIST = {ip.strip() for ip in os.environ.get("RATE_ALLOWLIST", "").split(",") if ip.strip()}
+
+# ---- render wall time -------------------------------------------------------
+# The LED servers hang up after 10 s. A render that runs on past that draws for nobody
+# while holding one of the server's threads, and enough of them starve the health check.
+#   RENDER_WALL_S   seconds a /render may run before its process is killed (504)
+RENDER_WALL_S = float(os.environ.get("RENDER_WALL_S", "9.5"))
+
+#   RENDER_SLOTS    renders one server worker runs at once. Keep it BELOW gunicorn's
+#                   --threads (8) so a thread is always free to answer /healthz: Render
+#                   restarts the whole service when that goes 5 s without an answer.
+RENDER_SLOTS = int(os.environ.get("RENDER_SLOTS", "7"))
+_render_slots = threading.BoundedSemaphore(RENDER_SLOTS)
 
 _hits = defaultdict(deque)      # ip -> deque of recent request timestamps
 _hits_lock = threading.Lock()
@@ -146,15 +159,24 @@ def render(app_id):
     except ValueError:
         page = 1
     inputs = {k: v for k, v in request.args.items() if k != "page"}
+    # never wait here: a waiting request would hold the very thread being kept free
+    if not _render_slots.acquire(blocking=False):
+        return {"error": "all render slots busy, retry"}, 503, {"Retry-After": "2"}
     try:
-        scene = run_star_app_forked(app_dir, inputs, only_page=page)
+        scene = run_star_app_forked(app_dir, inputs, timeout=RENDER_WALL_S, only_page=page)
         canvas = next(iter(render_scene(scene, asset_dir=app_dir).values()))
         return Response(canvas.to_png_bytes(), mimetype="image/png",
                         headers={"Cache-Control": "public, max-age=60"})
-    except (StarError, StarTimeout) as e:
+    except StarTimeout as e:
+        # 504, not 400: callers park a 400 for 10+ minutes as a bad config, but a
+        # timeout is usually a slow data source that deserves a normal retry.
+        return {"error": e.message}, 504
+    except StarError as e:
         return {"error": e.message}, 400
     except SceneError as e:
         return {"error": "; ".join(e.errors)}, 400
+    finally:
+        _render_slots.release()
 
 
 @app.get("/")
