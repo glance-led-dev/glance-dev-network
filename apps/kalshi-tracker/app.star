@@ -3,18 +3,22 @@ API = "https://api.elections.kalshi.com/trade-api/v2/markets"
 # Hours from UTC, used to decide what "today" is. -6 = Central standard time.
 UTC_OFFSET = -6
 
-# (Kalshi series, label, months it is in season)
+# (Kalshi series, label on the panel, months in season, choice in manifest.yaml)
 LEAGUES = [
-    ("KXNFLGAME", "NFL", [1, 2, 8, 9, 10, 11, 12]),
-    ("KXNBAGAME", "NBA", [1, 2, 3, 4, 5, 6, 10, 11, 12]),
-    ("KXMLBGAME", "MLB", [3, 4, 5, 6, 7, 8, 9, 10, 11]),
-    ("KXNCAAFGAME", "CFB", [1, 8, 9, 10, 11, 12]),
-    ("KXNCAAMBGAME", "CBB", [1, 2, 3, 4, 11, 12]),
-    ("KXNCAAWBGAME", "WCBB", [1, 2, 3, 4, 11, 12]),
-    ("KXNCAABBGAME", "CBASE", [2, 3, 4, 5, 6]),
+    ("KXNFLGAME", "NFL", [1, 2, 8, 9, 10, 11, 12], "NFL"),
+    ("KXNBAGAME", "NBA", [1, 2, 3, 4, 5, 6, 10, 11, 12], "NBA"),
+    ("KXMLBGAME", "MLB", [3, 4, 5, 6, 7, 8, 9, 10, 11], "MLB"),
+    ("KXNCAAFGAME", "CFB", [1, 8, 9, 10, 11, 12], "College football"),
+    ("KXNCAAMBGAME", "CBB", [1, 2, 3, 4, 11, 12], "Mens college basketball"),
+    ("KXNCAAWBGAME", "WCBB", [1, 2, 3, 4, 11, 12], "Womens college basketball"),
+    ("KXNCAABBGAME", "CBASE", [2, 3, 4, 5, 6], "College baseball"),
 ]
 
+ALL_SPORTS = "All sports"
+
 MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"]
+
+WEEKDAYS = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"]
 
 # Team colors are brightened where needed so they show up on LEDs.
 # Each entry is (main color, accent color).
@@ -110,11 +114,6 @@ COLLEGE = {
     "WEST VIRGINIA": (GOLD, NAVY), "WISCONSIN": (RED, WHITE), "XAVIER": (NAVY, SILVER),
 }
 
-# Your own pictures. Key is LEAGUE-CODE, value is the PNG file name.
-# Every file here must also be listed under assets: in manifest.yaml.
-# Example: LOGOS = {"NFL-SF": "my-sf.png", "NFL-KC": "my-kc.png"}
-LOGOS = {}
-
 def today_code(ctx):
     # Builds Kalshi's date code, for example 26DEC27
     z = (ctx.now.unix + UTC_OFFSET * 3600) // 86400 + 719468
@@ -127,6 +126,22 @@ def today_code(ctx):
     m = mp + 3 if mp < 10 else mp - 9
     y = yoe + era * 400 + (1 if m <= 2 else 0)
     return fmt.pad(y % 100) + MONTHS[m - 1] + fmt.pad(d), m
+
+def day_number(code):
+    # Days since 1970 for a Kalshi date code like 26DEC27, or -1 if it is not one
+    if len(code) != 7 or not (code[:2] + code[5:]).isdigit() or code[2:5] not in MONTHS:
+        return -1
+    m = MONTHS.index(code[2:5]) + 1
+    y = 2000 + int(code[:2]) - (1 if m <= 2 else 0)
+    doy = (153 * (m - 3 if m > 2 else m + 9) + 2) // 5 + int(code[5:]) - 1
+    return y * 365 + y // 4 - y // 100 + y // 400 + doy - 719468
+
+def day_label(code, today):
+    # "SAT" within the next 6 days, "JAN 11" after that
+    day = day_number(code)
+    if day - today < 7:
+        return WEEKDAYS[(day + 4) % 7]
+    return code[2:5] + " " + str(int(code[5:]))
 
 def num(market, key):
     v = market.get(key)
@@ -145,14 +160,24 @@ def fetch(series, cursor):
         params["cursor"] = cursor
     return http.get(API, params = params, ttl_seconds = 300)
 
-def add_markets(games, data, series, label, code):
+def add_markets(games, data, label, today):
     for m in data.get("markets") or []:
         event = m.get("event_ticker", "")
         parts = event.split("-")
-        if len(parts) < 2 or not parts[1].startswith(code):
+        if len(parts) < 2:
+            continue
+        code = parts[1][:7]
+        day = day_number(code)
+        if day < today:
             continue
         if event not in games:
-            games[event] = {"league": label, "volume": 0.0, "teams": []}
+            games[event] = {
+                "league": label,
+                "day": day,
+                "when": "" if day == today else day_label(code, today),
+                "volume": 0.0,
+                "teams": [],
+            }
         games[event]["volume"] += num(m, "volume_fp")
         games[event]["teams"].append({
             "code": m.get("ticker", "").split("-")[-1],
@@ -162,17 +187,18 @@ def add_markets(games, data, series, label, code):
 
 def top_games(ctx):
     code, month = today_code(ctx)
-    pick = ctx.inputs.get("league", "ALL")
+    today = day_number(code)
+    pick = ctx.inputs.get("league", ALL_SPORTS)
     # Ignore leftover or unknown menu values
-    if pick not in [label for _, label, _ in LEAGUES]:
-        pick = "ALL"
+    if pick not in [choice for _, _, _, choice in LEAGUES]:
+        pick = ALL_SPORTS
     error = "OFF SEASON"
     games = {}
     more = []
     used = 0
     ok = False
-    for series, label, months in LEAGUES:
-        if month not in months or (pick != "ALL" and pick != label):
+    for series, label, months, choice in LEAGUES:
+        if month not in months or (pick != ALL_SPORTS and pick != choice):
             continue
         resp = fetch(series, "")
         used += 1
@@ -181,7 +207,7 @@ def top_games(ctx):
             error = "ERROR " + str(resp["status_code"])
             break
         ok = True
-        add_markets(games, resp["json"], series, label, code)
+        add_markets(games, resp["json"], label, today)
         if resp["json"].get("cursor"):
             more.append((series, label, resp["json"]["cursor"]))
 
@@ -194,12 +220,14 @@ def top_games(ctx):
         used += 1
         if resp["status_code"] != 200 or resp["json"] == None:
             continue
-        add_markets(games, resp["json"], series, label, code)
+        add_markets(games, resp["json"], label, today)
         if resp["json"].get("cursor"):
             more.append((series, label, resp["json"]["cursor"]))
 
     full = [g for g in games.values() if len(g["teams"]) == 2]
-    return sorted(full, key = lambda g: g["volume"], reverse = True)[:5], "" if ok else error
+
+    # Today's games first, then the soonest days, most traded first within a day
+    return sorted(full, key = lambda g: (g["day"], -g["volume"]))[:5], "" if ok else error
 
 def team_colors(league, team, fallback):
     if league in PRO:
@@ -207,53 +235,70 @@ def team_colors(league, team, fallback):
     name = team["name"].upper().replace(".", "").replace("STATE", "ST").strip()
     return COLLEGE.get(name, (fallback, WHITE))
 
+# Layout for 128x32. Everything stays 6px clear of the left and right edges so
+# the app does not run into its neighbors on a scrolling panel.
+LEFT = 6
+RIGHT = 121
+CHIP_W = 30    # fits a 5-letter team code at 5x7
+BAR_X = 40
+BAR_W = 50     # ends at x 89, clear of "100%" at 6x8
+ROWS = [9, 21]  # top of each 10px team row
+KALSHI = "#00D090"
+DIM = "#8A94A8"
+TRACK = "#20242C"
+
+def ink(fill):
+    # Black text on bright team colors, white on dark ones
+    r, g, b = [int(fill[i:i + 2], 16) for i in (1, 3, 5)]
+    return "black" if (r * 299 + g * 587 + b * 114) // 1000 > 120 else "white"
+
+def draw_header(c, right_text):
+    c.text("KALSHI", LEFT, 1, font = "4x5", color = KALSHI)
+    c.text(right_text, RIGHT + 1, 1, font = "4x5", color = DIM, align = "right")
+
+def draw_team(c, y, team, fill, pct, leads):
+    c.rect(LEFT, y, LEFT + CHIP_W - 1, y + 9, fill = fill)
+    code = team["code"].upper()[:5]
+    c.text(code, LEFT + CHIP_W // 2, y + 2, font = "5x7", color = ink(fill), align = "center")
+
+    c.rect(BAR_X, y + 2, BAR_X + BAR_W - 1, y + 7, fill = TRACK)
+    if pct > 0:
+        c.rect(BAR_X, y + 2, BAR_X + max(1, BAR_W * pct // 100) - 1, y + 7, fill = fill)
+
+    text = str(pct) + "%" if pct >= 0 else "--"
+    c.text(text, RIGHT + 1, y + 1, font = "6x8", color = "white" if leads else DIM, align = "right")
+
 def draw_game(c, ctx, rank):
     c.clear()
     games, error = top_games(ctx)
     if rank >= len(games):
-        msg = error if error else "NO GAME #" + str(rank + 1)
-        c.text(msg, c.width // 2, 12, font = "5x7", color = "gray", align = "center")
+        draw_header(c, "TOP 5")
+        if error.startswith("ERROR"):
+            title, note = "NO DATA", "TRYING AGAIN SOON"
+        elif error:
+            title, note = "OFF SEASON", "PICK ANOTHER SPORT"
+        elif games:
+            title, note = "NO GAME #" + str(rank + 1), "ONLY " + str(len(games)) + " COMING UP"
+        else:
+            one_sport = ctx.inputs.get("league", ALL_SPORTS) != ALL_SPORTS
+            title, note = "NO GAMES SOON", "PICK ANOTHER SPORT" if one_sport else "CHECK BACK LATER"
+        c.text(title, c.width // 2, 11, font = "6x8", color = "white", align = "center")
+        c.text(note, c.width // 2, 23, font = "4x5", color = DIM, align = "center")
         return
 
     game = games[rank]
     league = game["league"]
     a, b = game["teams"][0], game["teams"][1]
-    a_colors = team_colors(league, a, SKY)
-    b_colors = team_colors(league, b, GOLD)
 
+    # -1 means there is no price yet
     total = a["price"] + b["price"]
-    if total > 0:
-        a_pct = int(a["price"] * 100 / total + 0.5)
-        a_text = str(a_pct) + "%"
-        b_text = str(100 - a_pct) + "%"
-    else:
-        a_pct = 50
-        a_text = "--%"
-        b_text = "--%"
+    a_pct = int(a["price"] * 100 / total + 0.5) if total > 0 else -1
+    b_pct = 100 - a_pct if total > 0 else -1
 
-    # A 13x13 space on each side for your pictures
-    a_png = LOGOS.get(league + "-" + a["code"])
-    b_png = LOGOS.get(league + "-" + b["code"])
-    if a_png:
-        c.image(a_png, 0, 8, w = 13, h = 13)
-    if b_png:
-        c.image(b_png, c.width - 13, 8, w = 13, h = 13)
-    left = 15
-    right = c.width - 15
-
-    c.text(a["code"].upper(), left, 5, font = "5x7", color = a_colors[0])
-    c.text(a_text, left, 18, font = "6x8", color = a_colors[0])
-    c.text(b["code"].upper(), right, 5, font = "5x7", color = b_colors[0], align = "right")
-    c.text(b_text, right, 18, font = "6x8", color = b_colors[0], align = "right")
-
-    c.text("#" + str(rank + 1) + " " + league, c.width // 2, 1, font = "4x5", color = "gray", align = "center")
-
-    c.text("VS", c.width // 2, 14, font = "5x7", color = "gray", align = "center")
-
-    # Win chance bar in both team colors
-    split = max(1, min(c.width - 2, c.width * a_pct // 100))
-    c.rect(0, 30, split - 1, 31, fill = a_colors[0])
-    c.rect(split + 1, 30, c.width - 1, 31, fill = b_colors[0])
+    # Today's games show their rank, later ones show the day
+    draw_header(c, league + " " + (game["when"] or "#" + str(rank + 1)))
+    draw_team(c, ROWS[0], a, team_colors(league, a, SKY)[0], a_pct, a_pct >= b_pct)
+    draw_team(c, ROWS[1], b, team_colors(league, b, GOLD)[0], b_pct, b_pct >= a_pct)
 
 def game1(c, ctx):
     draw_game(c, ctx, 0)
@@ -269,9 +314,3 @@ def game4(c, ctx):
 
 def game5(c, ctx):
     draw_game(c, ctx, 4)
-
-
-
-
-
-
