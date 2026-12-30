@@ -1,0 +1,28 @@
+gdn: 1
+id: kalshi-tracker
+version: 0.4.0
+name: Kalshi Top 5 All Sports
+author: hayden
+description: Win chances for the 5 most-traded games on Kalshi today, across all sports or one league.
+category: Sports
+entry: app.star
+width: 128
+height: 32
+refresh: 300
+pages: [game1, game2, game3, game4, game5]
+inputs:
+  - key: league
+    type: choice
+    app_input_type: dropdown
+    label: Sport
+    default: All sports
+    choices:
+      - All sports
+      - NFL
+      - NBA
+      - MLB
+      - College football
+      - Mens college basketball
+      - Womens college basketball
+      - College baseball
+    help: Shows today's 5 most-traded games on Kalshi, from every sport or just the one you pick. Fills in with upcoming games when fewer than 5 are on today.
