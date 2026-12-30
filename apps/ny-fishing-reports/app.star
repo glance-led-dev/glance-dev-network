@@ -509,33 +509,14 @@ REGIONS = {
 }
 
 def _selected_from_inputs(inputs):
-    raw_slots = [
-        inputs.get("water1", "NONE"),
-        inputs.get("water2", "NONE"),
-        inputs.get("water3", "NONE"),
-        inputs.get("water4", "NONE"),
-    ]
-    result = []
-    seen = {}
-    for val in raw_slots:
-        name = str(val).strip().upper()
-        if name == "" or name == "NONE":
-            continue
-        if name == "ALL WATERWAYS":
-            for k in WATERS.keys():
-                if not seen.get(k, False):
-                    seen[k] = True
-                    result.append(k)
-        elif name in REGIONS:
-            for k in REGIONS[name]:
-                if k in WATERS and not seen.get(k, False):
-                    seen[k] = True
-                    result.append(k)
-        elif name in WATERS:
-            if not seen.get(name, False):
-                seen[name] = True
-                result.append(name)
-    return result
+    name = str(inputs.get("waterway", "NONE")).strip().upper()
+    if name == "ALL WATERWAYS":
+        return list(WATERS.keys())
+    if name in REGIONS:
+        return [k for k in REGIONS[name] if k in WATERS]
+    if name in WATERS:
+        return [name]
+    return []
 
 def _weather(water):
     resp = http.get(
@@ -559,13 +540,13 @@ def _weather(water):
         return resp["json"]
     return None
 
-def _load(ctx, slot_idx):
+def _load(ctx):
     selected = _selected_from_inputs(ctx.inputs)
     if len(selected) == 0:
         return {"status": "empty"}
 
-    base_index = (ctx.now.unix // 300) * 2
-    name = selected[(base_index + slot_idx) % len(selected)]
+    # Regions step to the next waterway every refresh (5 minutes).
+    name = selected[(ctx.now.unix // 300) % len(selected)]
     water = WATERS.get(name)
     if water == None:
         return {"status": "empty"}
@@ -1267,8 +1248,8 @@ def _live_or_state(c, report):
         return None
     return report["active"]
 
-def conditions(c, ctx, slot_idx):
-    report = _load(ctx, slot_idx)
+def conditions(c, ctx):
+    report = _load(ctx)
     water = _live_or_state(c, report)
     if water == None:
         return
@@ -1286,8 +1267,8 @@ def conditions(c, ctx, slot_idx):
     _draw_weather_icon(c, wx["code"], 104, 5)
     c.text_stroke(_weather_name(wx["code"]), 92, 24, font="4x5", color="white", stroke="black")
 
-def water(c, ctx, slot_idx):
-    report = _load(ctx, slot_idx)
+def water(c, ctx):
+    report = _load(ctx)
     water = _live_or_state(c, report)
     if water == None:
         return
@@ -1318,8 +1299,8 @@ def water(c, ctx, slot_idx):
     score_txt = str(score) + " " + _score_label(score)
     c.text_fit(score_txt, 77, 24, ["5x7", "4x5"], color="white", maxw=50)
 
-def _render_species_slide(c, ctx, slide_num, slot_idx):
-    report = _load(ctx, slot_idx)
+def _render_species_slide(c, ctx, slide_num):
+    report = _load(ctx)
     if report["status"] == "offline":
         # Fish odds are seasonal, so they don't need live data.
         water = report["active"]
@@ -1359,14 +1340,5 @@ def _render_species_slide(c, ctx, slide_num, slot_idx):
             text_x = x
         c.text(label, text_x, 23, font="4x5", color="white")
 
-# Slot 1
-def w1_cond(c, ctx): conditions(c, ctx, 0)
-def w1_water(c, ctx): water(c, ctx, 0)
-def w1_fish1(c, ctx): _render_species_slide(c, ctx, 1, 0)
-def w1_fish2(c, ctx): _render_species_slide(c, ctx, 2, 0)
-
-# Slot 2
-def w2_cond(c, ctx): conditions(c, ctx, 1)
-def w2_water(c, ctx): water(c, ctx, 1)
-def w2_fish1(c, ctx): _render_species_slide(c, ctx, 1, 1)
-def w2_fish2(c, ctx): _render_species_slide(c, ctx, 2, 1)
+def fish1(c, ctx): _render_species_slide(c, ctx, 1)
+def fish2(c, ctx): _render_species_slide(c, ctx, 2)
