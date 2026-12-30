@@ -15,3 +15,4 @@ inputs:
     app_input_type: api-key
     label: CTA API Key
     help: Enter your personal CTA Train Tracker API key.
+category: Transportation
