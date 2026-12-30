@@ -1,0 +1,18 @@
+gdn: 1
+id: bartender-recipies
+version: 0.1.0
+name: "BARTENDER RECIPIES"
+author: "your-name"
+description: A new Glance app.
+category: Lifestyle
+entry: app.star
+width: 192
+height: 32
+refresh: 300
+pages: [main, old_fashioned, manhattan, negroni, margarita, daiquri, whiskey_sour]
+inputs:
+  - key: setting1
+    type: string
+    app_input_type: free-text
+    label: "OLD FASHIONED"
+    default: ""
