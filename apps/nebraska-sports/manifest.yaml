@@ -24,6 +24,22 @@ inputs:
     choices: ["Live / Today", "Next Game", "Recent Results"]
     default: "Live / Today"
 assets:
-  - neb.png
   - fla.png
-
+  - ill.png
+  - iowa.png
+  - iu.png
+  - md.png
+  - mich.png
+  - minn.png
+  - msu.png
+  - neb.png
+  - nu.png
+  - ore.png
+  - osu.png
+  - psu.png
+  - pur.png
+  - rutg.png
+  - ucla.png
+  - usc.png
+  - wash.png
+  - wis.png
