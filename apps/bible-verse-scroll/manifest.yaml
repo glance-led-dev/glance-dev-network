@@ -1,0 +1,19 @@
+gdn: 1
+id: bible-verse-scroll
+version: 1.0.0
+name: Bible Verse
+author: GLANCE
+description: A verse of Scripture each day from the King James Version, beneath a glowing cross.
+category: Lifestyle
+entry: app.star
+width: 192
+height: 32
+refresh: 3600
+pages: [verse]
+inputs:
+  - key: color
+    type: string
+    app_input_type: color
+    label: Accent color
+    default: "#F2C14E"
+    help: Color of the cross and the verse reference. Gold by default.
