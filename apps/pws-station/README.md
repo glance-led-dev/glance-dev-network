@@ -5,7 +5,7 @@ National Weather Service alerts for the same point on the map.
 
 ![PWS Dashboard preview](preview/preview.png)
 
-A 192x32 SCROLL app by reyos86. Everything on the board comes from your
+The preview uses example readings. The 192×32 SCROLL app by reyos86 draws a mountain skyline that changes with local conditions. Everything on the board comes from your
 station and your key — no shared feed, no third-party scrape.
 
 ## Requirements
@@ -23,57 +23,38 @@ is worse than one that says it has nothing.
 |---|---|
 | **Weather Underground API key** | Required. See above. |
 | **Station ID** | Your PWS ID, e.g. `KTXDALLAS123`. It's on your WU station page. |
-| **Station name** | The header label. Uppercase suits the bitmap fonts. Long names are fitted to the space left by the update stamp, not cut at a fixed length. |
+| **Station name** | The header label. Uppercase suits the bitmap fonts. The name fits the space left by the condition and observation time. |
 | **Units** | `e` for imperial (°F, inHg, mph), `m` for metric (°C, mb, km/h). |
 
-## The two pages
+## Station page
 
-**station** — condition icon, temperature with trend, wind, the comfort
-reading, pressure and humidity gauges with trends, and dew point.
+The top band shows the station name, sky condition and local observation time.
+The time comes from the station when available, with panel time as a fallback.
+It is the observation time, not a continuously updated clock.
 
-**alerts** — active NWS alerts for the station's coordinates, ordered
-WARNING → ADVISORY → WATCH → other. Two titles fit on screen out of up to
-three fetched. Nothing active reads `ALL CLEAR`.
+The middle band pairs a mountain skyline with air temperature, a comfort
+reading and wind direction and speed. The sky can show sun, clouds, moon,
+fog, lightning, rain or snow. A missing sky report shows `SKY N/A`.
+The clear-sky moon appears from 9 PM to 6 AM in station time.
+When the station reports precipitation, its measurement takes priority over
+the sky feeds. The board draws snow at or below 34°F or 1°C and rain otherwise.
 
-## The comfort reading
+The comfort label switches to `HEAT INDEX` or `WIND CHILL` when the corresponding
+reading differs from the air temperature by more than half a degree in the
+selected units. Otherwise it reads `FEELS LIKE`.
 
-The bottom-left figure is not always the same quantity, so it does not always
-carry the same name:
+The bottom strip shows humidity, dew point and pressure. Arrows on the
+temperature, humidity and pressure readings indicate changes over roughly an
+hour. A reported pressure trend takes priority. Flat or unavailable trends
+have no arrow.
 
-| Shown | When | Colour |
-|---|---|---|
-| `WIND CHILL 12` | wind chill is more than half a degree below air temperature | light blue |
-| `HEAT INDEX 103` | heat index is more than half a degree above it | orange |
-| `FEELS LIKE 41` | neither applies — the air temperature stands on its own | light blue |
+## Alerts page
 
-WU only fills `heatIndex` above roughly 80°F and `windChill` below roughly
-50°F, returning the dry temperature otherwise, so the two are never both true
-at once. The word and the colour come from a single table in `app.star`
-(`FEEL_BANDS`) so they cannot drift apart — an orange `WIND CHILL` would be
-the board contradicting itself.
-
-The phrase is measured before it is drawn and falls back to a short form
-(`CHILL`, `HEAT`, `FEEL`) if a reading ever runs long.
-
-## Display behaviour
-
-- **Temperature** — integer with a degree mark, and a trend chevron against
-  roughly the last hour of station history.
-- **Wind** — eight-point cardinal plus integer speed (`SW13`). At three
-  digits the cardinal is dropped and the number takes the column: `123` is
-  the news, and `NW123` does not fit in the 23 px available.
-- **Pressure / humidity** — arc gauges with numeric readouts and trends,
-  when history or the WU pressure trend is available.
-- **Condition icon** — from the TWC icon code, cross-checked against
-  Open-Meteo, with rain or snow forced whenever the station's own gauge
-  reports precipitation. The station's rain gauge is more local than a
-  gridded forecast icon, so it wins.
-- **Night art** — clear-sky art does not switch to the moon before 9 PM
-  station-local, even when the vendor marks the period as night earlier.
-- **Observation time** — the station's own local timestamp where present,
-  otherwise panel time.
-
-Icons are procedural bitmaps in `app.star`; no image assets ship with the app.
+The banner shows the highest-priority NWS alert and the strip carries the
+total count and a second title when available. Warnings precede advisories,
+then watches and other notices. Winter hazards use blue banners.
+A successful empty response displays a green check and `ALL CLEAR`.
+If the station or alert service is unavailable, the page displays an error.
 
 ## Data sources
 
@@ -125,11 +106,10 @@ If `gdn` is not on `PATH`, use `python -m gdn.cli` in its place.
 ## Known limitations
 
 - A contributor key is required; there is no keyless or demo path.
-- Sky conditions come from location weather services plus the station's
-  precipitation override, not from any camera or sky sensor on the station.
-- The alerts page shows two titles even when the header count is higher.
-- `refresh` is 1800s while the fetches cache for 300s. The panel only draws
-  on refresh, so this costs nothing in practice, but the two are not in step.
-- Pages are still images redrawn on the refresh timer.
+- Sky conditions are derived from location feeds and station precipitation.
+- Only the first two alert titles fit on the display.
+- The board refreshes every 30 minutes. The 5-minute HTTP cache does not
+  trigger a refresh. Alerts can therefore be out of date.
+- Both pages are still images.
 
 Built for the [GLANCE Developer Network](https://github.com/glance-led-dev/glance-dev-network).
