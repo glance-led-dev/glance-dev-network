@@ -3,9 +3,6 @@
 def main(c, ctx):
     c.fill("black")
     c.text_center("BARTENDER RECIPIES", 2, font="9x12_bold", color="green")
-    msg = ctx.inputs.get("setting1", "")
-    if msg:
-        c.text_center(str(msg).upper(), 16, font="5x7", color="white")
 
 
 def old_fashioned(c, ctx):
