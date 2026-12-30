@@ -8,7 +8,7 @@ category: Sports
 entry: app.star
 width: 64
 height: 32
-refresh: 60
+refresh: 120
 pages: [s1a, s1b, s1c, s2a, s2b, s2c]
 assets:
   - assets/amex_h1.png
