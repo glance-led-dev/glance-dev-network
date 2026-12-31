@@ -35,7 +35,15 @@ It is the observation time, not a continuously updated clock.
 The middle band pairs a mountain skyline with air temperature, a comfort
 reading and wind direction and speed. The sky can show sun, clouds, moon,
 fog, lightning, rain or snow. A missing sky report shows `SKY N/A`.
-The clear-sky moon appears from 9 PM to 6 AM in station time.
+The skyline switches to daylight at the station's sunrise and to night at
+sunset, on the first scheduled refresh after each change. Clear and partly
+cloudy nights show the moon. Overcast skies and precipitation keep their
+weather artwork over a darker landscape. The board checks the current time
+against local sunrise and sunset even if the last reading is older.
+If those times are missing, it uses Open-Meteo's daylight flag, then The
+Weather Company's day/night flag. Only if both are missing does it estimate
+night as 6 PM to 6 AM by the station clock (panel time as a last resort).
+
 When the station reports precipitation, its measurement takes priority over
 the sky feeds. The board draws snow at or below 34°F or 1°C and rain otherwise.
 
@@ -63,7 +71,7 @@ If the station or alert service is unavailable, the page displays an error.
 | `api.weather.com` PWS current | The live observation |
 | `api.weather.com` PWS 1-day history | Temperature, pressure and humidity trends |
 | The Weather Company currents | Condition icon code for the station's coordinates |
-| Open-Meteo | Weather-code cross-check for modelled sky conditions |
+| Open-Meteo | Weather-code cross-check, local sunrise and sunset, and daylight flag |
 | `api.weather.gov` | Active alerts for the station's latitude/longitude |
 
 Five calls at most per render, each cached for 300 seconds.

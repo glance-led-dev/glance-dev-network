@@ -186,15 +186,27 @@ def trend_dir(curr, prev, eps):
         return -1
     return 0
 
-def local_night(obs, now):
-    # PWS local time is the reliable fallback when Currents On Demand is
-    # unavailable. Keep the daytime icon through 8:59 PM.
+def solar_night(daily, current, unix):
+    # Compare UTC instants for the station's local day. A stale observation
+    # or a panel in another time zone must not shift the sunrise/sunset.
+    rises = daily.get("sunrise")
+    sets = daily.get("sunset")
+    if rises and sets and rises[0] and sets[0] and rises[0] < sets[0]:
+        return unix < rises[0] or unix >= sets[0]
+    # Some days have no sunrise or sunset at high latitudes.
+    daylight = current.get("is_day")
+    return daylight == 0 if daylight in [0, 1] else None
+
+def local_night(obs, now, conditions):
+    if conditions["night"] != None:
+        return conditions["night"]
+    # No daylight data from either service. Fall back to the local clock.
     s = str(obs.get("obsTimeLocal", ""))
     if len(s) >= 13:
         hour = int(s[11:13])
     else:
         hour = int(now.hour)
-    return hour >= 21 or hour < 6
+    return hour >= 18 or hour < 6
 
 def hist_vals(obs, units):
     # Rapid-history rows use *Avg fields inside imperial/metric.
@@ -263,7 +275,7 @@ def fetch_trends(key, station, units, curr_temp, curr_pres, curr_humid):
         "humid": trend_dir(curr_humid, prev["humid"], 1.0),
     }
 
-def fetch_modeled_conditions(lat, lon):
+def fetch_modeled_conditions(lat, lon, unix):
     # PWS hardware does not observe cloud cover. Open-Meteo supplies a current
     # WMO weather code at the station coordinates as a sky-condition cross-check.
     if lat == 0 and lon == 0:
@@ -274,6 +286,9 @@ def fetch_modeled_conditions(lat, lon):
             "latitude": str(lat),
             "longitude": str(lon),
             "current": "weather_code,is_day",
+            "daily": "sunrise,sunset",
+            "forecast_days": 1,
+            "timeformat": "unixtime",
             "timezone": "auto",
         },
         ttl_seconds = 300,
@@ -283,17 +298,17 @@ def fetch_modeled_conditions(lat, lon):
     j = r["json"]
     if not j:
         return {"icon": None, "phrase": "", "night": None}
-    current = j.get("current", None)
-    if current == None:
-        return {"icon": None, "phrase": "", "night": None}
+    current = j.get("current") or {}
+    night = solar_night(j.get("daily") or {}, current, unix)
     raw_code = current.get("weather_code", None)
     if raw_code == None:
-        return {"icon": None, "phrase": "", "night": None}
+        return {"icon": None, "phrase": "", "night": night}
     code = int(raw_code)
-    is_day = int(current.get("is_day", 1)) == 1
     if code == 0 or code == 1:
-        icon = 32 if is_day else 31
-    elif code == 2 or code == 3:
+        icon = 31 if night else 32
+    elif code == 2:
+        icon = 29 if night else 30
+    elif code == 3:
         icon = 26
     elif code == 45 or code == 48:
         icon = 20
@@ -305,12 +320,12 @@ def fetch_modeled_conditions(lat, lon):
         icon = 4
     else:
         icon = None
-    return {"icon": icon, "phrase": "", "night": not is_day}
+    return {"icon": icon, "phrase": "", "night": night}
 
-def fetch_conditions(key, lat, lon, units):
+def fetch_conditions(key, lat, lon, units, unix):
     # Cross-check TWC Currents On Demand against modeled sky cover. A modeled
     # cloud/fog/precip icon may replace an incorrect clear result.
-    modeled = fetch_modeled_conditions(lat, lon)
+    modeled = fetch_modeled_conditions(lat, lon, unix)
     if lat == 0 and lon == 0:
         return modeled
     r = http.get(
@@ -330,12 +345,14 @@ def fetch_conditions(key, lat, lon, units):
     if not j:
         return modeled
     icon = j.get("iconCode", None)
-    day_or_night_raw = j.get("dayOrNight", None)
-    day_or_night = "" if day_or_night_raw == None else upper(str(day_or_night_raw))
+    # Resolve light independently of which service supplies the weather art.
+    flag = upper(j.get("dayOrNight", ""))
+    if modeled["night"] == None and flag in ["D", "N"]:
+        modeled["night"] = flag == "N"
     observed = {
         "icon": None if icon == None else int(icon),
         "phrase": str(j.get("wxPhraseLong", "")),
-        "night": None if day_or_night == "" else day_or_night == "N",
+        "night": modeled["night"],
     }
     if observed["icon"] == None:
         return modeled
@@ -404,15 +421,13 @@ def fetch_pws(ctx):
     trends = fetch_trends(key, station, units, temp, pres, humid)
     lat = _f(obs.get("lat", 0))
     lon = _f(obs.get("lon", 0))
-    conditions = fetch_conditions(key, lat, lon, units)
+    conditions = fetch_conditions(key, lat, lon, units, ctx.now.unix)
     # The station's rain gauge is more local than the gridded condition icon.
     # Any positive precip rate overrides a clear/sun/moon response.
     if precip_rate > 0:
         freezing = temp <= 1 if metric else temp <= 34
         conditions["icon"] = 16 if freezing else 12
-    # Product choice: don't switch clear-sky art to the moon before 9 PM,
-    # even when Weather.com marks the period as night earlier.
-    night = local_night(obs, ctx.now)
+    night = local_night(obs, ctx.now, conditions)
 
     return {
         "ok": True,
@@ -532,7 +547,7 @@ SKIES = {
 
 def skyline(c, kind, night):
     theme = "night" if night else "day"
-    if kind in ["storm", "snow"]:
+    if kind in ["storm", "snow"] and not night:
         theme = kind
     elif kind in ["rain", "fog", "cloud", "unknown"] and not night:
         theme = "gray"
@@ -555,7 +570,7 @@ def skyline(c, kind, night):
             c.rect(x, y, x + 11, y + 1, fill = "#8499c2" if night else "#dcefff")
             c.rect(x + 3, y - 2, x + 7, y - 1, fill = "#acbfda" if night else WHITE)
         if kind == "cloud":
-            c.rect(6, 10, 29, 12, fill = "#b1c7de")
+            c.rect(6, 10, 29, 12, fill = "#6571a1" if night else "#b1c7de")
     elif kind == "storm":
         for x in range(4, 55, 5):
             c.fill_circle(x, 10, 2 + x % 3, "#30304f")
@@ -573,7 +588,7 @@ def skyline(c, kind, night):
             c.line(x, y, x - 2, y + 3, "#78d7ff")
     elif kind == "fog":
         for i in range(4):
-            c.line(2 + i * 3, 11 + i * 2, 35 + i * 5, 11 + i * 2, "#c0d5ea")
+            c.line(2 + i * 3, 11 + i * 2, 35 + i * 5, 11 + i * 2, "#8194c4" if night else "#c0d5ea")
 
     # Silhouettes sit in front of the weather. Peaks have a one-pixel snow cap.
     for x in range(60):
