@@ -1,0 +1,26 @@
+gdn: 1
+id: mlb-ballparks
+version: 0.1.0
+name: MLB Ballparks
+author: brianjmcglynn
+description: Your team's game, home or away, with the score over a pixel-art scene of the ballpark it is played in. Scores by ESPN.
+entry: app.star
+category: Sports
+width: 192
+height: 32
+# From 300 seconds Glance does not cap the combinations. Below that the team list would not fit.
+refresh: 300
+pages: [game]
+inputs:
+  - key: team
+    type: choice
+    app_input_type: dropdown
+    label: Team
+    choices: [Arizona Diamondbacks, Athletics, Atlanta Braves, Baltimore Orioles, Boston Red Sox, Chicago Cubs, Chicago White Sox, Cincinnati Reds, Cleveland Guardians, Colorado Rockies, Detroit Tigers, Houston Astros, Kansas City Royals, Los Angeles Angels, Los Angeles Dodgers, Miami Marlins, Milwaukee Brewers, Minnesota Twins, New York Mets, New York Yankees, Philadelphia Phillies, Pittsburgh Pirates, San Diego Padres, San Francisco Giants, Seattle Mariners, St. Louis Cardinals, Tampa Bay Rays, Texas Rangers, Toronto Blue Jays, Washington Nationals]
+    default: Pittsburgh Pirates
+  - key: zone
+    type: choice
+    app_input_type: dropdown
+    label: Time zone
+    choices: [Eastern, Central, Mountain, Pacific]
+    default: Eastern
