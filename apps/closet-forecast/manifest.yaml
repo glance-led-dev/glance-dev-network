@@ -1,0 +1,24 @@
+gdn: 1
+id: closet-forecast
+version: 1.0.0
+name: Closet Forecast
+author: Whit McGhee
+description: What to wear today, in pictures and one plain word, from your local National Weather Service office's hour-by-hour "feels like" forecast. Shows a T-shirt, sweater, jacket, coat or full winter gear, plus an umbrella, sunglasses or snow boots when the day calls for them. Settles on the day's outfit at 5 AM and keeps it, then shows tomorrow's after 6 PM. Free NWS data, no API key.
+category: Weather
+entry: app.star
+
+width: 64
+height: 32
+# The outfit itself changes only twice a day (see EDITIONS in app.star). An
+# hourly refresh is there to turn the page at 5 AM, 6 PM and midnight.
+refresh: 3600
+
+pages: [main]
+
+inputs:
+  - key: zip
+    type: string
+    app_input_type: free-text
+    label: ZIP code
+    default: "30303"
+    help: Your 5-digit US ZIP code. The forecast comes from the National Weather Service office that covers it, and the ZIP shows in the bar at the top.
