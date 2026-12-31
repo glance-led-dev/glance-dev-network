@@ -1,0 +1,58 @@
+{
+  "version": 2,
+  "name": "kemba walker",
+  "author": "smit",
+  "category": "sports",
+  "targets": [
+    "scroll"
+  ],
+  "background": "#000000",
+  "delay": 193,
+  "cycles": 3,
+  "versions": {
+    "384": {
+      "frames": [
+        {
+          "file": "frames/384/0001.png"
+        },
+        {
+          "file": "frames/384/0002.png"
+        },
+        {
+          "file": "frames/384/0003.png"
+        },
+        {
+          "file": "frames/384/0004.png"
+        },
+        {
+          "file": "frames/384/0005.png"
+        },
+        {
+          "file": "frames/384/0006.png"
+        }
+      ]
+    },
+    "192": {
+      "frames": [
+        {
+          "file": "frames/192/0001.png"
+        },
+        {
+          "file": "frames/192/0002.png"
+        },
+        {
+          "file": "frames/192/0003.png"
+        },
+        {
+          "file": "frames/192/0004.png"
+        },
+        {
+          "file": "frames/192/0005.png"
+        },
+        {
+          "file": "frames/192/0006.png"
+        }
+      ]
+    }
+  }
+}
