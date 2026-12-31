@@ -108,6 +108,21 @@ BOT_W = 62
 
 SAFE = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 .,:/-+#()"
 
+# Kickoff timezone conversion: ESPN publishes kickoffs in Eastern
+# time. The panel owner picks a US zone in the settings and pregame
+# times are converted from the event's UTC date into that zone.
+# [standard offset hours, standard abbr, daylight abbr]; HT never
+# observes DST, so its two abbreviations match.
+ZONES = {
+    "ET": [-5, "EST", "EDT"],
+    "CT": [-6, "CST", "CDT"],
+    "MT": [-7, "MST", "MDT"],
+    "PT": [-8, "PST", "PDT"],
+    "AKT": [-9, "AKST", "AKDT"],
+    "HT": [-10, "HST", "HST"],
+}
+DAY_NAMES = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"]
+
 # ================================================================ demo data
 # ESPN-shaped, minimal. DEMO: live GB @ CHI, Q3 4:12, GB's last TD is stale
 # (9:32 of Q3, >5 min of game clock ago) so the party page shows LAST SCORE.
@@ -153,6 +168,9 @@ def load_env(ctx):
     team = clean(ctx.inputs.get("team", "GB"), 4).upper()
     if team not in TEAMS:
         team = "GB"
+    tz = clean(ctx.inputs.get("tz", "ET"), 4).upper()
+    if tz not in ZONES:
+        tz = "ET"
     teams = [team]
     if mode == "ROTATE":
         raw = ctx.inputs.get("teams", "")
@@ -165,7 +183,7 @@ def load_env(ctx):
         if len(picked) > 0:
             teams = picked[:3]
     return {"screen": screen, "demo": screen != "LIVE", "mode": mode,
-            "team": team, "teams": teams}
+            "team": team, "teams": teams, "tz": tz}
 
 # ================================================================ data
 
@@ -282,6 +300,7 @@ def norm_event(e, week, stype = 0):
     short = clean(str(sty.get("shortDetail") or ""), 40)
     return {
         "id": str(e.get("id") or ""),
+        "date": str(e.get("date") or ""),
         "state": state,
         "stype": stype,
         "period": period,
@@ -552,6 +571,95 @@ def playoff_line(c, info):
 def pint(s):
     return int(s) if str(s).isdigit() else 0
 
+# ================================================================ local kickoff time
+
+def parse_utc(s):
+    # "2027-01-05T01:15:00Z" -> [year, month, day, hour, minute], or
+    # None when the string is not that shape. ESPN dates are UTC.
+    if type(s) != "string" or len(s) < 16:
+        return None
+    if s[4] != "-" or s[7] != "-" or s[10] != "T" or s[13] != ":":
+        return None
+    digs = s[0:4] + s[5:7] + s[8:10] + s[11:13] + s[14:16]
+    for ch in digs.elems():
+        if ch not in "0123456789":
+            return None
+    return [int(s[0:4]), int(s[5:7]), int(s[8:10]), int(s[11:13]), int(s[14:16])]
+
+def days_from_civil(y, m, d):
+    # Days since 1970-01-01 (Howard Hinnant's algorithm, public
+    # domain). Pure integer math - the runtime has no date library.
+    yy = y - 1 if m <= 2 else y
+    era = yy // 400 if yy >= 0 else (yy - 399) // 400
+    yoe = yy - era * 400
+    mp = m - 3 if m > 2 else m + 9
+    doy = (153 * mp + 2) // 5 + d - 1
+    doe = yoe * 365 + yoe // 4 - yoe // 100 + doy
+    return era * 146097 + doe - 719468
+
+def civil_from_days(z):
+    # Inverse of days_from_civil: [year, month, day].
+    zz = z + 719468
+    era = zz // 146097 if zz >= 0 else (zz - 146096) // 146097
+    doe = zz - era * 146097
+    yoe = (doe - doe // 1460 + doe // 36524 - doe // 146096) // 365
+    y = yoe + era * 400
+    doy = doe - (365 * yoe + yoe // 4 - yoe // 100)
+    mp = (5 * doy + 2) // 153
+    d = doy - (153 * mp + 2) // 5 + 1
+    m = mp + 3 if mp < 10 else mp - 9
+    if m <= 2:
+        y = y + 1
+    return [y, m, d]
+
+def nth_sunday(y, m, n):
+    # Day-of-month of the n-th Sunday (US DST rule anchor).
+    wd = (days_from_civil(y, m, 1) + 4) % 7  # 0 = Sunday
+    return 1 + ((7 - wd) % 7) + (n - 1) * 7
+
+def is_dst(y, m, d, tz):
+    # US daylight time: second Sunday of March to first Sunday of
+    # November, judged by local date. Kickoffs are afternoon and
+    # evening games, so the 2 AM transition hour itself never
+    # changes a displayed kickoff.
+    if tz == "HT":
+        return False
+    cur = days_from_civil(y, m, d)
+    start = days_from_civil(y, 3, nth_sunday(y, 3, 2))
+    end = days_from_civil(y, 11, nth_sunday(y, 11, 1))
+    return cur >= start and cur < end
+
+def local_detail(ev, env):
+    # The kickoff line for a pre-game in the panel's timezone:
+    # "MON 5:15 PM PST", built from the event's UTC date. Falls back
+    # to the feed's own detail string (Eastern, as published) when
+    # the date is missing or unparseable, so a feed change can never
+    # blank the line.
+    p = parse_utc(ev.get("date", ""))
+    z = ZONES.get(env.get("tz", "ET"))
+    if p == None or z == None:
+        return ev["detail"]
+    mins = days_from_civil(p[0], p[1], p[2]) * 1440 + p[3] * 60 + p[4]
+    loc = mins + z[0] * 60
+    ymd = civil_from_days(loc // 1440)
+    dst = is_dst(ymd[0], ymd[1], ymd[2], env.get("tz", "ET"))
+    if dst:
+        loc = mins + (z[0] + 1) * 60
+        ymd = civil_from_days(loc // 1440)
+    lmins = loc % 1440
+    hh = lmins // 60
+    mm = lmins % 60
+    ampm = "AM" if hh < 12 else "PM"
+    h12 = hh % 12
+    if h12 == 0:
+        h12 = 12
+    mstr = str(mm)
+    if len(mstr) == 1:
+        mstr = "0" + mstr
+    day = DAY_NAMES[(loc // 1440 + 4) % 7]
+    zone = z[2] if dst else z[1]
+    return day + " " + str(h12) + ":" + mstr + " " + ampm + " " + zone
+
 # ================================================================ next game
 
 def time_parts(detail):
@@ -592,7 +700,7 @@ def load_next_game(env, week, stype, abbr):
         if opp["abbr"] not in TEAMS:
             continue
         return {"prefix": "AT" if nev["away"]["abbr"] == abbr else "VS",
-                "opp": opp["abbr"], "detail": nev["detail"]}
+                "opp": opp["abbr"], "detail": local_detail(nev, env)}
     return None
 
 def next_line(c, nxt, seed, font, cap):
@@ -778,6 +886,8 @@ def game_page(c, ctx, idx):
     if ev == None:
         bye_page(c, abbr, env, board)
         return
+    if ev["state"] == "pre":
+        ev["detail"] = local_detail(ev, env)
     render_game(c, ctx, env, ev, abbr)
 
 def render_game(c, ctx, env, ev, abbr):
@@ -813,6 +923,7 @@ def stats_page(c, ctx, idx):
         bye_page(c, abbr, env, board)
         return
     if ev["state"] == "pre":
+        ev["detail"] = local_detail(ev, env)
         inj = load_injuries(env, ev)
         if inj != None and inj_has_news(inj):
             draw_injuries(c, ev, inj)
@@ -871,6 +982,7 @@ def party(c, ctx):
         celebration(c, best_last, best_last_ev, "LAST SCORE", env["demo"])
         return
     if next_pre != None:
+        next_pre["detail"] = local_detail(next_pre, env)
         draw_game(c, next_pre, [], env["demo"])
         return
     splash(c, env["demo"])
@@ -1116,12 +1228,16 @@ def injury_line(c, ev, inj):
 
 def draw_pre_records(c, ev):
     # The records bookend: each team's published record under its
-    # own side of the face-off, kickoff time centred between them,
-    # all at 3x4 on the bottom line (the day already sits in the
-    # centre column, so it is not repeated). The time keeps its
-    # AM/PM unless the records crowd it out; if even the bare time
-    # collides, the caller falls back to the plain kickoff line and
-    # the records are dropped rather than squeezed.
+    # own side of the face-off, kickoff time centred between them
+    # (the day already sits in the centre column, so it is not
+    # repeated). The line is drawn at 4x5 whenever it fits: the 3x4
+    # font's 8 is a diagonal blob, not an 8, and records and times
+    # are full of 8s. At 4x5 the line rides one row higher so its
+    # ink clears the bottom edge. When 4x5 collides - long records
+    # on both sides - the old 3x4 layout runs instead. The time
+    # keeps its AM/PM unless the records crowd it out; if even the
+    # bare time collides, the caller falls back to the plain
+    # kickoff line and the records are dropped rather than squeezed.
     ra = ev["away"]["record"]
     rh = ev["home"]["record"]
     if ra == "" or rh == "":
@@ -1129,18 +1245,19 @@ def draw_pre_records(c, ev):
     tm, ampm = time_parts(ev["detail"])
     if tm == "":
         return False
-    wa = c.text_width(ra, "3x4")
-    wh = c.text_width(rh, "3x4")
-    for tstr in [tm + " " + ampm, tm]:
-        if tstr.strip() == "":
-            continue
-        wt = c.text_width(tstr, "3x4")
-        start = 32 - wt // 2
-        if 2 + wa + 2 <= start and start + wt + 2 <= 63 - wh:
-            c.text(ra, 2, 27, font = "3x4", color = DIM)
-            c.text(tstr, 32, 27, font = "3x4", color = GOLD, align = "center")
-            c.text(rh, 62, 27, font = "3x4", color = DIM, align = "right")
-            return True
+    for font, yy in [("4x5", 26), ("3x4", 27)]:
+        wa = c.text_width(ra, font)
+        wh = c.text_width(rh, font)
+        for tstr in [tm + " " + ampm, tm]:
+            if tstr.strip() == "":
+                continue
+            wt = c.text_width(tstr, font)
+            start = 32 - wt // 2
+            if 2 + wa + 2 <= start and start + wt + 2 <= 63 - wh:
+                c.text(ra, 2, yy, font = font, color = DIM)
+                c.text(tstr, 32, yy, font = font, color = GOLD, align = "center")
+                c.text(rh, 62, yy, font = font, color = DIM, align = "right")
+                return True
     return False
 
 # Victory screen: when a tracked team's game ends in a win, the
@@ -1480,9 +1597,9 @@ def bye_page(c, abbr, env, board):
     c.text(abbr, 32, 2, font = "10x16", color = WHITE, align = "center")
     # The next published game rides above BYE WEEK when ESPN has one
     # on a following week's board. A day countdown was considered
-    # and dropped: the runtime clock is UTC and the app has no local
-    # timezone, so a day count would be off by one for evening
-    # kickoffs - the feed's own day and time are shown instead.
+    # and dropped: the runtime clock is UTC, so a day count would
+    # be off by one for evening kickoffs - the game's own day and
+    # time, converted to the panel's timezone, are shown instead.
     # Rows: abbr 2-17, next line 19-22, BYE WEEK 24-30 - a blank row
     # between every element (the first render of this page struck
     # the line through BYE WEEK's top row).
