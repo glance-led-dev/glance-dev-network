@@ -1,0 +1,14 @@
+gdn: 1
+id: psat-vocab
+version: 0.1.0
+name: PSAT Vocab
+author: Aron
+description: Study PSAT vocabulary one word at a time - the word, then its definition, then the word used in a sentence.
+category: Education
+entry: app.star
+width: 64
+height: 32
+# One new word per refresh. All pages derive the word from the same clock slot.
+refresh: 300
+pages: [word, definition, sentence]
+inputs: []
