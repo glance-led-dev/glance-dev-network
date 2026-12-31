@@ -29,8 +29,8 @@
 # white against the right edge. The badge is how a fan spots their team across
 # a room: the team's code in its own two colors - orange on navy for the
 # Tigers, gold on brown for the Padres, black on gold for the Pirates - like a
-# cap patch. Everything stays 6px inside both edges so the app reads as its
-# own unit in the stream.
+# cap patch. The leader's row sits on a bar in the team's color. Text
+# stays 6px inside both edges, with a side line at each.
 
 # id: [code, fill, ink]. Fill is the color the team wears most, ink its
 # second color. Inks are LED-tuned where the official shade washed out at
@@ -245,6 +245,24 @@ def fetch_players(year, kind, lg, pool):
         return []
     return st[0].get("splits") or []
 
+def begun(year, kind):
+    # True once any player in either league has a stat line in the regular
+    # season ("R") or postseason ("P"); None offline.
+    d = get_json("/stats", {
+        "stats": "season",
+        "group": "hitting",
+        "gameType": kind,
+        "season": str(year),
+        "sportId": "1",
+        "limit": "1",
+        "playerPool": "ALL",
+        "fields": FIELDS,
+    })
+    if d == None:
+        return None
+    st = d.get("stats") or []
+    return len(st) > 0 and type(st[0]) == "dict" and len(st[0].get("splits") or []) > 0
+
 def fewest_games_alive(year):
     # The bar's game count: the fewest postseason games played by a club
     # still alive in the current round. A club with a bye isn't in the Wild
@@ -379,7 +397,7 @@ def header(c, lg, titles, season, post):
     elif season != "":
         sw = c.text_width(season, "4x5")
         c.text(season, right, HEAD_Y, font = "4x5", color = DIM, align = "right")
-    room = right - sw - 3 - x
+    room = right - sw - 6 - x
     title = clip(c, titles[-1], "4x5", room)
     for t in titles:
         if c.text_width(t, "4x5") <= room:
@@ -422,6 +440,25 @@ def badge(c, x, y, w, style):
     c.round_rect(x, y, x + w - 1, y + BADGE_H - 1, 1, fill = fill, outline = edge)
     c.text(clip(c, code, "4x5", w - 2), x + w // 2, y + 1, font = "4x5", color = ink, align = "center")
 
+def bar_color(style):
+    # The leader's bar: the team's fill, dimmed so white text reads on it. A
+    # near-black fill gives way to its ink, or is brightened when that ink is
+    # white, silver or pale blue.
+    fill, ink = style[1], style[2]
+    level = brightness(fill)
+    if level < 45:
+        rgb = [int(ink[i:i + 2], 16) for i in [1, 3, 5]]
+        if max(rgb) - min(rgb) >= 90:
+            fill = ink
+            level = brightness(fill)
+    if level >= 45:
+        return blend(fill, "#000000", max(42, min(100, 4500 // level)))
+    out = "#"
+    for i in [1, 3, 5]:
+        v = min(255, int(fill[i:i + 2], 16) * 45 // max(level, 1))
+        out += HEX[v // 16] + HEX[v % 16]
+    return out
+
 # ---------- the leaderboard ----------
 
 def to_num(v):
@@ -441,6 +478,18 @@ def sample(stat, kind):
     if kind == "pa":
         return str(stat.get("plateAppearances", 0)) + " PA"
     return str(stat.get("gamesPlayed", 0)) + " G"
+
+def with_stat(players, field, rate):
+    # Players with a number in this stat; a 0 in a counting stat isn't one,
+    # so a new season's first days never list leaders with 0 saves.
+    if players == None:
+        return None
+    out = []
+    for p in players:
+        v = to_num((p.get("stat") or {}).get(field))
+        if v != None and (rate or v > 0):
+            out.append(p)
+    return out
 
 def leaders(players, field, need_pa):
     # Top 3 by field (higher is better) among players with at least need_pa
@@ -471,7 +520,20 @@ def display_name(c, person, room):
             return f
     return short_name(c, last, room)
 
-def leaderboard(c, ctx, field, rate, sample_kind, titles):
+# Side lines keep neighboring pages apart as the app scrolls: the league's
+# color, or the MLB logo's blue and red.
+EDGES = {"AL": [AL_RED, AL_RED], "NL": [NL_BLUE, NL_BLUE], "MLB": [NL_BLUE, AL_RED]}
+
+def edges(c, ctx):
+    left, right = EDGES[league_choice(ctx)]
+    c.rect(0, 0, 0, c.height - 1, fill = left)
+    c.rect(c.width - 1, 0, c.width - 1, c.height - 1, fill = right)
+
+def leaderboard(c, ctx, *args):
+    board(c, ctx, *args)
+    edges(c, ctx)
+
+def board(c, ctx, field, rate, sample_kind, titles):
     c.clear()
     lg = league_choice(ctx)
     which = which_season(ctx)
@@ -486,7 +548,17 @@ def leaderboard(c, ctx, field, rate, sample_kind, titles):
     label = str(year)
     if post:
         players = fetch_players(year, "P", lg, "ALL")
-        if rate and players != None:
+        if players != None and len(players) == 0 and mode_choice(ctx) == "Auto":
+            # Auto keeps the final regular season leaders until the first
+            # postseason game has stats.
+            started = begun(year, "P")
+            if started == None:
+                players = None
+            else:
+                post = started
+        if post and players != None:
+            players = with_stat(players, field, rate)
+        if post and rate and players != None:
             games = fewest_games_alive(year)
             if games == None:
                 players = None
@@ -494,19 +566,28 @@ def leaderboard(c, ctx, field, rate, sample_kind, titles):
                 need_pa = games * float(info.get("qualifierPlateAppearances") or DEFAULT_PA_RATE)
                 # The bar, rounded up, where the year would be: "10+ PA".
                 label = str(int(need_pa) + (1 if need_pa > int(need_pa) else 0)) + "+ PA"
-    header(c, lg, titles, label, post)
     if not post:
         # MLB's own qualified list (3.1 PA per team game) for the rate stats.
-        players = fetch_players(year, "R", lg, "QUALIFIED" if rate else "ALL")
+        # Last season's leaders stay up until the first game of this one has
+        # stats; then every page is this season's, even with no leader yet.
+        pool = "QUALIFIED" if rate else "ALL"
+        players = with_stat(fetch_players(year, "R", lg, pool), field, rate)
+        if players != None and len(players) == 0:
+            started = begun(year, "R")
+            if started == None:
+                players = None
+            elif not started:
+                year -= 1
+                label = str(year)
+                players = with_stat(fetch_players(year, "R", lg, pool), field, rate)
+    header(c, lg, titles, label, post)
     if players == None:
         return message(c, "STATS OFFLINE", "TRYING AGAIN SOON", AMBER)
     top = leaders(players, field, need_pa)
     if len(top) == 0:
-        # Before a first-ever season, or the first postseason pitch, there's
-        # simply no leaderboard - not an error.
         if post:
-            return message(c, "NO POSTSEASON STATS YET", "FIRST PITCH SOON", INK)
-        return message(c, "NO STATS YET", "BACK ON OPENING DAY", INK)
+            return message(c, "NO POSTSEASON LEADERS YET", "CHECK BACK AFTER THE NEXT GAME", INK)
+        return message(c, "NO LEADERS YET", "THE " + label + " SEASON JUST STARTED", INK)
 
     rows = []
     for rank, p in top:
@@ -539,7 +620,12 @@ def leaderboard(c, ctx, field, rate, sample_kind, titles):
     for i in range(len(rows)):
         r = rows[i]
         y = ROW_Y[i]
-        c.text(clip(c, r["rank"], "5x7", RANK_W), PAD + RANK_W // 2, y, font = "5x7", color = DIM, align = "center")
+        lead = r["rank"] == "1"
+        if lead:
+            # Tied leaders each get a bar, butted together.
+            tied = i + 1 < len(rows) and rows[i + 1]["rank"] == "1"
+            c.rect(3, y - 1, c.width - 4, min(c.height - 1, y + (6 if tied else 7)), fill = bar_color(r["style"]))
+        c.text(clip(c, r["rank"], "5x7", RANK_W), PAD + RANK_W // 2, y, font = "5x7", color = INK if lead else DIM, align = "center")
         badge(c, BADGE_X, y, bw, r["style"])
         c.text(clip(c, r["name"], font, room), name_x, y, font = font, color = INK)
         if r["sample"] != "":
