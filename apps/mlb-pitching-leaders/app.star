@@ -20,18 +20,17 @@
 # early; as the bar climbs it becomes a starters' board, as in the regular
 # season. Ties list the pitcher with more innings first.
 #
-# DESIGN. The mlb-playoff-picture scorebook, as a leaderboard, on a black
-# ground. A chip row names the league (AL red, NL blue, MLB split blue|red
-# like its logo), the stat in white and the season in gray (with POSTSEASON
-# in gold). Under it, three rows: the rank in gray, a team badge, the
+# DESIGN. The mlb-offensive-leaders scorebook, on a black ground. The top
+# row opens on the MLB batterman in pixel art, then an AL red / NL blue chip
+# when a league is picked, the stat in white and the season in gray (with
+# POSTSEASON in gold). Under it, three rows: the rank in gray, a team badge, the
 # pitcher's name in white (initial and last name if the full name won't
 # fit), and the number in white against the right edge. The badge is how a
 # fan spots their team across a room: the
 # team's code in its own two colors - orange on navy for the Tigers, gold on
 # brown for the Padres, black on gold for the Pirates - like a cap patch.
-# Real logos were the other option; at 7px tall they're blobs, and they're
-# trademarks, where colors and codes are just facts. Everything stays 6px
-# inside both edges so the app reads as its own unit in the stream.
+# The leader's row sits on a bar in the team's color. Text stays 6px inside
+# both edges, with a side line at each.
 
 # id: [code, fill, ink]. Fill is the color the team wears most, ink its
 # second color. Inks are LED-tuned where the official shade washed out at
@@ -88,7 +87,27 @@ BADGE_X = PAD + RANK_W + 2  # 13
 BADGE_H = 7
 NAME_GAP = 2
 GAP = 3             # blank px between a name and its value
-ROW_Y = [9, 17, 25] # three 7px rows, 1px apart, under the 7px chip row
+ROW_Y = [9, 17, 25] # three 7px rows, 1px apart, under the 8px logo row
+HEAD_Y = 2          # 4x5 header text, centered on the logo
+
+# The MLB batterman, traced from the real mark at 16x8: the ball low in the
+# blue field, the batter's cap bill facing it, a sliver of blue between his
+# head and the bat, and the bat splitting the red corner off. The logo's navy
+# is near-invisible on LEDs, so the field takes the NL blue and the corner the
+# AL red - the same two colors as the league chips beside it. Dotted corners
+# round it off like the real mark.
+LOGO = """
+.BBBBBBBBBWRRRR.
+BBBBBBBWWWBWRRRR
+BBBBBBWWWWBBWRRR
+BBBBBBBWWWBBBWRR
+BBBBBBBWWWWWWWRR
+BBWBBBWWWWWWWWWR
+BBBBBBWWWWWWWWWR
+.BBBBBWWWWWWWWR.
+"""
+LOGO_W = 16
+LOGO_LEGEND = {"B": NL_BLUE, "R": AL_RED, "W": "#FFFFFF"}
 
 # Names get one font per page, not per row: "MISIOROWSKI" (65px at 5x7) in
 # 4x7 beside "SALE" in 5x7 reads as a mistake. 5x7 when every name on the
@@ -226,6 +245,24 @@ def fetch_players(year, kind, lg, pool):
         return []
     return st[0].get("splits") or []
 
+def begun(year, kind):
+    # True once any player in either league has a stat line in the regular
+    # season ("R") or postseason ("P"); None offline.
+    d = get_json("/stats", {
+        "stats": "season",
+        "group": "pitching",
+        "gameType": kind,
+        "season": str(year),
+        "sportId": "1",
+        "limit": "1",
+        "playerPool": "ALL",
+        "fields": FIELDS,
+    })
+    if d == None:
+        return None
+    st = d.get("stats") or []
+    return len(st) > 0 and type(st[0]) == "dict" and len(st[0].get("splits") or []) > 0
+
 def fewest_games_alive(year):
     # The bar's game count: the fewest postseason games played by a club
     # still alive in the current round. A club with a bye isn't in the Wild
@@ -332,42 +369,43 @@ def short_name(c, name, maxw):
 # ---------- chrome ----------
 
 def league_chip(c, lg, x):
-    # 7px pill: 4x5 text with 1px of fill above and below, 2px either side.
+    # 7px pill on the logo's baseline: 4x5 text with 1px of fill above and
+    # below, 2px either side.
     w = c.text_width(lg, "4x5") + 4
-    if lg == "MLB":
-        # blue left half, red right half, like the MLB logo; the white text
-        # reads on both
-        mid = x + w // 2
-        c.round_rect(x, 0, x + w - 1, 6, 1, fill = NL_BLUE)
-        c.round_rect(mid, 0, x + w - 1, 6, 1, fill = AL_RED)
-        c.rect(mid, 0, mid + 1, 6, fill = AL_RED)
-    else:
-        c.round_rect(x, 0, x + w - 1, 6, 1, fill = AL_RED if lg == "AL" else NL_BLUE)
-    c.text(lg, x + 2, 1, font = "4x5", color = "white")
+    c.round_rect(x, 1, x + w - 1, 7, 1, fill = AL_RED if lg == "AL" else NL_BLUE)
+    c.text(lg, x + 2, HEAD_Y, font = "4x5", color = "white")
     return x + w
 
-def header(c, lg, title, season, post):
-    # The chip, the stat in white, the season in gray at the right edge; a
-    # postseason board adds POSTSEASON in gold after it (and on the ERA,
-    # WHIP and K/9 pages the season gives way to the innings bar, "3+ IP").
+def header(c, lg, titles, season, post):
+    # titles runs longest first; the header takes the first that fits beside
+    # the logo, chip and season. A postseason board says so in gold after the
+    # year (on the ERA, WHIP and K/9 pages, after the innings bar: "3+ IP").
     right = c.width - PAD - 1
-    x = league_chip(c, lg, PAD) + 3
+    c.sprite(LOGO, PAD, 0, legend = LOGO_LEGEND)
+    x = PAD + LOGO_W + 3
+    if lg in LEAGUE_ID:
+        x = league_chip(c, lg, x) + 3
     sw = 0
     if post:
         pw = c.text_width("POSTSEASON", "4x5")
-        c.text("POSTSEASON", right, 1, font = "4x5", color = GOLD, align = "right")
+        c.text("POSTSEASON", right, HEAD_Y, font = "4x5", color = GOLD, align = "right")
         sw = pw
         if season != "":
             sw += 4 + c.text_width(season, "4x5")
-            c.text(season, right - pw - 4, 1, font = "4x5", color = DIM, align = "right")
+            c.text(season, right - pw - 4, HEAD_Y, font = "4x5", color = DIM, align = "right")
     elif season != "":
         sw = c.text_width(season, "4x5")
-        c.text(season, right, 1, font = "4x5", color = DIM, align = "right")
-    room = right - sw - 3 - x
-    c.text(clip(c, title, "4x5", room), x, 1, font = "4x5", color = INK)
+        c.text(season, right, HEAD_Y, font = "4x5", color = DIM, align = "right")
+    room = right - sw - 6 - x
+    title = clip(c, titles[-1], "4x5", room)
+    for t in titles:
+        if c.text_width(t, "4x5") <= room:
+            title = t
+            break
+    c.text(title, x, HEAD_Y, font = "4x5", color = INK)
 
 def message(c, head, sub, head_color):
-    # Sits in the band under the chip row, so a failed page still says
+    # Sits in the band under the logo row, so a failed page still says
     # which stat and league it is.
     w = c.width - 2 * PAD
     c.text(clip(c, head, "5x7", w), c.width // 2, 12, font = "5x7", color = head_color, align = "center")
@@ -402,6 +440,25 @@ def badge(c, x, y, w, style):
     c.round_rect(x, y, x + w - 1, y + BADGE_H - 1, 1, fill = fill, outline = edge)
     c.text(clip(c, code, "4x5", w - 2), x + w // 2, y + 1, font = "4x5", color = ink, align = "center")
 
+def bar_color(style):
+    # The leader's bar: the team's fill, dimmed so white text reads on it. A
+    # near-black fill gives way to its ink, or is brightened when that ink is
+    # white, silver or pale blue.
+    fill, ink = style[1], style[2]
+    level = brightness(fill)
+    if level < 45:
+        rgb = [int(ink[i:i + 2], 16) for i in [1, 3, 5]]
+        if max(rgb) - min(rgb) >= 90:
+            fill = ink
+            level = brightness(fill)
+    if level >= 45:
+        return blend(fill, "#000000", max(42, min(100, 4500 // level)))
+    out = "#"
+    for i in [1, 3, 5]:
+        v = min(255, int(fill[i:i + 2], 16) * 45 // max(level, 1))
+        out += HEX[v // 16] + HEX[v % 16]
+    return out
+
 # ---------- the leaderboard ----------
 
 def to_num(v):
@@ -413,6 +470,18 @@ def to_num(v):
         if t[i] not in "0123456789.":
             return None
     return float(t) if "." in t else int(t)
+
+def with_stat(players, field, rate):
+    # Players with a number in this stat; a 0 in a counting stat isn't one,
+    # so a new season's first days never list leaders with 0 saves.
+    if players == None:
+        return None
+    out = []
+    for p in players:
+        v = to_num((p.get("stat") or {}).get(field))
+        if v != None and (rate or v > 0):
+            out.append(p)
+    return out
 
 def leaders(players, field, low, need_outs):
     # Top 3 by field among pitchers with at least need_outs outs; low =
@@ -445,14 +514,27 @@ def display_name(c, person, room):
             return f
     return short_name(c, last, room)
 
-def leaderboard(c, ctx, field, rate, low, title):
+# Side lines keep neighboring pages apart as the app scrolls: the league's
+# color, or the MLB logo's blue and red.
+EDGES = {"AL": [AL_RED, AL_RED], "NL": [NL_BLUE, NL_BLUE], "MLB": [NL_BLUE, AL_RED]}
+
+def edges(c, ctx):
+    left, right = EDGES[league_choice(ctx)]
+    c.rect(0, 0, 0, c.height - 1, fill = left)
+    c.rect(c.width - 1, 0, c.width - 1, c.height - 1, fill = right)
+
+def leaderboard(c, ctx, *args):
+    board(c, ctx, *args)
+    edges(c, ctx)
+
+def board(c, ctx, field, rate, low, titles):
     c.clear()
     lg = league_choice(ctx)
     which = which_season(ctx)
     if which == None:
-        # No feed, so no season to vouch for - the chip and stat still say
+        # No feed, so no season to vouch for - the logo and stat still say
         # which page this is.
-        header(c, lg, title, "", False)
+        header(c, lg, titles, "", False)
         return message(c, "STATS OFFLINE", "TRYING AGAIN SOON", AMBER)
     year, kind, info = which[0], which[1], which[2]
     post = kind == "P"
@@ -460,7 +542,17 @@ def leaderboard(c, ctx, field, rate, low, title):
     label = str(year)
     if post:
         players = fetch_players(year, "P", lg, "ALL")
-        if rate and players != None:
+        if players != None and len(players) == 0 and mode_choice(ctx) == "Auto":
+            # Auto keeps the final regular season leaders until the first
+            # postseason game has stats.
+            started = begun(year, "P")
+            if started == None:
+                players = None
+            else:
+                post = started
+        if post and players != None:
+            players = with_stat(players, field, rate)
+        if post and rate and players != None:
             games = fewest_games_alive(year)
             if games == None:
                 players = None
@@ -470,19 +562,28 @@ def leaderboard(c, ctx, field, rate, low, title):
                 # The bar in innings, rounded up, where the year would be: "3+ IP".
                 ip = need_outs / 3.0
                 label = str(int(ip) + (1 if ip > int(ip) else 0)) + "+ IP"
-    header(c, lg, title, label, post)
     if not post:
         # MLB's own qualified list (1 inning per team game) for the rate stats.
-        players = fetch_players(year, "R", lg, "QUALIFIED" if rate else "ALL")
+        # Last season's leaders stay up until the first game of this one has
+        # stats; then every page is this season's, even with no leader yet.
+        pool = "QUALIFIED" if rate else "ALL"
+        players = with_stat(fetch_players(year, "R", lg, pool), field, rate)
+        if players != None and len(players) == 0:
+            started = begun(year, "R")
+            if started == None:
+                players = None
+            elif not started:
+                year -= 1
+                label = str(year)
+                players = with_stat(fetch_players(year, "R", lg, pool), field, rate)
+    header(c, lg, titles, label, post)
     if players == None:
         return message(c, "STATS OFFLINE", "TRYING AGAIN SOON", AMBER)
     top = leaders(players, field, low, need_outs)
     if len(top) == 0:
-        # Before a first-ever season, or the first postseason pitch, there's
-        # simply no leaderboard - not an error.
         if post:
-            return message(c, "NO POSTSEASON STATS YET", "FIRST PITCH SOON", INK)
-        return message(c, "NO STATS YET", "BACK ON OPENING DAY", INK)
+            return message(c, "NO POSTSEASON LEADERS YET", "CHECK BACK AFTER THE NEXT GAME", INK)
+        return message(c, "NO LEADERS YET", "THE " + label + " SEASON JUST STARTED", INK)
 
     rows = []
     for rank, p in top:
@@ -511,7 +612,12 @@ def leaderboard(c, ctx, field, rate, low, title):
     for i in range(len(rows)):
         r = rows[i]
         y = ROW_Y[i]
-        c.text(clip(c, r["rank"], "5x7", RANK_W), PAD + RANK_W // 2, y, font = "5x7", color = DIM, align = "center")
+        lead = r["rank"] == "1"
+        if lead:
+            # Tied leaders each get a bar, butted together.
+            tied = i + 1 < len(rows) and rows[i + 1]["rank"] == "1"
+            c.rect(3, y - 1, c.width - 4, min(c.height - 1, y + (6 if tied else 7)), fill = bar_color(r["style"]))
+        c.text(clip(c, r["rank"], "5x7", RANK_W), PAD + RANK_W // 2, y, font = "5x7", color = INK if lead else DIM, align = "center")
         badge(c, BADGE_X, y, bw, r["style"])
         c.text(clip(c, r["name"], font, room), name_x, y, font = font, color = INK)
         c.text(clip(c, r["value"], VALUE_FONT, valw), right, y, font = VALUE_FONT, color = INK, align = "right")
@@ -519,25 +625,25 @@ def leaderboard(c, ctx, field, rate, low, title):
 # ---------- pages ----------
 
 def era(c, ctx):
-    leaderboard(c, ctx, "era", True, True, "ERA")
+    leaderboard(c, ctx, "era", True, True, ["ERA"])
 
 def k(c, ctx):
-    leaderboard(c, ctx, "strikeOuts", False, False, "STRIKEOUTS")
+    leaderboard(c, ctx, "strikeOuts", False, False, ["STRIKEOUTS"])
 
 def wins(c, ctx):
-    leaderboard(c, ctx, "wins", False, False, "WINS")
+    leaderboard(c, ctx, "wins", False, False, ["WINS"])
 
 def saves(c, ctx):
-    leaderboard(c, ctx, "saves", False, False, "SAVES")
+    leaderboard(c, ctx, "saves", False, False, ["SAVES"])
 
 def ip(c, ctx):
-    leaderboard(c, ctx, "inningsPitched", False, False, "INNINGS PITCHED")
+    leaderboard(c, ctx, "inningsPitched", False, False, ["INNINGS PITCHED", "INNINGS"])
 
 def games(c, ctx):
-    leaderboard(c, ctx, "gamesPitched", False, False, "GAMES PITCHED")
+    leaderboard(c, ctx, "gamesPitched", False, False, ["GAMES PITCHED", "GAMES"])
 
 def whip(c, ctx):
-    leaderboard(c, ctx, "whip", True, True, "WHIP")
+    leaderboard(c, ctx, "whip", True, True, ["WHIP"])
 
 def k9(c, ctx):
-    leaderboard(c, ctx, "strikeoutsPer9Inn", True, False, "K PER 9 INNINGS")
+    leaderboard(c, ctx, "strikeoutsPer9Inn", True, False, ["K PER 9 INNINGS", "K PER 9"])
