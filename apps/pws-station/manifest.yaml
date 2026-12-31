@@ -1,6 +1,6 @@
 gdn: 1
 id: pws-station
-version: 0.3.0
+version: 0.3.1
 name: PWS Dashboard
 author: reyos86
 description: Weather Underground station readings with a changing pixel skyline, trend arrows and local NWS alerts.
