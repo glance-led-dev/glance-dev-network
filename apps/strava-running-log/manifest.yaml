@@ -1,0 +1,50 @@
+gdn: 1
+id: strava-running-log
+version: 0.1.0
+name: Strava Running Log
+author: jacksonroah
+description: 8-page Strava running showcase with 4 most recent runs, top 3 ranked runs (by distance, pace, duration, or elevation) over a selectable time window, and privacy-trimmed GPS route maps.
+category: Sports
+entry: app.star
+
+width: 192
+height: 32
+# 30 minutes keeps Strava API usage light (well under 200 req / 15 min).
+refresh: 1800
+
+pages: [splash, recent1, recent2, recent3, recent4, top1, top2, top3]
+
+inputs:
+  - key: athlete
+    type: string
+    app_input_type: free-text
+    label: Runner name
+    default: "RUNNER"
+    help: Short first name or label shown on the splash card (e.g. ALEX).
+  - key: apikey
+    type: string
+    app_input_type: api-key
+    label: Strava access token
+    default: ""
+    help: Bearer access token from strava.com/settings/api (stored encrypted). Leave blank for DEMO mode.
+  - key: sortby
+    type: choice
+    app_input_type: dropdown
+    label: Top 3 rank by
+    default: "Distance"
+    choices: ["Distance", "Fastest Pace", "Duration", "Elevation"]
+    help: Metric used to rank the Top 3 podium cards (pages 6-8).
+  - key: window
+    type: choice
+    app_input_type: dropdown
+    label: Top 3 time window
+    default: "Last Year"
+    choices: ["Last Week", "Last Month", "3 Months", "6 Months", "Last Year"]
+    help: Time period searched for your Top 3 ranked runs.
+  - key: units
+    type: choice
+    app_input_type: dropdown
+    label: Units
+    default: "MI"
+    choices: ["MI", "KM"]
+    help: Show distances, pace, and elevation in MI/FT or KM/M.
