@@ -1,0 +1,72 @@
+gdn: 1
+id: game-lock-scroll
+version: 0.1.0
+name: Game Lock Scroll
+author: "Ryan Fortin"
+description: The whole NFL week on one scrolling strip. While any game is live it shows the live games only - scores, quarter and clock - and when nothing is live it scrolls the full slate of finals and kickoffs, kickoffs in your timezone. Real team logos, ESPN's public feed; no account, no API key.
+category: Sports
+entry: app.star
+
+width: 384
+height: 32
+
+# The scoreboard fetch is cached 45s, so all three pages share one
+# request per render and agree with each other.
+refresh: 300
+
+pages: [p1, p2, p3]
+
+inputs:
+  - key: screen
+    type: choice
+    app_input_type: dropdown
+    label: Screen
+    default: "LIVE"
+    choices: ["LIVE", "DEMO"]
+    options: ["LIVE", "DEMO"]
+    help: LIVE plays the real ESPN feed. DEMO plays canned sample games.
+  - key: tz
+    type: choice
+    app_input_type: dropdown
+    label: Timezone
+    default: "ET"
+    choices: ["ET", "CT", "MT", "PT", "AKT", "HT"]
+    options: ["ET", "CT", "MT", "PT", "AKT", "HT"]
+    help: Zone for the kickoff times on the strip. ET = Eastern, CT = Central, MT = Mountain, PT = Pacific, AKT = Alaska, HT = Hawaii. Daylight time is applied automatically.
+
+# Bundled team logos (ESPN scoreboard art, pre-sized 22x16). The
+# runtime returns http.get bodies as text, so logos cannot be fetched
+# at render time; they ship with the app.
+assets:
+  - assets/logos-big/ari.png
+  - assets/logos-big/atl.png
+  - assets/logos-big/bal.png
+  - assets/logos-big/buf.png
+  - assets/logos-big/car.png
+  - assets/logos-big/chi.png
+  - assets/logos-big/cin.png
+  - assets/logos-big/cle.png
+  - assets/logos-big/dal.png
+  - assets/logos-big/den.png
+  - assets/logos-big/det.png
+  - assets/logos-big/gb.png
+  - assets/logos-big/hou.png
+  - assets/logos-big/ind.png
+  - assets/logos-big/jax.png
+  - assets/logos-big/kc.png
+  - assets/logos-big/lac.png
+  - assets/logos-big/lar.png
+  - assets/logos-big/lv.png
+  - assets/logos-big/mia.png
+  - assets/logos-big/min.png
+  - assets/logos-big/ne.png
+  - assets/logos-big/no.png
+  - assets/logos-big/nyg.png
+  - assets/logos-big/nyj.png
+  - assets/logos-big/phi.png
+  - assets/logos-big/pit.png
+  - assets/logos-big/sea.png
+  - assets/logos-big/sf.png
+  - assets/logos-big/tb.png
+  - assets/logos-big/ten.png
+  - assets/logos-big/wsh.png
