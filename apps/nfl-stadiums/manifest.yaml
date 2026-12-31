@@ -1,0 +1,26 @@
+gdn: 1
+id: nfl-stadiums
+version: 0.1.0
+name: NFL Stadiums
+author: brianjmcglynn
+description: Your team's game, home or away, with the score over a pixel-art scene of the stadium it is played in. Scores by ESPN.
+entry: app.star
+category: Sports
+width: 192
+height: 32
+# From 300 seconds Glance does not cap the combinations. Below that the team list would not fit.
+refresh: 300
+pages: [game]
+inputs:
+  - key: team
+    type: choice
+    app_input_type: dropdown
+    label: Team
+    choices: [Arizona Cardinals, Atlanta Falcons, Baltimore Ravens, Buffalo Bills, Carolina Panthers, Chicago Bears, Cincinnati Bengals, Cleveland Browns, Dallas Cowboys, Denver Broncos, Detroit Lions, Green Bay Packers, Houston Texans, Indianapolis Colts, Jacksonville Jaguars, Kansas City Chiefs, Las Vegas Raiders, Los Angeles Chargers, Los Angeles Rams, Miami Dolphins, Minnesota Vikings, New England Patriots, New Orleans Saints, New York Giants, New York Jets, Philadelphia Eagles, Pittsburgh Steelers, San Francisco 49ers, Seattle Seahawks, Tampa Bay Buccaneers, Tennessee Titans, Washington Commanders]
+    default: Chicago Bears
+  - key: zone
+    type: choice
+    app_input_type: dropdown
+    label: Time zone
+    choices: [Eastern, Central, Mountain, Pacific]
+    default: Eastern
