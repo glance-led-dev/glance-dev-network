@@ -1,0 +1,26 @@
+gdn: 1
+id: travel-clock
+version: 0.7.0
+name: Travel Clock
+author: brianjmcglynn
+description: Local time over a pixel-art scene that follows the place's own sunrise and sunset.
+entry: app.star
+category: Time
+width: 192
+height: 32
+# Under 120 seconds Glance allows no live data and at most 48 combinations: 24 places x 2.
+refresh: 60
+pages: [clock]
+inputs:
+  - key: place
+    type: choice
+    app_input_type: dropdown
+    label: Place
+    choices: [Anchorage, Ashburn, Bagan, Bangkok, Cabo, Chicago, Dubai, Hong Kong, Istanbul, Kathmandu, Kauai, London, Maldives, Mt Fuji, Norway, Paris, Puerto Rico, Rome, San Francisco, Santorini, Singapore, St. John's, Sydney, Taj Mahal]
+    default: Mt Fuji
+  - key: hours
+    type: choice
+    app_input_type: dropdown
+    label: Clock
+    choices: [12 hour, 24 hour]
+    default: 12 hour
