@@ -1,0 +1,28 @@
+id: buoy-watch
+name: Buoy Watch
+author: cfdmb
+category: Weather
+description: Live conditions from one NOAA buoy - wave height with a sea that grows with the waves, swell, wind and gusts, water and air temperature, and the last 24 hours. Says how far the buoy is from the nearest town, and tells you plainly when a buoy does not report something. Free NOAA data, no API key.
+width: 192
+height: 32
+refresh: 1800
+pages:
+  - waves
+  - swell
+  - wind
+  - temps
+  - day
+inputs:
+  - key: station
+    type: string
+    app_input_type: free-text
+    label: Buoy number
+    default: "44056"
+    help: A NOAA buoy number from ndbc.noaa.gov, e.g. 44056 for Duck, NC or 41025 for Diamond Shoals. Most buoys do not measure everything.
+  - key: units
+    type: string
+    app_input_type: dropdown
+    label: Units
+    default: Imperial
+    choices: [Imperial, Metric, Nautical]
+    help: Imperial is feet, mph, F and miles. Metric is meters, km/h, C and kilometers. Nautical is feet, knots, F and nautical miles. Metric and Nautical use 24-hour time.
