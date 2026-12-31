@@ -1,0 +1,53 @@
+gdn: 1
+id: bible-verse
+version: 0.1.0
+name: Bible Verse of the Day
+author: your-name
+description: Displays the daily Bible verse with customizable colors.
+category: Lifestyle
+entry: app.star
+width: 128
+height: 32
+refresh: 3600
+pages:
+  - main
+inputs:
+  - key: refcolor
+    type: choice
+    app_input_type: selection
+    label: Reference Color
+    default: "amber"
+    choices:
+      - "amber"
+      - "cyan"
+      - "green"
+      - "white"
+      - "purple"
+  - key: textcolor
+    type: choice
+    app_input_type: selection
+    label: Verse Text Color
+    default: "white"
+    choices:
+      - "white"
+      - "amber"
+      - "cyan"
+      - "green"
+  - key: dividercolor
+    type: choice
+    app_input_type: selection
+    label: Divider Line Color
+    default: "#222222"
+    choices:
+      - "#222222"
+      - "amber"
+      - "cyan"
+      - "green"
+      - "white"
+      - "purple"
+      - "black"
+  - key: randomverse
+    type: boolean
+    app_input_type: toggle
+    label: Random Verse Every Hour
+    default: false
