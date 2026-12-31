@@ -1,0 +1,28 @@
+gdn: 1
+id: nearby-datacenters
+version: 0.1.0
+name: Nearby Data Centers
+author: jsticca
+description: Count of US data centers under development within a chosen radius of a zip code, with stages, known MW, and the nearest sites.
+category: News
+entry: app.star
+# GLANCE V2 Medium is one 64x32 panel. The manifest has no device field;
+# width/height are the size declaration.
+width: 64
+height: 32
+refresh: 3600
+pages: [count, stages, power, near1, near2, near3, credits]
+inputs:
+  - key: zip
+    type: string
+    app_input_type: free-text
+    label: Zip code
+    default: "32809"
+    help: A US zip code. Distance is measured from the zip centroid.
+  - key: radius
+    type: choice
+    app_input_type: dropdown
+    label: Radius
+    default: "50"
+    choices: ["10", "25", "50", "100", "250", "500"]
+    help: Straight-line miles from the zip centroid.
