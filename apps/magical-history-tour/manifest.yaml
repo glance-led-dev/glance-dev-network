@@ -1,0 +1,21 @@
+gdn: 1
+id: magical-history-tour
+version: 0.1.0
+name: Magical History Tour
+author: Fab Four Fan
+description: Unofficial Beatles fan display with rotating music history, chart hits, album spotlights and trivia.
+category: Entertainment
+entry: app.star
+width: 192
+height: 32
+refresh: 3600
+pages: [history, hit, album, fact, member, discover, question, answer]
+assets: [history.png, hits.png, albums.png, facts.png, members.png, discover.png, trivia.png, answer.png]
+inputs:
+  - key: mode
+    label: Content
+    type: choice
+    app_input_type: dropdown
+    default: All
+    choices: [All, History, Hits, Albums, Facts, Members, Discover, Trivia]
+    help: Choose a topic or enjoy a mix of every category.

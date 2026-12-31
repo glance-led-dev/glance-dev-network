@@ -1,0 +1,935 @@
+{
+  "Albums": [
+    {
+      "title": "PLEASE PLEASE ME",
+      "tag": "ALBUM SPOTLIGHT",
+      "sub": "MAR 22 1963",
+      "source": "https://www.thebeatles.com/albums",
+      "date": "1963-03-22"
+    },
+    {
+      "title": "WITH THE BEATLES",
+      "tag": "ALBUM SPOTLIGHT",
+      "sub": "NOV 22 1963",
+      "source": "https://www.thebeatles.com/albums",
+      "date": "1963-11-22"
+    },
+    {
+      "title": "A HARD DAY'S NIGHT",
+      "tag": "ALBUM SPOTLIGHT",
+      "sub": "JUL 10 1964",
+      "source": "https://www.thebeatles.com/albums",
+      "date": "1964-07-10"
+    },
+    {
+      "title": "BEATLES FOR SALE",
+      "tag": "ALBUM SPOTLIGHT",
+      "sub": "DEC 4 1964",
+      "source": "https://www.thebeatles.com/albums",
+      "date": "1964-12-04"
+    },
+    {
+      "title": "HELP!",
+      "tag": "ALBUM SPOTLIGHT",
+      "sub": "AUG 6 1965",
+      "source": "https://www.thebeatles.com/albums",
+      "date": "1965-08-06"
+    },
+    {
+      "title": "RUBBER SOUL",
+      "tag": "ALBUM SPOTLIGHT",
+      "sub": "DEC 3 1965",
+      "source": "https://www.thebeatles.com/albums",
+      "date": "1965-12-03"
+    },
+    {
+      "title": "REVOLVER",
+      "tag": "ALBUM SPOTLIGHT",
+      "sub": "AUG 5 1966",
+      "source": "https://www.thebeatles.com/albums",
+      "date": "1966-08-05"
+    },
+    {
+      "title": "SGT. PEPPER'S LONELY HEARTS CLUB BAND",
+      "tag": "ALBUM SPOTLIGHT",
+      "sub": "JUN 1 1967",
+      "source": "https://www.thebeatles.com/albums",
+      "date": "1967-06-01"
+    },
+    {
+      "title": "MAGICAL MYSTERY TOUR",
+      "tag": "ALBUM SPOTLIGHT",
+      "sub": "NOV 27 1967",
+      "source": "https://www.thebeatles.com/albums",
+      "date": "1967-11-27"
+    },
+    {
+      "title": "THE BEATLES (WHITE ALBUM)",
+      "tag": "ALBUM SPOTLIGHT",
+      "sub": "NOV 22 1968",
+      "source": "https://www.thebeatles.com/albums",
+      "date": "1968-11-22"
+    },
+    {
+      "title": "YELLOW SUBMARINE",
+      "tag": "ALBUM SPOTLIGHT",
+      "sub": "JAN 17 1969",
+      "source": "https://www.thebeatles.com/albums",
+      "date": "1969-01-17"
+    },
+    {
+      "title": "ABBEY ROAD",
+      "tag": "ALBUM SPOTLIGHT",
+      "sub": "SEP 26 1969",
+      "source": "https://www.thebeatles.com/albums",
+      "date": "1969-09-26"
+    },
+    {
+      "title": "LET IT BE",
+      "tag": "ALBUM SPOTLIGHT",
+      "sub": "MAY 8 1970",
+      "source": "https://www.thebeatles.com/albums",
+      "date": "1970-05-08"
+    }
+  ],
+  "Hits": [
+    {
+      "title": "LOVE ME DO",
+      "tag": "CHART HIT | 1964",
+      "sub": "US #1",
+      "source": "https://usastore.thebeatles.com/products/1-cd-blu-ray-disc-remastered",
+      "date": null
+    },
+    {
+      "title": "FROM ME TO YOU",
+      "tag": "CHART HIT | 1963",
+      "sub": "UK #1",
+      "source": "https://www.officialcharts.com/chart-news/every-the-beatles-uk-number-1-single-now-and-then/",
+      "date": null
+    },
+    {
+      "title": "SHE LOVES YOU",
+      "tag": "CHART HIT | 1963",
+      "sub": "UK #1",
+      "source": "https://www.officialcharts.com/chart-news/every-the-beatles-uk-number-1-single-now-and-then/",
+      "date": null
+    },
+    {
+      "title": "I WANT TO HOLD YOUR HAND",
+      "tag": "CHART HIT | 1964",
+      "sub": "US #1",
+      "source": "https://usastore.thebeatles.com/products/1-cd-blu-ray-disc-remastered",
+      "date": null
+    },
+    {
+      "title": "CAN'T BUY ME LOVE",
+      "tag": "CHART HIT | 1964",
+      "sub": "US & UK #1",
+      "source": "https://usastore.thebeatles.com/products/1-cd-blu-ray-disc-remastered",
+      "date": null
+    },
+    {
+      "title": "A HARD DAY'S NIGHT",
+      "tag": "CHART HIT | 1964",
+      "sub": "US & UK #1",
+      "source": "https://usastore.thebeatles.com/products/1-cd-blu-ray-disc-remastered",
+      "date": null
+    },
+    {
+      "title": "I FEEL FINE",
+      "tag": "CHART HIT | 1964",
+      "sub": "UK #1",
+      "source": "https://www.officialcharts.com/chart-news/every-the-beatles-uk-number-1-single-now-and-then/",
+      "date": null
+    },
+    {
+      "title": "EIGHT DAYS A WEEK",
+      "tag": "CHART HIT | 1965",
+      "sub": "US #1",
+      "source": "https://usastore.thebeatles.com/products/1-cd-blu-ray-disc-remastered",
+      "date": null
+    },
+    {
+      "title": "TICKET TO RIDE",
+      "tag": "CHART HIT | 1965",
+      "sub": "UK #1",
+      "source": "https://www.officialcharts.com/chart-news/every-the-beatles-uk-number-1-single-now-and-then/",
+      "date": null
+    },
+    {
+      "title": "HELP!",
+      "tag": "CHART HIT | 1965",
+      "sub": "UK #1",
+      "source": "https://www.officialcharts.com/chart-news/every-the-beatles-uk-number-1-single-now-and-then/",
+      "date": null
+    },
+    {
+      "title": "YESTERDAY",
+      "tag": "CHART HIT | 1965",
+      "sub": "US #1",
+      "source": "https://usastore.thebeatles.com/products/1-cd-blu-ray-disc-remastered",
+      "date": null
+    },
+    {
+      "title": "DAY TRIPPER",
+      "tag": "CHART HIT | 1965",
+      "sub": "UK DOUBLE A-SIDE #1",
+      "source": "https://www.officialcharts.com/chart-news/every-the-beatles-uk-number-1-single-now-and-then/",
+      "date": null
+    },
+    {
+      "title": "WE CAN WORK IT OUT",
+      "tag": "CHART HIT | 1965",
+      "sub": "UK DOUBLE A-SIDE #1",
+      "source": "https://www.officialcharts.com/chart-news/every-the-beatles-uk-number-1-single-now-and-then/",
+      "date": null
+    },
+    {
+      "title": "PAPERBACK WRITER",
+      "tag": "CHART HIT | 1966",
+      "sub": "UK #1",
+      "source": "https://www.officialcharts.com/chart-news/every-the-beatles-uk-number-1-single-now-and-then/",
+      "date": null
+    },
+    {
+      "title": "YELLOW SUBMARINE",
+      "tag": "CHART HIT | 1966",
+      "sub": "UK DOUBLE A-SIDE #1",
+      "source": "https://www.officialcharts.com/chart-news/every-the-beatles-uk-number-1-single-now-and-then/",
+      "date": null
+    },
+    {
+      "title": "ELEANOR RIGBY",
+      "tag": "CHART HIT | 1966",
+      "sub": "UK DOUBLE A-SIDE #1",
+      "source": "https://www.officialcharts.com/chart-news/every-the-beatles-uk-number-1-single-now-and-then/",
+      "date": null
+    },
+    {
+      "title": "PENNY LANE",
+      "tag": "CHART HIT | 1967",
+      "sub": "US #1",
+      "source": "https://usastore.thebeatles.com/products/1-cd-blu-ray-disc-remastered",
+      "date": null
+    },
+    {
+      "title": "ALL YOU NEED IS LOVE",
+      "tag": "CHART HIT | 1967",
+      "sub": "UK #1",
+      "source": "https://www.officialcharts.com/chart-news/every-the-beatles-uk-number-1-single-now-and-then/",
+      "date": null
+    },
+    {
+      "title": "HELLO, GOODBYE",
+      "tag": "CHART HIT | 1967",
+      "sub": "UK #1",
+      "source": "https://www.officialcharts.com/chart-news/every-the-beatles-uk-number-1-single-now-and-then/",
+      "date": null
+    },
+    {
+      "title": "LADY MADONNA",
+      "tag": "CHART HIT | 1968",
+      "sub": "UK #1",
+      "source": "https://www.officialcharts.com/chart-news/every-the-beatles-uk-number-1-single-now-and-then/",
+      "date": null
+    },
+    {
+      "title": "HEY JUDE",
+      "tag": "CHART HIT | 1968",
+      "sub": "UK #1",
+      "source": "https://www.officialcharts.com/chart-news/every-the-beatles-uk-number-1-single-now-and-then/",
+      "date": null
+    },
+    {
+      "title": "GET BACK",
+      "tag": "CHART HIT | 1969",
+      "sub": "UK #1",
+      "source": "https://www.officialcharts.com/chart-news/every-the-beatles-uk-number-1-single-now-and-then/",
+      "date": null
+    },
+    {
+      "title": "THE BALLAD OF JOHN AND YOKO",
+      "tag": "CHART HIT | 1969",
+      "sub": "UK #1",
+      "source": "https://www.officialcharts.com/chart-news/every-the-beatles-uk-number-1-single-now-and-then/",
+      "date": null
+    },
+    {
+      "title": "SOMETHING",
+      "tag": "CHART HIT | 1969",
+      "sub": "US DOUBLE A-SIDE #1",
+      "source": "https://usastore.thebeatles.com/products/1-cd-blu-ray-disc-remastered",
+      "date": null
+    },
+    {
+      "title": "COME TOGETHER",
+      "tag": "CHART HIT | 1969",
+      "sub": "US DOUBLE A-SIDE #1",
+      "source": "https://usastore.thebeatles.com/products/1-cd-blu-ray-disc-remastered",
+      "date": null
+    },
+    {
+      "title": "LET IT BE",
+      "tag": "CHART HIT | 1970",
+      "sub": "US #1",
+      "source": "https://usastore.thebeatles.com/products/1-cd-blu-ray-disc-remastered",
+      "date": null
+    },
+    {
+      "title": "THE LONG AND WINDING ROAD",
+      "tag": "CHART HIT | 1970",
+      "sub": "US #1",
+      "source": "https://usastore.thebeatles.com/products/1-cd-blu-ray-disc-remastered",
+      "date": null
+    },
+    {
+      "title": "NOW AND THEN",
+      "tag": "CHART HIT | 2023",
+      "sub": "UK #1",
+      "source": "https://www.officialcharts.com/chart-news/every-the-beatles-uk-number-1-single-now-and-then/",
+      "date": null
+    }
+  ],
+  "Discover": [
+    {
+      "title": "A DAY IN THE LIFE",
+      "tag": "TRACK DISCOVERY",
+      "sub": "1967 | THE BEATLES",
+      "source": "https://www.thebeatles.com/songs",
+      "date": null
+    },
+    {
+      "title": "A TASTE OF HONEY",
+      "tag": "TRACK DISCOVERY",
+      "sub": "1963 | THE BEATLES",
+      "source": "https://www.thebeatles.com/songs",
+      "date": null
+    },
+    {
+      "title": "ACROSS THE UNIVERSE",
+      "tag": "TRACK DISCOVERY",
+      "sub": "1969 | THE BEATLES",
+      "source": "https://www.thebeatles.com/songs",
+      "date": null
+    },
+    {
+      "title": "ACT NATURALLY",
+      "tag": "TRACK DISCOVERY",
+      "sub": "1965 | THE BEATLES",
+      "source": "https://www.thebeatles.com/songs",
+      "date": null
+    },
+    {
+      "title": "ALL I'VE GOT TO DO",
+      "tag": "TRACK DISCOVERY",
+      "sub": "1963 | THE BEATLES",
+      "source": "https://www.thebeatles.com/songs",
+      "date": null
+    },
+    {
+      "title": "ALL MY LOVING",
+      "tag": "TRACK DISCOVERY",
+      "sub": "1963 | THE BEATLES",
+      "source": "https://www.thebeatles.com/songs",
+      "date": null
+    },
+    {
+      "title": "ALL TOGETHER NOW",
+      "tag": "TRACK DISCOVERY",
+      "sub": "1969 | THE BEATLES",
+      "source": "https://www.thebeatles.com/songs",
+      "date": null
+    },
+    {
+      "title": "AND I LOVE HER",
+      "tag": "TRACK DISCOVERY",
+      "sub": "1964 | THE BEATLES",
+      "source": "https://www.thebeatles.com/songs",
+      "date": null
+    },
+    {
+      "title": "AND YOUR BIRD CAN SING",
+      "tag": "TRACK DISCOVERY",
+      "sub": "1966 | THE BEATLES",
+      "source": "https://www.thebeatles.com/songs",
+      "date": null
+    },
+    {
+      "title": "ANNA (GO TO HIM)",
+      "tag": "TRACK DISCOVERY",
+      "sub": "1963 | THE BEATLES",
+      "source": "https://www.thebeatles.com/songs",
+      "date": null
+    },
+    {
+      "title": "ANOTHER GIRL",
+      "tag": "TRACK DISCOVERY",
+      "sub": "1965 | THE BEATLES",
+      "source": "https://www.thebeatles.com/songs",
+      "date": null
+    },
+    {
+      "title": "ANY TIME AT ALL",
+      "tag": "TRACK DISCOVERY",
+      "sub": "1964 | THE BEATLES",
+      "source": "https://www.thebeatles.com/songs",
+      "date": null
+    },
+    {
+      "title": "ASK ME WHY",
+      "tag": "TRACK DISCOVERY",
+      "sub": "1963 | THE BEATLES",
+      "source": "https://www.thebeatles.com/songs",
+      "date": null
+    },
+    {
+      "title": "BABY YOU'RE A RICH MAN",
+      "tag": "TRACK DISCOVERY",
+      "sub": "1967 | THE BEATLES",
+      "source": "https://www.thebeatles.com/songs",
+      "date": null
+    },
+    {
+      "title": "BABY'S IN BLACK",
+      "tag": "TRACK DISCOVERY",
+      "sub": "1964 | THE BEATLES",
+      "source": "https://www.thebeatles.com/songs",
+      "date": null
+    },
+    {
+      "title": "BACK IN THE USSR",
+      "tag": "TRACK DISCOVERY",
+      "sub": "1968 | THE BEATLES",
+      "source": "https://www.thebeatles.com/songs",
+      "date": null
+    },
+    {
+      "title": "BAD BOY",
+      "tag": "TRACK DISCOVERY",
+      "sub": "1965 | THE BEATLES",
+      "source": "https://www.thebeatles.com/songs",
+      "date": null
+    },
+    {
+      "title": "BECAUSE",
+      "tag": "TRACK DISCOVERY",
+      "sub": "1969 | THE BEATLES",
+      "source": "https://www.thebeatles.com/songs",
+      "date": null
+    },
+    {
+      "title": "BEING FOR THE BENEFIT OF MR. KITE!",
+      "tag": "TRACK DISCOVERY",
+      "sub": "1967 | THE BEATLES",
+      "source": "https://www.thebeatles.com/songs",
+      "date": null
+    },
+    {
+      "title": "BIRTHDAY",
+      "tag": "TRACK DISCOVERY",
+      "sub": "1968 | THE BEATLES",
+      "source": "https://www.thebeatles.com/songs",
+      "date": null
+    },
+    {
+      "title": "BLACKBIRD",
+      "tag": "TRACK DISCOVERY",
+      "sub": "1968 | THE BEATLES",
+      "source": "https://www.thebeatles.com/songs",
+      "date": null
+    },
+    {
+      "title": "BLUE JAY WAY",
+      "tag": "TRACK DISCOVERY",
+      "sub": "1967 | THE BEATLES",
+      "source": "https://www.thebeatles.com/songs",
+      "date": null
+    },
+    {
+      "title": "BOYS",
+      "tag": "TRACK DISCOVERY",
+      "sub": "1963 | THE BEATLES",
+      "source": "https://www.thebeatles.com/songs",
+      "date": null
+    },
+    {
+      "title": "CARRY THAT WEIGHT",
+      "tag": "TRACK DISCOVERY",
+      "sub": "1969 | THE BEATLES",
+      "source": "https://www.thebeatles.com/songs?page=1",
+      "date": null
+    },
+    {
+      "title": "CHAINS",
+      "tag": "TRACK DISCOVERY",
+      "sub": "1963 | THE BEATLES",
+      "source": "https://www.thebeatles.com/songs?page=1",
+      "date": null
+    },
+    {
+      "title": "CRY BABY CRY",
+      "tag": "TRACK DISCOVERY",
+      "sub": "1968 | THE BEATLES",
+      "source": "https://www.thebeatles.com/songs?page=1",
+      "date": null
+    },
+    {
+      "title": "DEAR PRUDENCE",
+      "tag": "TRACK DISCOVERY",
+      "sub": "1968 | THE BEATLES",
+      "source": "https://www.thebeatles.com/songs?page=1",
+      "date": null
+    },
+    {
+      "title": "DEVIL IN HER HEART",
+      "tag": "TRACK DISCOVERY",
+      "sub": "1963 | THE BEATLES",
+      "source": "https://www.thebeatles.com/songs?page=1",
+      "date": null
+    },
+    {
+      "title": "DIG A PONY",
+      "tag": "TRACK DISCOVERY",
+      "sub": "1970 | THE BEATLES",
+      "source": "https://www.thebeatles.com/songs?page=1",
+      "date": null
+    },
+    {
+      "title": "DIG IT",
+      "tag": "TRACK DISCOVERY",
+      "sub": "1970 | THE BEATLES",
+      "source": "https://www.thebeatles.com/songs?page=1",
+      "date": null
+    },
+    {
+      "title": "DIZZY MISS LIZZY",
+      "tag": "TRACK DISCOVERY",
+      "sub": "1965 | THE BEATLES",
+      "source": "https://www.thebeatles.com/songs?page=1",
+      "date": null
+    },
+    {
+      "title": "DO YOU WANT TO KNOW A SECRET",
+      "tag": "TRACK DISCOVERY",
+      "sub": "1963 | THE BEATLES",
+      "source": "https://www.thebeatles.com/songs?page=1",
+      "date": null
+    },
+    {
+      "title": "DOCTOR ROBERT",
+      "tag": "TRACK DISCOVERY",
+      "sub": "1966 | THE BEATLES",
+      "source": "https://www.thebeatles.com/songs?page=1",
+      "date": null
+    },
+    {
+      "title": "DON'T BOTHER ME",
+      "tag": "TRACK DISCOVERY",
+      "sub": "1963 | THE BEATLES",
+      "source": "https://www.thebeatles.com/songs?page=1",
+      "date": null
+    },
+    {
+      "title": "DON'T LET ME DOWN",
+      "tag": "TRACK DISCOVERY",
+      "sub": "1969 | THE BEATLES",
+      "source": "https://www.thebeatles.com/songs?page=1",
+      "date": null
+    },
+    {
+      "title": "DON'T PASS ME BY",
+      "tag": "TRACK DISCOVERY",
+      "sub": "1968 | THE BEATLES",
+      "source": "https://www.thebeatles.com/songs?page=1",
+      "date": null
+    },
+    {
+      "title": "FIXING A HOLE",
+      "tag": "TRACK DISCOVERY",
+      "sub": "1967 | THE BEATLES",
+      "source": "https://www.thebeatles.com/songs?page=1",
+      "date": null
+    },
+    {
+      "title": "FLYING",
+      "tag": "TRACK DISCOVERY",
+      "sub": "1967 | THE BEATLES",
+      "source": "https://www.thebeatles.com/songs?page=1",
+      "date": null
+    },
+    {
+      "title": "FOR NO ONE",
+      "tag": "TRACK DISCOVERY",
+      "sub": "1966 | THE BEATLES",
+      "source": "https://www.thebeatles.com/songs?page=1",
+      "date": null
+    },
+    {
+      "title": "FOR YOU BLUE",
+      "tag": "TRACK DISCOVERY",
+      "sub": "1970 | THE BEATLES",
+      "source": "https://www.thebeatles.com/songs?page=1",
+      "date": null
+    }
+  ],
+  "History": [
+    {
+      "title": "LOVE ME DO",
+      "tag": "OCT 5 1962",
+      "sub": "DEBUT UK SINGLE",
+      "source": "https://www.thebeatles.com/love-me-do",
+      "date": "1962-10-05"
+    },
+    {
+      "title": "NEW YORK ARRIVAL",
+      "tag": "FEB 7 1964",
+      "sub": "FIRST US VISIT",
+      "source": "https://www.thebeatles.com/beatles-64-0",
+      "date": "1964-02-07"
+    },
+    {
+      "title": "ED SULLIVAN",
+      "tag": "FEB 9 1964",
+      "sub": "73 MILLION VIEWERS (EST)",
+      "source": "https://www.thebeatles.com/9th-february-1964-beatles-make-their-ed-sullivan-show-debut",
+      "date": "1964-02-09"
+    },
+    {
+      "title": "TOP FIVE SWEEP",
+      "tag": "APR 4 1964",
+      "sub": "US HOT 100 RECORD",
+      "source": "https://www.thebeatles.com/us-1964-albums-out-now",
+      "date": "1964-04-04"
+    },
+    {
+      "title": "SHEA STADIUM",
+      "tag": "AUG 15 1965",
+      "sub": "NYC STADIUM CONCERT",
+      "source": "https://www.thebeatles.com/15-august-1965-beatles-play-shea-stadium",
+      "date": "1965-08-15"
+    },
+    {
+      "title": "CANDLESTICK PARK",
+      "tag": "AUG 29 1966",
+      "sub": "LAST TICKETED CONCERT",
+      "source": "https://www.thebeatles.com/last-ticketed-beatles-concert-candlestick-park",
+      "date": "1966-08-29"
+    },
+    {
+      "title": "ABBEY ROAD PHOTO",
+      "tag": "AUG 8 1969",
+      "sub": "SIX PHOTOS TAKEN",
+      "source": "https://www.thebeatles.com/abbey-road-anniversary-editions-out-now",
+      "date": "1969-08-08"
+    },
+    {
+      "title": "ROOFTOP GIG",
+      "tag": "JAN 30 1969",
+      "sub": "FINAL LIVE PERFORMANCE",
+      "source": "https://www.thebeatles.com/30-january-1969-beatles-rooftop-gig",
+      "date": "1969-01-30"
+    },
+    {
+      "title": "NOW AND THEN",
+      "tag": "NOV 2 2023",
+      "sub": "A NEW BEATLES RELEASE",
+      "source": "https://www.thebeatles.com/now-and-then-2",
+      "date": "2023-11-02"
+    },
+    {
+      "title": "PLEASE PLEASE ME",
+      "tag": "RELEASE ANNIVERSARY",
+      "sub": "ISSUED MAR 22 1963",
+      "source": "https://www.thebeatles.com/albums",
+      "date": "1963-03-22"
+    },
+    {
+      "title": "WITH THE BEATLES",
+      "tag": "RELEASE ANNIVERSARY",
+      "sub": "ISSUED NOV 22 1963",
+      "source": "https://www.thebeatles.com/albums",
+      "date": "1963-11-22"
+    },
+    {
+      "title": "A HARD DAY'S NIGHT",
+      "tag": "RELEASE ANNIVERSARY",
+      "sub": "ISSUED JUL 10 1964",
+      "source": "https://www.thebeatles.com/albums",
+      "date": "1964-07-10"
+    },
+    {
+      "title": "BEATLES FOR SALE",
+      "tag": "RELEASE ANNIVERSARY",
+      "sub": "ISSUED DEC 4 1964",
+      "source": "https://www.thebeatles.com/albums",
+      "date": "1964-12-04"
+    },
+    {
+      "title": "HELP!",
+      "tag": "RELEASE ANNIVERSARY",
+      "sub": "ISSUED AUG 6 1965",
+      "source": "https://www.thebeatles.com/albums",
+      "date": "1965-08-06"
+    },
+    {
+      "title": "RUBBER SOUL",
+      "tag": "RELEASE ANNIVERSARY",
+      "sub": "ISSUED DEC 3 1965",
+      "source": "https://www.thebeatles.com/albums",
+      "date": "1965-12-03"
+    },
+    {
+      "title": "REVOLVER",
+      "tag": "RELEASE ANNIVERSARY",
+      "sub": "ISSUED AUG 5 1966",
+      "source": "https://www.thebeatles.com/albums",
+      "date": "1966-08-05"
+    },
+    {
+      "title": "SGT. PEPPER'S LONELY HEARTS CLUB BAND",
+      "tag": "RELEASE ANNIVERSARY",
+      "sub": "ISSUED JUN 1 1967",
+      "source": "https://www.thebeatles.com/albums",
+      "date": "1967-06-01"
+    },
+    {
+      "title": "MAGICAL MYSTERY TOUR",
+      "tag": "RELEASE ANNIVERSARY",
+      "sub": "ISSUED NOV 27 1967",
+      "source": "https://www.thebeatles.com/albums",
+      "date": "1967-11-27"
+    },
+    {
+      "title": "THE BEATLES (WHITE ALBUM)",
+      "tag": "RELEASE ANNIVERSARY",
+      "sub": "ISSUED NOV 22 1968",
+      "source": "https://www.thebeatles.com/albums",
+      "date": "1968-11-22"
+    },
+    {
+      "title": "YELLOW SUBMARINE",
+      "tag": "RELEASE ANNIVERSARY",
+      "sub": "ISSUED JAN 17 1969",
+      "source": "https://www.thebeatles.com/albums",
+      "date": "1969-01-17"
+    },
+    {
+      "title": "ABBEY ROAD",
+      "tag": "RELEASE ANNIVERSARY",
+      "sub": "ISSUED SEP 26 1969",
+      "source": "https://www.thebeatles.com/albums",
+      "date": "1969-09-26"
+    },
+    {
+      "title": "LET IT BE",
+      "tag": "RELEASE ANNIVERSARY",
+      "sub": "ISSUED MAY 8 1970",
+      "source": "https://www.thebeatles.com/albums",
+      "date": "1970-05-08"
+    }
+  ],
+  "Facts": [
+    {
+      "title": "73 MILLION",
+      "tag": "BEATLEMANIA",
+      "sub": "EST US TV AUDIENCE",
+      "source": "https://www.thebeatles.com/9th-february-1964-beatles-make-their-ed-sullivan-show-debut",
+      "date": null
+    },
+    {
+      "title": "TOP FIVE",
+      "tag": "CHART HISTORY",
+      "sub": "ALL FIVE HOT 100 SPOTS",
+      "source": "https://www.thebeatles.com/us-1964-albums-out-now",
+      "date": null
+    },
+    {
+      "title": "APPLE LABEL",
+      "tag": "RECORD HISTORY",
+      "sub": "HEY JUDE WAS FIRST",
+      "source": "https://www.thebeatles.com/beatles-0",
+      "date": null
+    },
+    {
+      "title": "30 TRACKS",
+      "tag": "WHITE ALBUM",
+      "sub": "A DOUBLE ALBUM",
+      "source": "https://www.thebeatles.com/beatles-0",
+      "date": null
+    },
+    {
+      "title": "400+ HOURS",
+      "tag": "SGT. PEPPER",
+      "sub": "IN THE STUDIO",
+      "source": "https://www.thebeatles.com/sgt-peppers-lonely-hearts-club-band-0",
+      "date": null
+    },
+    {
+      "title": "SIX SHOTS",
+      "tag": "ABBEY ROAD",
+      "sub": "FIFTH BECAME THE COVER",
+      "source": "https://www.thebeatles.com/abbey-road-anniversary-editions-out-now",
+      "date": null
+    },
+    {
+      "title": "NO COVER TEXT",
+      "tag": "ABBEY ROAD",
+      "sub": "NAME AND TITLE ABSENT",
+      "source": "https://www.thebeatles.com/abbey-road",
+      "date": null
+    },
+    {
+      "title": "BILLY PRESTON",
+      "tag": "GET BACK",
+      "sub": "CREDITED COLLABORATOR",
+      "source": "https://www.officialcharts.com/chart-news/every-the-beatles-uk-number-1-single-now-and-then/",
+      "date": null
+    },
+    {
+      "title": "SEVEN WEEKS",
+      "tag": "FROM ME TO YOU",
+      "sub": "FIRST UK #1",
+      "source": "https://www.officialcharts.com/chart-news/every-the-beatles-uk-number-1-single-now-and-then/",
+      "date": null
+    },
+    {
+      "title": "54 YEARS",
+      "tag": "UK CHART HISTORY",
+      "sub": "BETWEEN 1969 & 2023 #1S",
+      "source": "https://www.officialcharts.com/chart-news/every-the-beatles-uk-number-1-single-now-and-then/",
+      "date": null
+    },
+    {
+      "title": "18 UK #1S",
+      "tag": "CHART HISTORY",
+      "sub": "THROUGH NOW AND THEN",
+      "source": "https://www.officialcharts.com/chart-news/every-the-beatles-uk-number-1-single-now-and-then/",
+      "date": null
+    },
+    {
+      "title": "FOUR TRACKS",
+      "tag": "SGT. PEPPER",
+      "sub": "RECORDING EQUIPMENT",
+      "source": "https://www.thebeatles.com/sgt-peppers-lonely-hearts-club-band-0",
+      "date": null
+    },
+    {
+      "title": "41 MUSICIANS",
+      "tag": "A DAY IN THE LIFE",
+      "sub": "ORCHESTRA",
+      "source": "https://www.thebeatles.com/sgt-peppers-lonely-hearts-club-band-0",
+      "date": null
+    },
+    {
+      "title": "NO ALBUM SLOT",
+      "tag": "DAY TRIPPER",
+      "sub": "NOT ON RUBBER SOUL",
+      "source": "https://www.officialcharts.com/songs/the-beatles-day-tripperwe-can-work-it-out/",
+      "date": null
+    }
+  ],
+  "Members": [
+    {
+      "title": "JOHN LENNON",
+      "tag": "MEET THE FAB FOUR",
+      "sub": "VOCALS | GUITAR",
+      "source": "https://library.rockhall.com/beatles",
+      "date": null
+    },
+    {
+      "title": "PAUL MCCARTNEY",
+      "tag": "MEET THE FAB FOUR",
+      "sub": "VOCALS | BASS",
+      "source": "https://library.rockhall.com/beatles",
+      "date": null
+    },
+    {
+      "title": "GEORGE HARRISON",
+      "tag": "MEET THE FAB FOUR",
+      "sub": "LEAD GUITAR | VOCALS",
+      "source": "https://library.rockhall.com/beatles",
+      "date": null
+    },
+    {
+      "title": "RINGO STARR",
+      "tag": "MEET THE FAB FOUR",
+      "sub": "DRUMS | VOCALS",
+      "source": "https://library.rockhall.com/beatles",
+      "date": null
+    }
+  ],
+  "Trivia": [
+    {
+      "q": "WHO WROTE SOMETHING?",
+      "a": "GEORGE HARRISON",
+      "detail": "1969 | ABBEY ROAD",
+      "source": "https://www.thebeatles.com/today-would-have-been-georges-birthday-2"
+    },
+    {
+      "q": "FIRST UK SINGLE?",
+      "a": "LOVE ME DO",
+      "detail": "OCT 5 1962",
+      "source": "https://www.thebeatles.com/love-me-do"
+    },
+    {
+      "q": "FIRST UK NUMBER ONE?",
+      "a": "FROM ME TO YOU",
+      "detail": "MAY 1963",
+      "source": "https://www.officialcharts.com/chart-news/every-the-beatles-uk-number-1-single-now-and-then/"
+    },
+    {
+      "q": "LAST LIVE GIG?",
+      "a": "ROOFTOP GIG",
+      "detail": "JAN 30 1969",
+      "source": "https://www.thebeatles.com/30-january-1969-beatles-rooftop-gig"
+    },
+    {
+      "q": "LAST TICKETED SHOW?",
+      "a": "CANDLESTICK PARK",
+      "detail": "AUG 29 1966",
+      "source": "https://www.thebeatles.com/last-ticketed-beatles-concert-candlestick-park"
+    },
+    {
+      "q": "WHICH ALBUM HAD 30 TRACKS?",
+      "a": "THE WHITE ALBUM",
+      "detail": "NOV 22 1968",
+      "source": "https://www.thebeatles.com/beatles-0"
+    },
+    {
+      "q": "LAST ALBUM RECORDED?",
+      "a": "ABBEY ROAD",
+      "detail": "ISSUED SEP 1969",
+      "source": "https://www.thebeatles.com/abbey-road"
+    },
+    {
+      "q": "LAST ALBUM RELEASED AS A BAND?",
+      "a": "LET IT BE",
+      "detail": "MAY 8 1970",
+      "source": "https://www.thebeatles.com/abbey-road"
+    },
+    {
+      "q": "FIRST APPLE SINGLE?",
+      "a": "HEY JUDE",
+      "detail": "1968",
+      "source": "https://www.thebeatles.com/beatles-0"
+    },
+    {
+      "q": "HOW MANY UK #1S BY 2023?",
+      "a": "18",
+      "detail": "NOW AND THEN",
+      "source": "https://www.officialcharts.com/chart-news/every-the-beatles-uk-number-1-single-now-and-then/"
+    },
+    {
+      "q": "WHO PLAYED ON GET BACK?",
+      "a": "BILLY PRESTON",
+      "detail": "CREDITED ON SINGLE",
+      "source": "https://www.officialcharts.com/chart-news/every-the-beatles-uk-number-1-single-now-and-then/"
+    },
+    {
+      "q": "HOW MANY ABBEY ROAD COVER SHOTS?",
+      "a": "SIX",
+      "detail": "FIFTH SHOT SELECTED",
+      "source": "https://www.thebeatles.com/abbey-road-anniversary-editions-out-now"
+    }
+  ]
+}
