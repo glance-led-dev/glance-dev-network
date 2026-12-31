@@ -1,0 +1,26 @@
+gdn: 1
+id: travel-weather
+version: 0.5.0
+name: Travel Weather
+author: brianjmcglynn
+description: Live weather, with the day's high and low, over a pixel-art scene that follows the place's own sunrise and sunset. Weather data by Open-Meteo.com.
+entry: app.star
+category: Weather
+width: 192
+height: 32
+# From 300 seconds Glance does not cap the combinations, so there is room for more places.
+refresh: 300
+pages: [forecast]
+inputs:
+  - key: place
+    type: choice
+    app_input_type: dropdown
+    label: Place
+    choices: [Anchorage, Ashburn, Bagan, Bangkok, Cabo, Chicago, Dubai, Hong Kong, Istanbul, Kathmandu, Kauai, London, Maldives, Mt Fuji, Norway, Paris, Puerto Rico, Rome, San Francisco, Santorini, Singapore, St. John's, Sydney, Taj Mahal]
+    default: Mt Fuji
+  - key: units
+    type: choice
+    app_input_type: dropdown
+    label: Temperature
+    choices: [Fahrenheit, Celsius]
+    default: Fahrenheit
