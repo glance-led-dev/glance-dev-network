@@ -1,0 +1,36 @@
+gdn: 1
+id: aircraft-flight-log
+version: 0.1.0
+name: Aircraft Flight Log
+author: jacksonroah
+description: Multi-page flight log for any aircraft tail number with split-flap airport codes, live airborne tracking, and zoomed US state route maps.
+category: Transportation
+entry: app.star
+
+width: 192
+height: 32
+# 6 hours keeps FlightAware AeroAPI Personal tier well within the $5/month free credit.
+refresh: 21600
+
+pages: [header, leg1, leg2, leg3, leg4, leg5, leg6, leg7]
+
+inputs:
+  - key: tail
+    type: string
+    app_input_type: free-text
+    label: Tail number
+    default: "N12345"
+    help: Aircraft registration / tail number (e.g. N12345).
+  - key: apikey
+    type: string
+    app_input_type: api-key
+    label: FlightAware AeroAPI key
+    default: ""
+    help: Free Personal key from flightaware.com/aeroapi (stored encrypted). Leave blank for DEMO mode.
+  - key: units
+    type: choice
+    app_input_type: dropdown
+    label: Distance units
+    default: "MI"
+    choices: ["MI", "NM", "KM"]
+    help: Statute miles (MI), nautical miles (NM), or kilometers (KM).
