@@ -1046,22 +1046,26 @@ def draw_row_logos(c, side, y, img_y, ev, dimmed):
 
 # Pregame face-off: with no score or clock competing for space, the
 # big 22x16 logos own the screen - away left, home right, day and
-# week stacked small in the centre gap, abbreviations under the
-# logos, and the usual gold kickoff line along the bottom. Big-logo
-# ink is centred in its canvas: away ink ends by x=24 and home ink
-# starts at x=39, so the 3x4 centre labels (x=27-37) keep at least
-# one blank column on each side.
+# week stacked in the centre gap, abbreviations under the logos,
+# and the usual gold kickoff line along the bottom. The centre
+# labels render at 4x5 (the 3x4 M and W read as H, and its 8 is not
+# an 8); a 4x5 day is 15px wide, too wide for the old centre gap,
+# so the logos ride 2px outward (x=1 and x=41). Measured against
+# every bundled logo's ink: away ink can reach x=22 and home ink
+# can start at x=41, so the labels (x=25-39) keep at least one
+# blank column on each side, and the logos keep one blank column
+# from the frame edges.
 def draw_pre_logos(c, ev, demo, inj = None, flip = False):
-    c.image(LOGOS_BIG[ev["away"]["abbr"]], 3, 0)
-    c.image(LOGOS_BIG[ev["home"]["abbr"]], 39, 0)
+    c.image(LOGOS_BIG[ev["away"]["abbr"]], 1, 0)
+    c.image(LOGOS_BIG[ev["home"]["abbr"]], 41, 0)
     day = day_abbr(ev["detail"])
     if day != "":
-        c.text(day, 32, 3, font = "3x4", color = WHITE, align = "center")
+        c.text(day, 32, 2, font = "4x5", color = WHITE, align = "center")
     if ev["week"] > 0:
-        c.text("W" + str(ev["week"]), 32, 10, font = "3x4", color = DIM, align = "center")
-    c.text(ev["away"]["abbr"], 14, 18, font = "5x7",
+        c.text("W" + str(ev["week"]), 32, 9, font = "4x5", color = DIM, align = "center")
+    c.text(ev["away"]["abbr"], 12, 18, font = "5x7",
            color = team_color(ev["away"]["color"]), align = "center")
-    c.text(ev["home"]["abbr"], 50, 18, font = "5x7",
+    c.text(ev["home"]["abbr"], 52, 18, font = "5x7",
            color = team_color(ev["home"]["color"]), align = "center")
     # The bottom line rotates on the render minute when the feed
     # published injury designations for this matchup: the injury
@@ -1077,7 +1081,7 @@ def draw_pre_logos(c, ev, demo, inj = None, flip = False):
             oh = inj_out(inj, ev["home"]["abbr"])
             icol = RED if oa + oh > 0 else GOLD
     if iline != "":
-        c.text(iline, 32, 27, font = "3x4", color = icol, align = "center")
+        c.text(iline, 32, 26, font = "4x5", color = icol, align = "center")
     elif not draw_pre_records(c, ev):
         c.text(kickoff_line(c, ev["detail"]), ABBR_X, 27, font = "4x5", color = GOLD)
     if demo:
@@ -1110,7 +1114,7 @@ def injury_line(c, ev, inj):
         cands.append(base + " " + tm)
     cands.append(base)
     for s in cands:
-        if c.text_width(s, "3x4") <= 60:
+        if c.text_width(s, "4x5") <= 60:
             return s
     return ""
 
@@ -1222,10 +1226,10 @@ def draw_stats(c, ev, stats):
 def draw_injuries(c, ev, inj):
     # The pregame injury report (stats pages before kickoff): per
     # team, the published Out count with the credited surnames that
-    # fit (a +N marks the rest - the count line above always carries
-    # the true total), then the Questionable count and names. A team
-    # with no designations gets no block; the page only renders at
-    # all when at least one team has news.
+    # fit (a +N marks the rest - the count itself always carries
+    # the true total), then the Questionable count and its names. A
+    # team with no designations gets no block; the page only renders
+    # at all when at least one team has news.
     c.fill("black")
     a = ev["away"]
     h = ev["home"]
@@ -1237,38 +1241,41 @@ def draw_injuries(c, ev, inj):
     draw_inj_block(c, h, inj.get(h["abbr"]), y + 1)
 
 def draw_inj_block(c, side, rec, y):
-    # Lines at pitch 5, like the stats page - pitch 4 leaves no
-    # blank row between 3x4 lines and they merge.
+    # One team's report at 4x5, pitch 6: the Out line carries the
+    # count first, then as many credited surnames as fit the width
+    # (a +N marks the rest), and the Questionable line does the
+    # same. This page used to run at 3x4 with surnames on lines of
+    # their own; that font's digits are rough and its Q reads as an
+    # O, and at 4x5 two full blocks only fit with the names folded
+    # onto the count lines - so the names ride the counts now.
     if rec == None or rec["out"] + rec["q"] == 0:
         return y
-    if y > 28:
+    if y > 26:
         return y
-    c.text(side["abbr"] + " OUT " + str(rec["out"]), 2, y, font = "3x4", color = WHITE)
-    y += 5
-    if y <= 28 and len(rec["outs"]) > 0:
-        txt = ""
-        used = 0
-        for nm in rec["outs"]:
-            cand = nm if txt == "" else txt + " " + nm
-            if len(cand) > 15:
-                break
+    txt = side["abbr"] + " OUT " + str(rec["out"])
+    used = 0
+    for nm in rec["outs"]:
+        cand = txt + " " + nm
+        if c.text_width(cand, "4x5") > 62:
+            break
+        txt = cand
+        used += 1
+    left = len(rec["outs"]) - used
+    if left > 0 and used > 0:
+        cand = txt + " +" + str(left)
+        if c.text_width(cand, "4x5") <= 62:
             txt = cand
-            used += 1
-        left = len(rec["outs"]) - used
-        if left > 0 and len(txt) + 3 <= 15:
-            txt = txt + " +" + str(left)
-        if txt != "":
-            c.text(txt, 2, y, font = "3x4", color = DIM)
-            y += 5
-    if y <= 28 and rec["q"] > 0:
+    c.text(txt, 2, y, font = "4x5", color = WHITE)
+    y += 6
+    if y <= 26 and rec["q"] > 0:
         txt = "Q " + str(rec["q"])
         for nm in rec["qs"]:
             cand = txt + " " + nm
-            if len(cand) > 15:
+            if c.text_width(cand, "4x5") > 62:
                 break
             txt = cand
-        c.text(txt, 2, y, font = "3x4", color = DIM)
-        y += 5
+        c.text(txt, 2, y, font = "4x5", color = DIM)
+        y += 6
     return y
 
 def draw_game_plain(c, ev, plays, demo):
