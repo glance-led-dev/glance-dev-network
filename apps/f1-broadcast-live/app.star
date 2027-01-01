@@ -968,11 +968,22 @@ def season_winners(season):
     return tbl.get("Races", []) if tbl != None else []
 
 def season_state(ctx, season, opener):
-    # Early in the new year Jolpica's "current" season is the one that hasn't
-    # started, so step back to the last season with results.
-    if len(season_winners(season)) == 0:
-        season = season - 1
+    # season is the one whose results are shown; the countdown is to the next.
+    # With a published opener it is already right. Without one, Jolpica's
+    # "next" race can claim a season too far ahead (on 1 January 2027, with
+    # the 2027 calendar still empty, it says 2028), so never go past this
+    # year, and step back from a year that hasn't had a race yet.
     if opener == None:
+        season = min(season, ctx.now.year)
+        tbl = race_table("https://api.jolpi.ca/ergast/f1/" + str(season) + "/results/1.json?limit=40", 86400)
+        if tbl == None:
+            # Feed down: a season with no race left is over by December, so
+            # early in the year it can only be last year's.
+            started = ctx.now.month > 6
+        else:
+            started = len(tbl.get("Races", [])) > 0
+        if not started:
+            season = season - 1
         tbl = race_table("https://api.jolpi.ca/ergast/f1/" + str(season + 1) + "/1.json", 86400)
         races = tbl.get("Races", []) if tbl != None else []
         opener = races[0] if len(races) > 0 else OPENER_FALLBACK.get(season + 1, None)
