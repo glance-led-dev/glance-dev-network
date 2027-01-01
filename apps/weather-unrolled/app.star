@@ -1426,7 +1426,7 @@ def draw_piece(c, fc, off, gx, name, salt, sea):
         if sp["has_trunk"]:
             c.bitmap(sp["trunk"], x, y, land_color(fc, mid, DAY_COLORS["TRUNK"], 0.0))
     if sp["has_win"] and windows_on(fc, mid, salt):
-        c.bitmap(sp["win"], x, y, WINDOW_LIT)
+        c.bitmap(sp["win"], x, y, THEME_WINDOW.get(theme_at(fc, mid), WINDOW_LIT))
     # Snow settles on roofs, pines and hilltops once half an inch has fallen.
     if snow_at(fc, mid) >= 12.0 and (name != "TREE" and name != "ROUND"):
         c.bitmap(sp["cap"], x, y, snow_color(fc, mid))
@@ -1472,6 +1472,16 @@ def draw_land(c, fc, off):
 #     night. Nothing in daylight. No religious symbols.
 #   New Year's fireworks: the two dark hours around MIDNIGHT, 11 PM on
 #     December 31 to 1 AM on January 1.
+#   One-day themes, each only on its own date:
+#     Valentine's Day (Feb 14): hearts in the sky, pink and red roof lights
+#       and pink windows after dark.
+#     St. Patrick's Day (Mar 17): shamrocks on the grass, green, gold and
+#       white roof lights and green windows after dark.
+#     Easter (worked out each year): pastel eggs and white bunnies in daylight.
+#     July 4: small flags in daylight, red, white and blue fireworks from
+#       9 PM to midnight once it is dark.
+#     Halloween (Oct 31): pumpkins that glow as jack-o'-lanterns after dark,
+#       orange and purple roof lights, orange windows, bats across the moon.
 
 BULBS = [(232, 44, 44), (52, 200, 84), (252, 196, 56), (64, 120, 255)]
 # [x, y, bulb color] on the PINE art, from the tip down.
@@ -1488,23 +1498,33 @@ def lights_season(fc, gx):
     d = local_ymd(fc, hour_of(fc, gx)["t"])
     return d[1] == 12 or (d[1] == 1 and d[2] <= 6)
 
+def lights_palette(fc, gx):
+    """The bulb colors for this spot on the timeline, or None."""
+    if lights_season(fc, gx):
+        return BULBS
+    return THEME_BULBS.get(theme_at(fc, gx), None)
+
 def lights_on(fc, gx, name, salt):
-    if not lights_season(fc, gx) or at_x(fc, "sun", gx) > -2.0:
+    if at_x(fc, "sun", gx) > -2.0:
         return False
-    if name == "PINE":
-        return True
-    hr = hour_of(fc, gx)["hour"]
-    if hr >= 16:
-        return True
-    if hr >= 5 and hr <= 8:
-        return rand(salt * 17 + 3) % 3 == 0
-    return False
+    if lights_season(fc, gx):
+        if name == "PINE":
+            return True
+        hr = hour_of(fc, gx)["hour"]
+        if hr >= 16:
+            return True
+        if hr >= 5 and hr <= 8:
+            return rand(salt * 17 + 3) % 3 == 0
+        return False
+    # Holiday themes: rooflines only, from dusk until midnight.
+    return name != "PINE" and theme_at(fc, gx) in THEME_BULBS and hour_of(fc, gx)["hour"] >= 16
 
 def draw_lights(c, fc, x, y, gx, name, salt):
     """Bulbs on one skyline piece (x, y: its top left on this page), drawn
     as one layer per bulb color."""
     if name not in ["PINE", "HOUSE", "BARN", "CHURCH"] or not lights_on(fc, gx, name, salt):
         return
+    pal = lights_palette(fc, gx)
     sp = SPRITES[name]
     w = sp["w"]
     h = sp["h"]
@@ -1522,24 +1542,32 @@ def draw_lights(c, fc, x, y, gx, name, salt):
                         layers[(xx + salt) % 4][yy][xx] = 1
                     break
     for k in range(4):
-        c.bitmap(layers[k], x, y, q565(BULBS[k]))
+        c.bitmap(layers[k], x, y, q565(pal[k]))
 
 FIREWORK_ART = {
     "BURST": ["#..#..#", ".#.#.#.", "..#.#..", "###c###", "..#.#..", ".#.#.#.", "#..#..#"],
     "SPARK": ["#.#.#", ".#.#.", "#.c.#", ".#.#.", "#.#.#"],
 }
 FIREWORK_COLORS = [(255, 200, 60), (236, 240, 255), (255, 120, 210), (90, 200, 255)]
+JULY4_COLORS = [(240, 60, 60), (236, 240, 255), (80, 130, 255), (240, 60, 60)]
 
 def new_year_hour(fc, i):
     h = fc["hours"][i]
     d = local_ymd(fc, h["t"])
     return (d[1] == 12 and d[2] == 31 and h["hour"] == 23) or (d[1] == 1 and d[2] == 1 and h["hour"] == 0)
 
+def july4_hour(fc, i):
+    """9 PM to midnight on July 4, once it is dark."""
+    h = fc["hours"][i]
+    d = local_ymd(fc, h["t"])
+    return d[1] == 7 and d[2] == 4 and h["hour"] >= 21 and at_x(fc, "sun", i * PX_PER_HOUR + 12) < -4.0
+
 def draw_fireworks(c, fc, off, moon):
     """Three bursts in each New Year's hour, in front of the clouds (so
     overcast does not hide them) and behind rain, snow and labels."""
     for i in range(HOURS):
-        if not new_year_hour(fc, i):
+        july = july4_hour(fc, i)
+        if not new_year_hour(fc, i) and not july:
             continue
         gx0 = i * PX_PER_HOUR
         r = rand(fc["hours"][i]["t"] // 3600 * 31 + 7)
@@ -1555,10 +1583,304 @@ def draw_fireworks(c, fc, off, moon):
             # Keep clear of the moon.
             if moon != None and gx <= moon[0] + 8 and gx + w >= moon[0] - 8:
                 continue
-            col = FIREWORK_COLORS[(k + rr) % 4]
+            col = (JULY4_COLORS if july else FIREWORK_COLORS)[(k + rr) % 4]
             for ch in ["#", "c"]:
                 bm = [[1 if row[xx] == ch else 0 for xx in range(w)] for row in art]
                 c.bitmap(bm, gx - off, y, q565(col if ch == "#" else (255, 255, 255)))
+
+def easter(y):
+    """Easter Sunday (Gregorian calendar) as [month, day]."""
+    a = y % 19
+    b = y // 100
+    cc = y % 100
+    d = b // 4
+    e = b % 4
+    f = (b + 8) // 25
+    g = (b - f + 1) // 3
+    h = (19 * a + b - d - g + 15) % 30
+    i = cc // 4
+    k = cc % 4
+    l = (32 + 2 * e + 2 * i - h - k) % 7
+    m = (a + 11 * h + 22 * l) // 451
+    return [(h + l - 7 * m + 114) // 31, (h + l - 7 * m + 114) % 31 + 1]
+
+def theme_at(fc, gx):
+    d = local_ymd(fc, hour_of(fc, gx)["t"])
+    if d[1] == 2 and d[2] == 14:
+        return "VALENTINE"
+    if d[1] == 3 and d[2] == 17:
+        return "SHAMROCK"
+    if d[1] == 7 and d[2] == 4:
+        return "JULY4"
+    if d[1] == 10 and d[2] == 31:
+        return "HALLOWEEN"
+    if (d[1] == 3 or d[1] == 4) and [d[1], d[2]] == easter(d[0]):
+        return "EASTER"
+    return None
+
+THEME_BULBS = {
+    "VALENTINE": [(255, 96, 150), (236, 50, 80), (255, 190, 220), (236, 50, 80)],
+    "SHAMROCK": [(60, 200, 90), (255, 200, 60), (40, 140, 60), (236, 240, 255)],
+    "HALLOWEEN": [(255, 130, 20), (150, 80, 220), (255, 130, 20), (90, 220, 80)],
+}
+THEME_WINDOW = {"VALENTINE": (255, 140, 190), "SHAMROCK": (150, 230, 120), "HALLOWEEN": (255, 150, 40)}
+
+THEME_ART = {
+    "HEART": [".#.#.", "#####", "#####", ".###.", "..#.."],
+    "EGG": [".#.", "###", "sss", ".#."],
+    "BUNNY": ["#.#....", "#.#....", "###....", "####...", ".#####.", ".######", "..#..#."],
+    "FLAG": ["bbrrrr", "bbwwww", "rrrrrr", "wwwwww", "p.....", "p.....", "p....."],
+    "SHAMROCK": ["..###..", "..###..", "##.#.##", "##.#.##", "...#...", "....#.."],
+    "PUMPKIN": ["..s..", ".ooo.", "oeoeo", "ommmo", ".ooo."],
+    "BAT": ["#.....#", "##.#.##", ".#####.", "..#.#.."],
+    "BIGBAT": ["##.......##", ".###.#.###.", "..#######..", "....#.#...."],
+}
+EGG_COLORS = [[(255, 150, 200), (255, 230, 120)], [(130, 190, 255), (255, 255, 255)],
+              [(255, 220, 90), (200, 150, 255)], [(190, 150, 255), (140, 230, 160)]]
+
+def theme_sprite(c, off, gx, y, name, colors):
+    rows = THEME_ART[name]
+    w = len(rows[0])
+    if not visible(gx, w, off):
+        return
+    for ch in colors:
+        bm = [[1 if r[x] == ch else 0 for x in range(w)] for r in rows]
+        c.bitmap(bm, gx - off, y, q565(colors[ch]))
+
+def stands(name):
+    return LAND_BOT - len(THEME_ART[name]) + 1
+
+def draw_theme_ground(c, fc, off, chars):
+    """Eggs, bunnies, shamrocks, flags and pumpkins in the open gaps that
+    no character is using."""
+    for k in range(len(GAPS)):
+        g = GAPS[k]
+        gx = (g[0] + g[1] + 1) // 2
+        busy = False
+        for ch in chars:
+            if ch[0] <= g[1] and ch[0] + len(CHAR_ART[ch[1]][0]) - 1 >= g[0]:
+                busy = True
+        th = theme_at(fc, gx)
+        if busy or th == None:
+            continue
+        day = at_x(fc, "sun", gx) > -2.0
+        if th == "EASTER" and day:
+            if k % 4 == 1:
+                theme_sprite(c, off, gx - 3, stands("BUNNY"), "BUNNY", {"#": (236, 232, 240)})
+            else:
+                e = EGG_COLORS[k % 4]
+                theme_sprite(c, off, gx - 1, stands("EGG"), "EGG", {"#": e[0], "s": e[1]})
+        elif th == "SHAMROCK" and k % 2 == 0:
+            theme_sprite(c, off, gx - 3, stands("SHAMROCK"), "SHAMROCK", {"#": (70, 200, 90) if day else (40, 120, 60)})
+        elif th == "JULY4" and day and k % 3 == 0:
+            theme_sprite(c, off, gx - 1, stands("FLAG"), "FLAG", {"b": (60, 90, 220), "r": (230, 50, 50), "w": (240, 240, 250), "p": (150, 150, 160)})
+        elif th == "HALLOWEEN" and k % 2 == 0:
+            if day:
+                cl = {"o": (232, 118, 28), "e": (232, 118, 28), "m": (232, 118, 28), "s": (60, 140, 50)}
+            else:
+                cl = {"o": (150, 62, 12), "e": (255, 214, 70), "m": (255, 214, 70), "s": (30, 70, 30)}
+            theme_sprite(c, off, gx - 2, stands("PUMPKIN"), "PUMPKIN", cl)
+
+def draw_theme_sky(c, fc, off, moon):
+    """Valentine's hearts and Halloween bats."""
+    for i in range(0, HOURS, 2):
+        gx = i * PX_PER_HOUR
+        if theme_at(fc, gx + 12) != "VALENTINE":
+            continue
+        r = rand(fc["hours"][i]["t"] // 3600 * 31 + 7)
+        hx = gx + 6 + r % 10
+        sx = sun_x(fc)
+        if sx != None and hx <= sx + 7 and hx + 5 >= sx - 7:
+            continue
+        if hx + 5 <= END_X - FADE_W:
+            theme_sprite(c, off, hx, SKY_TOP + 2 + r % 5, "HEART", {"#": (255, 96, 150) if (i // 2) % 2 == 0 else (236, 50, 80)})
+    if moon != None and theme_at(fc, moon[0]) == "HALLOWEEN" and at_x(fc, "sun", moon[0]) < -4.0:
+        theme_sprite(c, off, moon[0] - 5, moon[1] - 1, "BIGBAT", {"#": (64, 48, 90)})
+        if moon[0] - 20 >= 0:
+            theme_sprite(c, off, moon[0] - 20, moon[1] - 3, "BAT", {"#": (120, 104, 150)})
+
+# ---------------------------------------------------------- characters
+#
+# Small people and things on the ground that show what the weather means
+# for the day. At most one per page, daylight only, feet on the ground line,
+# standing in an open gap in the skyline and never touching a label.
+#   Snowman: 3 inches or more has fallen and the snow has stopped.
+#   Umbrella: steady rain.
+#   Shoveling: 2 inches or more has fallen and the snow has stopped.
+#   Walking the dog: dry, 60 to 78 F, gusts under 20 mph.
+#   Beach umbrella: dry, 85 F or warmer, mostly clear.
+#   Kite: dry, gusts of 20 to 35 mph.
+
+CHAR_ART = {
+    "SNOWMAN": [
+        ".KKK..",
+        ".KKK..",
+        "KKKKK.",
+        ".KWK..",
+        ".WWWO.",
+        ".RRR..",
+        "BwWWWB",
+        ".wWWw.",
+        "wWWWWw",
+        "wWWWWw",
+        ".wwww.",
+    ],
+    "UMBRELLA": [
+        "..YYY..",
+        ".YYYYY.",
+        "YYYYYYY",
+        "y..k..y",
+        "..SSk..",
+        "..SSk..",
+        ".CCCk..",
+        ".CCCC..",
+        ".CCC...",
+        "..P.P..",
+        "..P.P..",
+    ],
+    "SHOVEL": [
+        "..SS.....",
+        "..SS.....",
+        ".NNNN....",
+        ".NNNNNB..",
+        "..NN...B.",
+        "..AA....B",
+        "..AA...kk",
+        ".A..A..kk",
+        ".A..A..w.",
+        "......wWw",
+    ],
+    "DOG": [
+        ".SS........",
+        ".SS........",
+        "GGGG.......",
+        "GGGGk......",
+        ".GG..k.....",
+        ".AA...k..Qq",
+        ".AA....kQQq",
+        "A..A..QQQQ.",
+        "A..A..Q..Q.",
+    ],
+    "BEACH": [
+        "...RWRW...",
+        "..RWRWRW..",
+        ".RWRWRWRW.",
+        ".....H....",
+        ".....H....",
+        ".SS..H....",
+        ".SS..H....",
+        "TTTT.H..E.",
+        "TTTTSH..E.",
+        "SSSSSH..E.",
+    ],
+    "KITE": [
+        "..V......",
+        ".VVV.....",
+        "VVZVV....",
+        ".VVV.....",
+        "T.Vk.....",
+        ".T..k....",
+        "..T..k...",
+        "......k..",
+        "......kSS",
+        ".......SS",
+        "......FFF",
+        "......FFF",
+        "......P.P",
+        "......P.P",
+    ],
+}
+CHAR_INK = {
+    "W": (250, 250, 255), "w": (190, 200, 220), "K": (20, 20, 28), "O": (255, 140, 30),
+    "R": (220, 40, 50), "B": (120, 80, 40), "Y": (255, 210, 40), "y": (220, 160, 0),
+    "k": (60, 60, 70), "C": (40, 90, 200), "P": (40, 40, 60),
+    "N": (220, 50, 50), "A": (200, 170, 120), "G": (40, 170, 80), "Q": (235, 185, 90),
+    "q": (190, 140, 60), "H": (70, 50, 30), "T": (255, 90, 120), "E": (90, 200, 240),
+    "V": (150, 100, 220), "Z": (255, 230, 120), "F": (255, 120, 40),
+}
+SKIN = [(240, 190, 150), (198, 134, 90), (141, 85, 54)]
+CHAR_ORDER = ["SNOWMAN", "SHOVEL", "UMBRELLA", "BEACH", "KITE", "DOG"]
+
+def ground_gaps():
+    """[start, end] of the open ground between skyline pieces."""
+    out = []
+    for k in range(len(LANDMARKS) - 1):
+        a = LANDMARKS[k]
+        end = a[0] + SPRITES[a[1]]["w"]
+        start = LANDMARKS[k + 1][0]
+        if start - end >= 8:
+            out.append([end, start - 1])
+    return out
+
+GAPS = ground_gaps()
+
+def char_wanted(fc, name, i):
+    """Whether the weather at hour i calls for this character."""
+    h = fc["hours"][i]
+    if name == "SNOWMAN":
+        return h["snow_total_mm"] >= 76.2 and h["snow_mm"] <= 0.05 and h["level"] == "NONE"
+    if name == "UMBRELLA":
+        return h["level"] == "STEADY" and h["kind"] == "RAIN"
+    if name == "SHOVEL":
+        return h["snow_total_mm"] >= 50.8 and h["snow_mm"] <= 0.05 and h["level"] == "NONE"
+    if h["level"] != "NONE" or h["thunder"] or h["snow_total_mm"] >= 2.5:
+        return False
+    tf = h["temp_c"] * 9.0 / 5.0 + 32.0
+    if name == "BEACH":
+        return tf >= 85.0 and h["sky"] < 50
+    if name == "KITE":
+        return h["gust_mph"] >= 20 and h["gust_mph"] <= 35
+    if name == "DOG":
+        return tf >= 60.0 and tf <= 78.0 and h["gust_mph"] < 20
+    return False
+
+def plan_characters(fc, placed):
+    """[gx, name, salt] for each character, at most one per page, on the
+    whole strip (the same answer on every page)."""
+    out = []
+    right = END_X - FADE_W
+    used = []
+    for pg in range(3):
+        done = False
+        # A character already shown on an earlier page goes to the back of
+        # the line, so a snowy day can show a snowman and then a shoveler.
+        order = [n for n in CHAR_ORDER if n not in used] + [n for n in CHAR_ORDER if n in used]
+        for name in order:
+            w = len(CHAR_ART[name][0])
+            top = LAND_BOT - len(CHAR_ART[name]) + 1
+            for g in GAPS:
+                gx = (g[0] + g[1] + 1) // 2 - w // 2
+                if done or g[1] - g[0] + 1 < w + 2 or gx < pg * PAGE_W + 1 or gx + w > (pg + 1) * PAGE_W - 1 or gx + w > right:
+                    continue
+                mid = gx + w // 2
+                if at_x(fc, "sun", mid) < 2.0:
+                    continue
+                if not char_wanted(fc, name, clamp(mid // PX_PER_HOUR, 0, HOURS - 1)):
+                    continue
+                clash = False
+                for p in placed:
+                    if gx <= p[1] + 1 and gx + w - 1 >= p[0] - 1 and top <= p[2] + LABEL_H:
+                        clash = True
+                if clash:
+                    continue
+                out.append([gx, name, rand(gx * 7 + 3)])
+                used.append(name)
+                done = True
+    return out
+
+def draw_characters(c, fc, off, chars):
+    for ch in chars:
+        art = CHAR_ART[ch[1]]
+        w = len(art[0])
+        if not visible(ch[0], w, off):
+            continue
+        y = LAND_BOT - len(art) + 1
+        inks = dict(CHAR_INK)
+        inks["S"] = SKIN[ch[2] % len(SKIN)]
+        for key in inks:
+            bm = [[1 if row[x] == key else 0 for x in range(w)] for row in art]
+            if key in "".join(art):
+                c.bitmap(bm, ch[0] - off, y, q565(inks[key]))
 
 # ---------------------------------------------------------------- sun
 
@@ -1589,6 +1911,16 @@ def height_row(elev):
     """Row for the center of the sun or moon: near the skyline when low,
     near the top of the sky when high (75 degrees or more)."""
     return int(clamp(19.0 - clamp(elev, 0.0, 75.0) / 75.0 * 8.0, 11.0, 19.0))
+
+def sun_x(fc):
+    """Where the sun is drawn on the strip, or None."""
+    best = -1
+    for i in range(HOURS):
+        if fc["hours"][i]["sun"] > 2.0 and (best < 0 or fc["hours"][i]["sun"] > fc["hours"][best]["sun"]):
+            best = i
+    if best < 0 or fc["hours"][best]["sky"] >= 90:
+        return None
+    return clamp(best * PX_PER_HOUR + 12, 8, END_X - FADE_W - 8)
 
 def draw_sun(c, fc, off):
     # The sun at its highest point in the window, at that real height.
@@ -2424,10 +2756,15 @@ def scroll_page(c, ctx, page):
     draw_far_precip(c, fc, off)
     draw_clouds(c, fc, off)
     draw_fireworks(c, fc, off, moon)
+    draw_theme_sky(c, fc, off, moon)
     draw_lightning(c, fc, off)
     draw_near_precip(c, fc, off)
     draw_wind(c, fc, off)
+    placed = place_labels(c, fc, ctx)
+    chars = plan_characters(fc, placed)
     draw_land(c, fc, off)
+    draw_theme_ground(c, fc, off, chars)
+    draw_characters(c, fc, off, chars)
     draw_sunrise(c, fc, off)
     draw_fog(c, fc, off)
     draw_alert_bands(c, fc, off)
@@ -2435,7 +2772,7 @@ def scroll_page(c, ctx, page):
     tags = plan_tags(c, fc, ctx)
     draw_band(c, fc, ctx, off, tags)
     draw_tags(c, fc, tags, off)
-    draw_labels(c, place_labels(c, fc, ctx), off)
+    draw_labels(c, placed, off)
 
 def sky1(c, ctx):
     scroll_page(c, ctx, 0)

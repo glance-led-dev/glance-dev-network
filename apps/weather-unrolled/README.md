@@ -38,6 +38,23 @@ Leaves, bare branches and snow on the ground follow the season for your location
 
 **Holidays.** From December 1 through January 6, colored lights line the rooftops after dark and the pine trees stay lit all night. On New Year's Eve, fireworks fill the sky from 11 PM to 1 AM around MIDNIGHT. Both follow your local date, come back every year and appear on the timeline ahead of time, so the fireworks scroll by during the day on December 31.
 
+Other holidays get their own touches, also on your local date and every year:
+
+- **Valentine's Day (February 14).** Hearts float across the sky, and after dark the roof lights turn pink and red.
+- **St. Patrick's Day (March 17).** Shamrocks grow along the ground, with green, gold and white roof lights after dark.
+- **Easter.** Pastel eggs and bunnies appear in daylight. The date is worked out for each year.
+- **Fourth of July.** Flags stand in the grass during the day, and red, white and blue fireworks fill the sky from 9 PM to midnight.
+- **Halloween (October 31).** Pumpkins sit along the ground and glow after dark, the roof lights turn orange and purple, and bats fly past the moon when it's up.
+
+**Characters.** In daylight, a small figure sometimes shows up to match the weather, never more than one per page:
+
+- A snowman after 3 inches or more of snow, once the snow stops.
+- Someone shoveling after 2 inches or more of snow, once the snow stops.
+- Someone with an umbrella during steady rain.
+- A beach umbrella and chair on a hot, mostly sunny day of 85° or more.
+- A kite on a dry, breezy day with gusts of 20 to 35 mph.
+- A dog out for a walk on a dry, pleasant day from 60° to 78° with light wind.
+
 ## Sample scenes
 
 These two use made-up weather on a real town, to show what storms look like:
@@ -66,6 +83,13 @@ Instead of a blank or broken display, the app shows a clear card with what to do
 - NO FORECAST FOR THIS ZIP: the Weather Service has no forecast grid there. Try a nearby ZIP code.
 - WEATHER SERVICE IS DOWN, TOWN LOOKUP IS DOWN or FORECAST RUNNING LATE: nothing to fix. The app tries again on its own.
 - If the newest forecast is more than 6 hours old, the card says FORECAST FROM and the time, so you know the picture may be stale.
+
+## What's new in 0.3.0
+
+- **Weather characters.** A snowman, someone shoveling, someone with an umbrella, a beach umbrella, a kite and a dog now appear in daylight when the weather fits.
+- **Holiday touches all year.** Valentine's Day, St. Patrick's Day, Easter, the Fourth of July and Halloween each get their own decorations, roof-light colors or fireworks.
+
+The rest of the scene is unchanged.
 
 ## What's new in 0.2.0
 
