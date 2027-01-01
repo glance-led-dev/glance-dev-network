@@ -1,0 +1,14 @@
+gdn: 1
+id: manzanita-tide
+version: 0.1.0
+name: Manzanita Tides
+author: michael-nasser
+description: Next high and low tide near Manzanita, Oregon, with a live water gauge and the next sunset. No API key.
+category: Weather
+entry: app.star
+
+width: 64
+height: 32
+refresh: 600
+
+pages: [next_tide, ahead]
