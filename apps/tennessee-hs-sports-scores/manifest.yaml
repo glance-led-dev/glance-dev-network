@@ -367,6 +367,7 @@ assets:
   - warren_co.png
 
   - clarkrange.png
+  - van_buren_co.jpg
   - apostolic_christian.png
   - berean_christian.png
   - bradford.png
@@ -389,8 +390,12 @@ assets:
   - valor_college_prep.png
   - washburn.png
   - pickett_co.png
+  - howard.jpg
   - hume_fogg.png
+  - kings_academy.jpg
+  - liberty_magnet.jpg
   - tri_cities_christian.png
+  - zion_christian.jpg
 inputs:
   - key: sport
     type: choice
