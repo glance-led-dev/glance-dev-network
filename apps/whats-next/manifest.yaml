@@ -1,0 +1,91 @@
+gdn: 1
+id: whats-next
+version: 1.0.0
+name: What's Next?
+author: Whit McGhee
+description: The next event on your calendar today - its start time and name, in a color that tells you how soon it is - and ALL DONE when the day is clear. One screen, today only. Works with a Google, Apple, Outlook or other ICS calendar link.
+category: Productivity
+entry: app.star
+
+width: 64
+height: 32
+# 300 s is the fastest Glance allows for an app with a typed-in setting. The
+# calendar fetch's ttl_seconds (FEED_TTL in app.star) matches.
+refresh: 300
+
+pages: [main]
+
+inputs:
+  - key: link
+    type: string
+    app_input_type: api-key
+    label: Secret calendar link (no https)
+    default: ""
+    help: >-
+      Your calendar can stay private. In Google Calendar settings, copy "Secret address in iCal format" (not the Public address) and leave off https://. The README covers Google, Apple and Outlook. Anyone with this link can read the calendar, so treat it like a password. Blank shows a demo.
+  - key: timezone
+    type: choice
+    app_input_type: dropdown
+    label: Time zone
+    default: "America/Chicago"
+    help: Pick the city that shares your time. Daylight saving is handled for you.
+    choices:
+      - "Pacific/Honolulu"
+      - "America/Anchorage"
+      - "America/Los_Angeles"
+      - "America/Phoenix"
+      - "America/Denver"
+      - "America/Chicago"
+      - "America/Mexico_City"
+      - "America/New_York"
+      - "America/Bogota"
+      - "America/Halifax"
+      - "America/Sao_Paulo"
+      - "America/Argentina/Buenos_Aires"
+      - "UTC"
+      - "Europe/Lisbon"
+      - "Europe/Dublin"
+      - "Europe/London"
+      - "Europe/Madrid"
+      - "Europe/Paris"
+      - "Europe/Amsterdam"
+      - "Europe/Berlin"
+      - "Europe/Rome"
+      - "Europe/Stockholm"
+      - "Europe/Warsaw"
+      - "Africa/Lagos"
+      - "Europe/Athens"
+      - "Europe/Helsinki"
+      - "Africa/Johannesburg"
+      - "Europe/Moscow"
+      - "Africa/Nairobi"
+      - "Asia/Dubai"
+      - "Asia/Karachi"
+      - "Asia/Kolkata"
+      - "Asia/Dhaka"
+      - "Asia/Bangkok"
+      - "Asia/Jakarta"
+      - "Asia/Shanghai"
+      - "Asia/Singapore"
+      - "Asia/Hong_Kong"
+      - "Australia/Perth"
+      - "Asia/Tokyo"
+      - "Asia/Seoul"
+      - "Australia/Adelaide"
+      - "Australia/Brisbane"
+      - "Australia/Sydney"
+      - "Australia/Melbourne"
+      - "Pacific/Auckland"
+      - "Atlantic/Reykjavik"
+      - "Europe/Kyiv"
+      - "Europe/Istanbul"
+      - "Africa/Cairo"
+      - "Asia/Jerusalem"
+      - "Asia/Manila"
+  - key: allday
+    type: choice
+    app_input_type: dropdown
+    label: All-day events
+    default: "SHOW"
+    choices: ["SHOW", "HIDE"]
+    help: All-day events never push aside one with a start time. SHOW puts them up on days with nothing else scheduled.
