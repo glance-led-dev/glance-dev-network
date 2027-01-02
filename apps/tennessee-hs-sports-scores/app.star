@@ -1,9 +1,13 @@
 LOGOS = {
     "CUMBERLAND CO.": "cumberland_co.png",
     "GLENCLIFF": "glencliff.png",
+    "HOWARD": "howard.jpg",
+    "KING'S ACADEMY": "kings_academy.jpg",
+    "LIBERTY MAGNET": "liberty_magnet.jpg",
     "PICKETT CO.": "pickett_co.png",
     "TRI-CITIES CHRISTIAN": "tri_cities_christian.png",
     "WARREN CO.": "warren_co.png",
+    "ZION CHRISTIAN": "zion_christian.jpg",
     "ADAMSVILLE": "adamsville.png",
     "ALCOA": "alcoa.png",
     "ANDERSON CO.": "anderson_co.png",
@@ -353,6 +357,7 @@ LOGOS = {
     "WILLIAM BLOUNT": "william_blount.png",
     "WILSON CENTRAL": "wilson_central.png",
     "CLARKRANGE": "clarkrange.png",
+    "VAN BUREN CO.": "van_buren_co.jpg",
     "APOSTOLIC CHRISTIAN": "apostolic_christian.png",
     "BEREAN CHRISTIAN": "berean_christian.png",
     "BRADFORD": "bradford.png",
@@ -660,12 +665,19 @@ def _render_scores(c, ctx, mode):
 
         date_label = ""
         for part in game_url.split("/"):
-            if len(part) == 10 and part[2] == "-" and part[5] == "-":
-                date_parts = part.split("-")
-                if len(date_parts) == 3:
-                    date_label = ("0" + date_parts[0])[-2:] + "-" + ("0" + date_parts[1])[-2:] + "-" + date_parts[2]
-                else:
-                    date_label = part
+            date_parts = part.split("-")
+            if (
+                len(date_parts) == 3
+                and date_parts[0].isdigit()
+                and date_parts[1].isdigit()
+                and len(date_parts[2]) == 4
+                and date_parts[2].isdigit()
+                and int(date_parts[0]) >= 1
+                and int(date_parts[0]) <= 12
+                and int(date_parts[1]) >= 1
+                and int(date_parts[1]) <= 31
+            ):
+                date_label = ("0" + date_parts[0])[-2:] + "-" + ("0" + date_parts[1])[-2:] + "-" + date_parts[2]
                 break
 
         details = ""
