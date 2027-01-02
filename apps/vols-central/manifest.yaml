@@ -1,0 +1,25 @@
+gdn: 1
+id: vols-central
+version: 0.3.0
+name: "Vols Central"
+author: personal
+description: Tennessee hoops game center, football news, and baseball.
+category: Sports
+entry: app.star
+width: 192
+height: 32
+refresh: 60
+pages:
+  - basketball
+  - vols_wire
+  - baseball
+inputs:
+  - key: theme
+    type: choice
+    app_input_type: dropdown
+    label: Display theme
+    default: vol_classic
+    choices:
+      - vol_classic
+      - neyland_night
+      - checkerboard
